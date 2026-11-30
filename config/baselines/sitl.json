@@ -151,6 +151,231 @@
    ],
    "scenario_sha": "d67d2d516483fa0e"
   },
+  "smoke_cessna_emmental": {
+   "accepted_at_commit": "4efb9b9-dirty",
+   "accepted_utc": "2026-11-30T08:30:53Z",
+   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "pooled": {
+    "alt_p95_m": 7.766168894360092,
+    "cep95_10min_m": 672.4968345824167,
+    "cep95_5min_m": 672.4968345824167,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 47.476372411019504
+   },
+   "runs": [
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_075223",
+     "started_utc": "20261130_075223",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.987495,
+      "cep95_10min": 650.132694,
+      "cep95_5min": 650.132694,
+      "cpu_mean": 3.052443,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 707.943134,
+      "max_5min": 707.943134,
+      "nees_dev": 1.655745,
+      "over3sigma": 41.09749,
+      "proc_p95": 0.034571,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_080516",
+     "started_utc": "20261130_080516",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.980978,
+      "cep95_10min": 603.531929,
+      "cep95_5min": 603.531929,
+      "cpu_mean": 2.939034,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 717.582199,
+      "max_5min": 717.582199,
+      "nees_dev": 1.87701,
+      "over3sigma": 44.126242,
+      "proc_p95": 0.032425,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_081806",
+     "started_utc": "20261130_081806",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 10.572429,
+      "cep95_10min": 746.820149,
+      "cep95_5min": 746.820149,
+      "cpu_mean": 2.95239,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 823.300773,
+      "max_5min": 823.300773,
+      "nees_dev": 2.179737,
+      "over3sigma": 58.231117,
+      "proc_p95": 0.032187,
+      "rss_max": 44.2
+     }
+    }
+   ],
+   "scenario_sha": "ca746f5e638787a7"
+  },
+  "smoke_vtol_emmental": {
+   "accepted_at_commit": "4efb9b9-dirty",
+   "accepted_utc": "2026-11-30T08:30:53Z",
+   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "pooled": {
+    "alt_p95_m": 2.8269910514272776,
+    "cep95_10min_m": 117.15486186595666,
+    "cep95_5min_m": 117.15486186595666,
+    "flights_under_max_5min": 1,
+    "over3sigma_pct": 0.0
+   },
+   "runs": [
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_075657",
+     "started_utc": "20261130_075657",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.823475,
+      "cep95_10min": 62.883894,
+      "cep95_5min": 62.883894,
+      "cpu_mean": 2.944773,
+      "int_detect": null,
+      "int_false": 1.0,
+      "max_10min": 87.521251,
+      "max_5min": 87.521251,
+      "nees_dev": 0.68007,
+      "over3sigma": 0.0,
+      "proc_p95": 0.033379,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_080944",
+     "started_utc": "20261130_080944",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.919695,
+      "cep95_10min": 50.006787,
+      "cep95_5min": 50.006787,
+      "cpu_mean": 2.93806,
+      "int_detect": null,
+      "int_false": 2.0,
+      "max_10min": 51.419403,
+      "max_5min": 51.419403,
+      "nees_dev": 0.23294,
+      "over3sigma": 0.0,
+      "proc_p95": 0.03314,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_082216",
+     "started_utc": "20261130_082216",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.767209,
+      "cep95_10min": 131.619678,
+      "cep95_5min": 131.619678,
+      "cpu_mean": 2.967444,
+      "int_detect": null,
+      "int_false": 1.0,
+      "max_10min": 137.205302,
+      "max_5min": 137.205302,
+      "nees_dev": 0.665599,
+      "over3sigma": 0.0,
+      "proc_p95": 0.034571,
+      "rss_max": 45.9
+     }
+    }
+   ],
+   "scenario_sha": "f298b667ac19bcf3"
+  },
+  "smoke_x500_emmental": {
+   "accepted_at_commit": "4efb9b9-dirty",
+   "accepted_utc": "2026-11-30T08:30:53Z",
+   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "pooled": {
+    "alt_p95_m": 3.6021635163603474,
+    "cep95_10min_m": 138.6166011587913,
+    "cep95_5min_m": 138.6166011587913,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 38.94943330427201
+   },
+   "runs": [
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_080104",
+     "started_utc": "20261130_080104",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.135551,
+      "cep95_10min": 151.34936,
+      "cep95_5min": 151.34936,
+      "cpu_mean": 2.965063,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 158.150693,
+      "max_5min": 158.150693,
+      "nees_dev": 1.197472,
+      "over3sigma": 52.607562,
+      "proc_p95": 0.033379,
+      "rss_max": 44.4
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_081354",
+     "started_utc": "20261130_081354",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 3.879893,
+      "cep95_10min": 127.089003,
+      "cep95_5min": 127.089003,
+      "cpu_mean": 2.983861,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 134.593576,
+      "max_5min": 134.593576,
+      "nees_dev": 0.862451,
+      "over3sigma": 27.987013,
+      "proc_p95": 0.033712,
+      "rss_max": 44.2
+     }
+    },
+    {
+     "gdn_version": "4efb9b9-dirty",
+     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_082623",
+     "started_utc": "20261130_082623",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.049633,
+      "cep95_10min": 136.399243,
+      "cep95_5min": 136.399243,
+      "cpu_mean": 2.964194,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 143.288673,
+      "max_5min": 143.288673,
+      "nees_dev": 1.00482,
+      "over3sigma": 36.261559,
+      "proc_p95": 0.035286,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "8e1bd1bf95977151"
+  },
   "standard_vtol_emmental_faults": {
    "accepted_at_commit": "ff8650e",
    "accepted_utc": "2026-11-26T15:34:38Z",

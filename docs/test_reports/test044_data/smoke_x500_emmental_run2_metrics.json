@@ -1,0 +1,162 @@
+{
+ "scenario": "smoke_x500_emmental",
+ "run_dir": "/home/bf-s2/gdn_workspace/log/r28a/smoke/smoke_x500_emmental/20261130_081354",
+ "vehicle": "x500",
+ "class": "multirotor",
+ "requirement": "REQ-NAV-001",
+ "world": "ch_emmental",
+ "map_condition": "independent map (scored)",
+ "route_s": 158.8002564907074,
+ "start_error_m": 0.0,
+ "gnss": "none",
+ "faults": 0,
+ "windows": {
+  "300": {
+   "window_s": 300.0,
+   "covered_s": 158.8002564907074,
+   "complete": false,
+   "n": 1540,
+   "cep50_m": 36.430769168225865,
+   "cep95_m": 127.08900325388782,
+   "max_m": 134.5935759541795,
+   "over3sigma_pct": 27.98701298701299,
+   "cep95_limit_m": 15.0,
+   "max_limit_m": 30.0,
+   "cep95_ok": false,
+   "max_ok": false
+  },
+  "600": {
+   "window_s": 600.0,
+   "covered_s": 158.8002564907074,
+   "complete": false,
+   "n": 1540,
+   "cep50_m": 36.430769168225865,
+   "cep95_m": 127.08900325388782,
+   "max_m": 134.5935759541795,
+   "over3sigma_pct": 27.98701298701299,
+   "cep95_limit_m": 25.0,
+   "max_limit_m": 50.0,
+   "cep95_ok": false,
+   "max_ok": false
+  }
+ },
+ "whole_route": {
+  "cep50_m": 36.430769168225865,
+  "cep95_m": 127.08900325388782,
+  "max_m": 134.5935759541795,
+  "final_m": 19.080695758010226,
+  "rms_m": 65.63581653198568
+ },
+ "replay_scorer_whole_run": {
+  "rms_m": 60.6,
+  "p95_m": 124.1,
+  "max_m": 134.0
+ },
+ "consistency": {
+  "over3sigma_pct": 27.98701298701299,
+  "limit_pct": 1.0,
+  "nees_mean": 14.570714589560554,
+  "nees_median": 4.282487051854259,
+  "nees_over9_pct": 34.61038961038961,
+  "ok": false
+ },
+ "vertical": {
+  "p95_m": 3.8798931575375453,
+  "max_m": 4.245683159021816,
+  "limit_m": 5.0,
+  "ok": true
+ },
+ "nis": {
+  "AGL": {
+   "n": 289,
+   "dim": 1,
+   "mean": 0.198374564770242,
+   "expected": 1.0,
+   "median": 0.09582644822697974,
+   "over_997_pct": 0.0,
+   "expected_pct": 0.3
+  },
+  "baro": {
+   "n": 7940,
+   "dim": 1,
+   "mean": 0.01631940484512958,
+   "expected": 1.0,
+   "median": 0.007426729060068762,
+   "over_997_pct": 0.0,
+   "expected_pct": 0.3
+  },
+  "mag (3-axis)": {
+   "n": 15880,
+   "dim": 3,
+   "mean": 0.05895695404736085,
+   "expected": 3.0,
+   "median": 0.006494662324054541,
+   "over_997_pct": 0.0,
+   "expected_pct": 0.3
+  },
+  "ZUPT": {
+   "n": 17,
+   "dim": 3,
+   "mean": 0.4648299748118907,
+   "expected": 3.0,
+   "median": 0.08410449277865277,
+   "over_997_pct": 0.0,
+   "expected_pct": 0.3
+  }
+ },
+ "acquisition": {
+  "limit_m": 30.0,
+  "time_to_acquire_s": 128.91675662994385,
+  "hold_s": 30.0,
+  "judged": false
+ },
+ "integrity": {
+  "limit_m": 30.0,
+  "case_error_m": 90.0,
+  "detect_s": 30.0,
+  "flag_pct": 100.0,
+  "flag_while_under_pct": 39.740259740259745,
+  "cases": [
+   {
+    "t_s": 42.537535429000854,
+    "error_m": 90.1302733339841,
+    "judged": true,
+    "detected": true,
+    "latency_s": 0.0
+   }
+  ],
+  "judged": 1,
+  "detected": 1,
+  "detection_pct": 100.0,
+  "episodes": 1,
+  "false_alarms": 0,
+  "false_alarm_t_s": [],
+  "flight_h": 0.04406218820148044,
+  "proxy": "GDN flags while 3 sigma > the class's 5-minute max limit (R2.7b proxy, until R4.4)",
+  "nominal": true,
+  "req_int_002_pct": 99.0,
+  "req_int_003_per_10h": 1.0
+ },
+ "sim": {
+  "real_time_factor": 1.0000006930385683,
+  "rtf_min_30s": 0.999993748075237,
+  "timing_reliable": true
+ },
+ "cpu": {
+  "mean_pct": 2.9838607594936715,
+  "p95_pct": 3.99,
+  "max_pct": 3.99,
+  "rss_max_mb": 44.2,
+  "samples": 158
+ },
+ "latency_ms": {
+  "clock_jump_samples": 0,
+  "processing_p50": 0.02002716064453125,
+  "processing_p95": 0.033712387084960854,
+  "processing_max": 0.9481906890869141,
+  "sample_to_output_p50": 0.09679794311523438,
+  "sample_to_output_p95": 0.33864974975585926,
+  "sample_to_output_max": 3.3783912658691406,
+  "n": 13233
+ }
+}

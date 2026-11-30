@@ -645,6 +645,37 @@ python3 tools/score_set.py log/set --accept --note "why"   # make it the baselin
   scenario (`--min-runs`), or runs of different scenario files. The baseline keeps each
   scenario file's hash, so runs of a changed scenario aren't compared.
 
+### The scenario matrix and tiers (R2.8)
+
+`config/scenario_matrix.yaml` defines the matrix, and `tools/scenario_matrix.py` expands
+it into scenario files in `config/scenarios/matrix/`. Those files are generated: edit the
+matrix, then run `--write`. CI checks they match.
+
+```bash
+python3 tools/scenario_matrix.py --list            # the scenarios, tier by tier
+python3 tools/scenario.py --tier nightly           # the files a tier runs
+tools/docker_dev.sh run --gpu -- tools/run_scenario.py --tier smoke --out log/smoke    # mains power
+```
+
+- **The factors (agreed):**
+  - vehicle: x500, VTOL, cessna;
+  - terrain class: the five R2.2 sites;
+  - height: two per vehicle, from its requirement profile, as the clearance above the
+    route's highest terrain. x500 20 and 40 m, VTOL 80 and 150 m, cessna 100 and 300 m;
+  - PX4's GNSS loss: none, or cut at 60 s or 150 s. GDN stays GNSS-free from the route's
+    start;
+  - GDN's start error: 0, 150 or 500 m;
+  - faults: none, or a set of four, one on each of GDN's inputs. The set has no stuck
+    baro, which locks GDN's baro out for the rest of the flight (OI-017).
+- **The tiers:** a scenario carries the smallest tier it belongs to, and
+  `run_scenario.py --tier T` runs every scenario up to T.
+  - **smoke (3):** one short nominal flight per vehicle over Emmental. For every PR (R2.9).
+  - **nightly (33):** per vehicle, the nominal flight and one factor varied at a time.
+    About 3.5 hours.
+  - **full (8 more):** added until every pair of levels of any two factors flies at least
+    once. That's 41 flights against the full factorial's 540. The hand-written R2.6
+    scenarios are in the full tier too (no `tier` key means full).
+
 **Fly timed batches on mains power.** On a laptop on battery in power-saver mode,
 Gazebo ran at 0.86 of real time (TEST-042). Even on mains power with the performance
 profile, 9 of TEST-043's 30 runs ran at 0.93 to 0.955 (cause not known, no visible
