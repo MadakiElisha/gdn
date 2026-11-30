@@ -8,6 +8,6 @@ matrix: {vehicle: x500, site: ch_zurich, height: low, gnss: late, start_error: 1
 vehicle: x500
 world: ch_zurich
 route: {legs: 2, leg_len_m: 800, clearance_m: 20}
-gnss: {loss: cut, at_s: 150}
+gnss: {loss: cut, at_s: 110}
 start_error: {distance_m: 150, bearing_deg: 45}
 limits: {timeout_s: 1500}

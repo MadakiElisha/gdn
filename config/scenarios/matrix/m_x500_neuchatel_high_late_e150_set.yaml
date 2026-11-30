@@ -8,7 +8,7 @@ matrix: {vehicle: x500, site: ch_neuchatel, height: high, gnss: late, start_erro
 vehicle: x500
 world: ch_neuchatel
 route: {legs: 2, leg_len_m: 800, clearance_m: 40}
-gnss: {loss: cut, at_s: 150}
+gnss: {loss: cut, at_s: 110}
 start_error: {distance_m: 150, bearing_deg: 45}
 faults:
 - {sensor: agl, kind: dropout, at_s: 30, duration_s: 20}

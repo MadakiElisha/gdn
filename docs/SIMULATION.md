@@ -672,8 +672,9 @@ tools/docker_dev.sh run --gpu -- tools/run_scenario.py --tier smoke --out log/sm
   - terrain class: the five R2.2 sites;
   - height: two per vehicle, from its requirement profile, as the clearance above the
     route's highest terrain. x500 20 and 40 m, VTOL 80 and 150 m, cessna 100 and 300 m;
-  - PX4's GNSS loss: none, or cut at 60 s or 150 s. GDN stays GNSS-free from the route's
-    start;
+  - PX4's GNSS loss: none, or cut at 60 s or 110 s. GDN stays GNSS-free from the route's
+    start. Late was 150 s in R2.8a; R2.8b moved it because a plane's route ends 150 to
+    170 s in and PX4 notices a cut 18 to 23 s after it, so at 150 s it never did;
   - GDN's start error: 0, 150 or 500 m;
   - faults: none, or a set of four, one on each of GDN's inputs. The set has no stuck
     baro, which locks GDN's baro out for the rest of the flight (OI-017).
