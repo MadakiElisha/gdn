@@ -26,7 +26,13 @@ with the route's direction as velocity: PX4 then follows the route as a line
 PX4 still flies on its own GNSS-based estimator here: GDN runs alongside in shadow
 mode (roadmap Stage A). --gps-off-at T cuts GPS T seconds after take-off (Stage B).
 PX4 then loses its position and fails safe, while GDN keeps estimating. That's expected
-until PX4 can use GDN's output (R5.1).
+until PX4 can use GDN's output (R5.1). The x500's fail-safe lands it where it is. A plane
+flies on through the cut (PX4 dead-reckons on airspeed), but can't land without a
+position: the fixed-wing's runway landing and the VTOL's hover to the pad both need one
+(TEST-045: no landing, or PX4's fail-safe holding it in the air). So at the route's end a
+plane gets GPS back (EKF2_GPS_CTRL as it was) and circles in Hold until PX4's position is
+good again (eph under 5 m, at most 60 s), then lands as usual. The cut lasts from its time
+to the route's end; GDN uses no GNSS either way.
 
 The cut sets PX4's EKF2_GPS_CTRL to 0 (through px4-param in --px4-dir), so PX4's
 estimator stops using GPS. PX4's failure injection (VEHICLE_CMD_INJECT_FAILURE, the
@@ -52,6 +58,7 @@ Needs the PX4 uXRCE-DDS link (MicroXRCEAgent) and px4_msgs 1.16.
 import argparse
 import math
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -119,6 +126,8 @@ LAND_TIMEOUT_S = 300.0         # from the landing mission to the disarm
 EARTH_R = 6371000.0            # PX4's MapProjection radius
 FAILSAFE_WAIT_S = 180.0        # after a fail-safe, how long to wait for a disarm
 TAKEOFF_TIMEOUT_S = 180.0      # from start to cruise height (the climb or the launch)
+GPS_BACK_EPH_M = 5.0           # a plane after the cut: PX4's position good again (eph, m)
+GPS_BACK_TIMEOUT_S = 60.0      # ... or this long circling in Hold, then land anyway
 
 
 class Flyer(Node):
@@ -172,6 +181,12 @@ class Flyer(Node):
         self.t_takeoff = None
         self.gps_off_sent = False
         self.gps_off_proc = None
+        self.gps_ctrl_before = sim_vehicles.COMMON_PARAMS["EKF2_GPS_CTRL"]   # from the cut's reply, once known
+        self.gps_on_proc = None
+        self.route_over = False         # no GPS cut from here on
+        self.regain_next = None         # after Hold with GPS back: "back_transition" or "landing"
+        self.eph = None
+        self.pos_valid = False
         self.failsafe = False
         self.failsafe_k = None
         self.launched = False
@@ -186,6 +201,7 @@ class Flyer(Node):
         self.create_timer(0.1, self.step)
 
     def on_pos(self, m):
+        self.eph, self.pos_valid = float(m.eph), bool(m.xy_valid and m.z_valid)
         if m.xy_valid and m.z_valid:
             self.pos = np.array([m.x, m.y, m.z])
             self.vel = np.array([m.vx, m.vy, m.vz])
@@ -199,19 +215,30 @@ class Flyer(Node):
         self.in_transition = m.in_transition_mode
 
     def check_gps_cut(self):
-        """Report how the px4-param call that cuts GPS ended, once it has."""
-        if self.gps_off_proc is None or self.gps_off_proc.poll() is None:
-            return
-        out = (self.gps_off_proc.stdout.read() or "").strip().replace("\n", " | ")
-        if self.gps_off_proc.returncode == 0:
-            self.get_logger().info(f"PX4 took EKF2_GPS_CTRL 0 ({out or 'no output'})")
-        else:
-            self.get_logger().error(f"px4-param failed (exit {self.gps_off_proc.returncode}): {out}; "
-                                    "GPS is still on")
-        self.gps_off_proc = None
+        """Report how the px4-param calls that cut GPS and give it back ended, once they have."""
+        if self.gps_off_proc is not None and self.gps_off_proc.poll() is not None:
+            out = (self.gps_off_proc.stdout.read() or "").strip().replace("\n", " | ")
+            if self.gps_off_proc.returncode == 0:
+                self.get_logger().info(f"PX4 took EKF2_GPS_CTRL 0 ({out or 'no output'})")
+                m = re.search(r"curr:\s*(\d+)", out)
+                if m:
+                    self.gps_ctrl_before = int(m.group(1))
+            else:
+                self.get_logger().error(f"px4-param failed (exit {self.gps_off_proc.returncode}): {out}; "
+                                        "GPS is still on")
+            self.gps_off_proc = None
+        if self.gps_on_proc is not None and self.gps_on_proc.poll() is not None:
+            out = (self.gps_on_proc.stdout.read() or "").strip().replace("\n", " | ")
+            if self.gps_on_proc.returncode == 0:
+                self.get_logger().info(f"PX4 took EKF2_GPS_CTRL {self.gps_ctrl_before} ({out or 'no output'})")
+            else:
+                self.get_logger().error(f"px4-param failed (exit {self.gps_on_proc.returncode}): {out}; "
+                                        "GPS is still off")
+            self.gps_on_proc = None
 
     def maybe_cut_gps(self, t_flight):
-        if self.a.gps_off_at is None or self.gps_off_sent or t_flight < self.a.gps_off_at:
+        if (self.a.gps_off_at is None or self.gps_off_sent or self.route_over
+                or t_flight < self.a.gps_off_at):
             return
         # Not waited for here: the setpoint stream must keep going at 10 Hz.
         self.gps_off_proc = subprocess.Popen([str(self.px4_param), "set", "EKF2_GPS_CTRL", "0"],
@@ -220,6 +247,51 @@ class Flyer(Node):
         self.gps_off_sent = True
         self.get_logger().warn(f"GPS cut at t={t_flight:.0f} s: EKF2_GPS_CTRL 0 "
                                "(PX4 will fail-safe; GDN keeps estimating)")
+
+    def regain_gps(self, then):
+        """A plane at the route's end. Without a GPS cut: go on (True). After one: GPS back
+        (EKF2_GPS_CTRL as it was), circle in Hold until PX4's position is good, then `then`
+        (regain_step); False until then."""
+        self.route_over = True
+        if not self.gps_off_sent:
+            return True
+        self.gps_on_proc = subprocess.Popen([str(self.px4_param), "set", "EKF2_GPS_CTRL", str(self.gps_ctrl_before)],
+                                            cwd=self.px4_param.parent.parent / "rootfs",
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
+        self.regain_next = then
+        self.set_phase("regain")
+        self.get_logger().warn(f"route done {self.t_flight():.0f} s in: GPS back for PX4 (EKF2_GPS_CTRL "
+                               f"{self.gps_ctrl_before}) so it can land; circling in Hold until its position "
+                               f"is good (eph under {GPS_BACK_EPH_M:g} m, at most {GPS_BACK_TIMEOUT_S:.0f} s)")
+        return False
+
+    def regain_step(self):
+        waited = (self.k - self.phase_k) / 10.0
+        good = self.pos_valid and self.eph is not None and self.eph < GPS_BACK_EPH_M and self.gps_on_proc is None
+        if not (good and waited > 2.0) and waited < GPS_BACK_TIMEOUT_S:
+            return
+        if good:
+            self.get_logger().info(f"PX4's position good again after {waited:.0f} s (eph {self.eph:.1f} m)")
+        else:
+            self.get_logger().error(f"PX4's position not good after {waited:.0f} s (eph {self.eph}): "
+                                    f"going on anyway")
+        if self.regain_next == "back_transition":
+            self.back_transition()
+        else:
+            self.start_landing()
+
+    def back_transition(self):
+        self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
+        self.command(VehicleCommand.VEHICLE_CMD_DO_VTOL_TRANSITION, 3)
+        self.set_phase("to_mc")
+        self.get_logger().info(f"back transition requested (to hover, in Hold), {self.left[self.idx]:.0f} m "
+                               "of route left")
+
+    def start_landing(self):
+        self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 4)     # AUTO / MISSION: the landing
+        self.set_phase("landing")
+        self.get_logger().info("route done, landing on the runway (PX4 mission: approach, glide, touchdown)")
 
     def now_us(self):
         return int(self.get_clock().now().nanoseconds / 1000)
@@ -283,6 +355,9 @@ class Flyer(Node):
             self.done = True
             self.get_logger().error(f"not at cruise height after {TAKEOFF_TIMEOUT_S:.0f} s (phase {self.phase}, "
                                     f"nav_state {self.nav_state}, armed {self.armed}): giving up")
+            return
+        if self.phase == "regain":
+            self.regain_step()
             return
         if self.phase == "hold":
             if self.k >= self.hold_until:
@@ -377,16 +452,11 @@ class Flyer(Node):
             return
         self.maybe_cut_gps(self.t_flight())
         if self.kind == "vtol":
-            if self.left[self.idx] < VTOL_BACK_TRANSITION_M:
-                self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
-                self.command(VehicleCommand.VEHICLE_CMD_DO_VTOL_TRANSITION, 3)
-                self.set_phase("to_mc")
-                self.get_logger().info(f"back transition requested (to hover, in Hold), {self.left[self.idx]:.0f} m "
-                                       "of route left")
+            if self.left[self.idx] < VTOL_BACK_TRANSITION_M and self.regain_gps("back_transition"):
+                self.back_transition()
         elif self.left[self.idx] < 2 * FW_LEAD * 10.0 and self.landing_uploaded:
-            self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 4)     # AUTO / MISSION: the landing
-            self.set_phase("landing")
-            self.get_logger().info("route done, landing on the runway (PX4 mission: approach, glide, touchdown)")
+            if self.regain_gps("landing"):
+                self.start_landing()
         elif self.left[self.idx] < 2 * FW_LEAD * 10.0 and np.linalg.norm(self.route[-1, :2] - self.pos[:2]) < 80.0:
             if self.landing_plan:
                 self.get_logger().error("the landing mission didn't upload: circling over the pad instead")

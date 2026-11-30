@@ -139,6 +139,15 @@ keeps its parameters between runs. After a cut, PX4's position is no reference a
 the scorer and RViz use Gazebo's truth, and `plot_run_log.py` only draws the error while
 PX4's position was valid.
 
+**A plane after the cut (R2.8b).** The x500's fail-safe lands it where it is. A plane
+flies on through the cut, because PX4 dead-reckons on airspeed, but it can't land without
+a position. The cessna's runway landing and the VTOL's hover to the pad both need one; in
+R2.8b's first nightly pass all four plane flights with a cut failed to land. So at the
+route's end, `sim_fly.py` gives a plane GPS back (`EKF2_GPS_CTRL` as it was), circles in
+Hold until PX4's eph is under 5 m (at most 60 s), then lands as usual. PX4 had its
+position again 2 s after GPS came back. The cut lasts from its time to the route's end;
+GDN uses no GNSS either way.
+
 **Vehicle profiles (R2.5a).** GDN runs with the flown vehicle's profile,
 `config/vehicles/<vehicle>.yaml` (`GDN_PROFILE` picks another):
 - **What it holds:** the filter settings (a file plus overrides), which aiding GDN uses
@@ -510,8 +519,9 @@ tools/docker_dev.sh run --gpu -- tools/run_scenario.py config/scenarios/*.yaml  
    `result.json` has every step; the exit code says whether all passed.
 
 How each condition is made:
-- **GNSS cut:** `GPS_OFF_AT` (Stage B: PX4's `EKF2_GPS_CTRL` 0). PX4 gives up its
-  position about 4 s later and its fail-safe lands it.
+- **GNSS cut:** `GPS_OFF_AT` (Stage B: PX4's `EKF2_GPS_CTRL` 0). A multirotor gives up
+  its position about 4 s later and its fail-safe lands it. A plane flies the route on
+  and gets GPS back at its end, to land (R2.8b, above).
 - **Start error:** `GDN_START_ERROR="north east"` (node parameters
   `start_error_north_m`, `start_error_east_m`).
   - **When:** once its heading is aligned, GDN's position moves by that much, and it's
@@ -671,7 +681,7 @@ tools/docker_dev.sh run --gpu -- tools/run_scenario.py --tier smoke --out log/sm
   `run_scenario.py --tier T` runs every scenario up to T.
   - **smoke (3):** one short nominal flight per vehicle over Emmental. For every PR (R2.9).
   - **nightly (33):** per vehicle, the nominal flight and one factor varied at a time.
-    About 3.5 hours.
+    About 4.5 hours with smoke (36 flights at 7 to 8 minutes).
   - **full (8 more):** added until every pair of levels of any two factors flies at least
     once. That's 41 flights against the full factorial's 540. The hand-written R2.6
     scenarios are in the full tier too (no `tier` key means full).
@@ -686,6 +696,14 @@ effect on GDN's error). Each run's report states its real-time factor.
 - **Before a batch:** `powerprofilesctl get` should say `performance` (or `balanced`),
   on the charger.
 - **The check:** each run's `report.md` gives its real-time factor.
+
+**Disk: `--drop-bags` for long batches.** A run's bag is about 2 GB (1.8 to 2.3 GB on the
+nightly routes), so a nightly pass would fill about 70 GB; R2.8b's first pass filled the
+disk 16 flights in. `run_scenario.py --drop-bags` deletes a run's bag once it has passed
+and been scored. GDN's run log (about 50 MB, it replays), `metrics.json`, `series.npz`
+and the reports stay, and they're all `score_set.py` needs. A failed run keeps its bag.
+Before each flight the runner checks for 6 GB free and stops the batch cleanly if not.
+A passing run without its bag can't be re-scored or re-plotted from the bag; fly it again.
 
 ## Current result (read this before judging the red line)
 
