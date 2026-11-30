@@ -6,6 +6,7 @@ GPU (tools/docker_dev.sh run --gpu -- ...).
     tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml
     tools/run_scenario.py config/scenarios/*.yaml                  # one after another
     tools/run_scenario.py config/scenarios/*.yaml --runs 3         # each three times, then the set scored
+    tools/run_scenario.py --tier smoke                             # a tier (R2.8): smoke, nightly or full
     tools/run_scenario.py SCENARIO --out log/scenarios --gui       # with Gazebo and RViz windows
 
 For each scenario (tools/scenario.py: the file format):
@@ -206,12 +207,18 @@ def run_one(path, out_root, gui):
 def main():
     sys.stdout.reconfigure(line_buffering=True)   # progress shows as it happens, even into a file
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("scenarios", nargs="+", help="scenario files (config/scenarios/*.yaml)")
+    ap.add_argument("scenarios", nargs="*", help="scenario files (config/scenarios/*.yaml)")
+    ap.add_argument("--tier", choices=scn.TIERS, help="every scenario up to this tier (R2.8: tools/scenario.py "
+                                                       "--tier lists them), after any files given")
     ap.add_argument("--out", default=str(ROOT / "log/scenarios"), help="where run directories go")
     ap.add_argument("--gui", action="store_true", help="Gazebo and RViz windows (default headless)")
     ap.add_argument("--runs", type=int, default=1, help="fly the list this many times over (default 1)")
     a = ap.parse_args()
     try:
+        if a.tier:
+            a.scenarios += [str(f) for f in scn.tier_files(a.tier) if str(f) not in a.scenarios]
+        if not a.scenarios:
+            ap.error("give scenario files or --tier")
         for f in a.scenarios:
             scn.load(f)
     except (scn.ScenarioError, OSError) as e:

@@ -7,6 +7,9 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
     schema: 1
     name: x500_emmental_gnss_cut      # the file's name
     description: free text
+    tier: full                        # optional (R2.8): smoke | nightly | full (default full);
+                                      #   tools/run_scenario.py --tier T runs every scenario up to T
+    matrix: {...}                     # optional (R2.8): the matrix levels it was generated from
     vehicle: x500                     # tools/sim_vehicles.py: x500 | standard_vtol | rc_cessna
     world: ch_emmental                # an R2.2 site (sim/sites.yaml), or zermatt
     route:                            # tools/sim_fly.py's lawnmower, centred on the pad
@@ -43,10 +46,12 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
       timeout_s: 1800                 # the whole run, start to teardown
 
 Every key is checked: unknown keys, missing required keys and values out of range are
-errors, with the file and key named. Spoofing, faults and lighting came with R2.6b.
+errors, with the file and key named. Spoofing, faults and lighting came with R2.6b; tiers
+and the generated matrix (config/scenarios/matrix/, tools/scenario_matrix.py) with R2.8.
 
     python3 tools/scenario.py config/scenarios/x500_emmental_gnss_cut.yaml   # read and print
     python3 tools/scenario.py --list                                          # every scenario
+    python3 tools/scenario.py --tier nightly                                  # the files a tier runs
     python3 tools/scenario.py --check                                         # all read cleanly (CI)
 """
 import math
@@ -56,6 +61,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 SCHEMA = 1
+TIERS = ("smoke", "nightly", "full")      # each runs everything before it too
 
 
 class ScenarioError(ValueError):
@@ -100,8 +106,8 @@ def _keys(d, where, allowed):
 
 def parse(data, label="scenario", check_names=True):
     """A checked scenario as a plain dict with every default filled in."""
-    top = ("schema", "name", "description", "vehicle", "world", "route", "gnss", "start_error", "wind", "faults",
-           "lighting", "limits")
+    top = ("schema", "name", "description", "tier", "matrix", "vehicle", "world", "route", "gnss", "start_error",
+           "wind", "faults", "lighting", "limits")
     _keys(data, label, top)
     for k in ("schema", "name", "vehicle", "world", "route", "gnss", "limits"):
         if k not in data:
@@ -109,6 +115,14 @@ def parse(data, label="scenario", check_names=True):
     if data["schema"] != SCHEMA:
         raise ScenarioError(f"{label}: schema {data['schema']}, this reads schema {SCHEMA}")
     out = {"schema": SCHEMA, "name": str(data["name"]), "description": str(data.get("description", ""))}
+    out["tier"] = data.get("tier", "full")
+    if out["tier"] not in TIERS:
+        raise ScenarioError(f"{label}.tier: {' | '.join(TIERS)} (is {out['tier']!r})")
+    mx = data.get("matrix")
+    if mx is not None and (not isinstance(mx, dict) or
+                           not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in mx.values())):
+        raise ScenarioError(f"{label}.matrix: a mapping of factor to level expected")
+    out["matrix"] = dict(mx) if mx else None
     if check_names:
         if data["vehicle"] not in _vehicles():
             raise ScenarioError(f"{label}.vehicle: {data['vehicle']} (known: {', '.join(_vehicles())})")
@@ -240,24 +254,48 @@ def sim_env(s):
     return env
 
 
+def files():
+    """Every scenario file: config/scenarios/*.yaml and its folders (the matrix)."""
+    return sorted((ROOT / "config/scenarios").rglob("*.yaml"))
+
+
+def tier_files(tier):
+    """The scenario files a tier runs: those tagged with it or an earlier one."""
+    if tier not in TIERS:
+        raise ScenarioError(f"tier: {' | '.join(TIERS)} (is {tier!r})")
+    out = []
+    for f in files():
+        s = load(f)
+        if TIERS.index(s["tier"]) <= TIERS.index(tier):
+            out.append(f)
+    return out
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--tier":
+        try:
+            for f in tier_files(sys.argv[2]):
+                print(f.relative_to(ROOT))
+        except ScenarioError as e:
+            sys.exit(f"ERROR: {e}")
+        return
     if len(sys.argv) == 2 and sys.argv[1] == "--check":     # every scenario file (CI)
-        files = sorted((ROOT / "config/scenarios").glob("*.yaml"))
+        files_ = files()
         bad = 0
-        for f in files:
+        for f in files_:
             try:
                 load(f)
                 print(f"PASS  {f.relative_to(ROOT)}")
             except ScenarioError as e:
                 print(f"FAIL  {e}")
                 bad += 1
-        print(f"{len(files) - bad} of {len(files)} scenarios read cleanly")
-        sys.exit(1 if bad or not files else 0)
+        print(f"{len(files_) - bad} of {len(files_)} scenarios read cleanly")
+        sys.exit(1 if bad or not files_ else 0)
     if len(sys.argv) == 2 and sys.argv[1] == "--list":
-        for f in sorted((ROOT / "config/scenarios").glob("*.yaml")):
+        for f in files():
             try:
                 s = load(f)
-                print(f"{s['name']:36s} {s['vehicle']:14s} {s['world']:13s} gnss {s['gnss']['loss']:5s} "
+                print(f"{s['name']:42s} {s['tier']:7s} {s['vehicle']:14s} {s['world']:13s} gnss {s['gnss']['loss']:5s} "
                       f"start {s['start_error']['distance_m']:g} m, wind {s['wind']['speed_mps']:g} m/s, "
                       f"{len(s['faults'])} faults" + (f", sun x{s['lighting']['intensity']:g}" if s["lighting"] else ""))
             except ScenarioError as e:

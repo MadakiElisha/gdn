@@ -1,0 +1,52 @@
+# The SITL scenario matrix (roadmap R2.8). tools/scenario_matrix.py expands it into
+# scenario files in config/scenarios/matrix/ (generated: edit this file, then run
+# `python3 tools/scenario_matrix.py --write`; CI checks they match).
+#
+# Tiers (agreed, R2.8): each scenario carries the smallest tier it belongs to, and a tier
+# runs everything up to it (`tools/run_scenario.py --tier nightly` runs smoke + nightly).
+#   smoke:   one short nominal flight per vehicle (a few minutes each; every PR, R2.9)
+#   nightly: the nominal flight per vehicle, varying one factor at a time
+#   full:    nightly plus enough flights that every pair of factor levels flies at least
+#            once (a pairwise covering design; the full factorial is 540 flights)
+#
+# Heights (agreed): two per vehicle, from each class's requirement profile, as the
+# route's clearance above the highest terrain under it (tools/sim_fly.py).
+# GNSS loss (agreed): PX4's GPS only; GDN uses no GNSS in SITL, GNSS-free from the
+# route's start (R2.7).
+schema: 1
+
+factors:
+  vehicle: [x500, standard_vtol, rc_cessna]
+  site: [ch_emmental, ch_zermatt, ch_seeland, ch_zurich, ch_neuchatel]   # rolling, mountain, flat, built-up, water
+  height: [low, high]
+  gnss: [none, early, late]
+  start_error: [0, 150, 500]          # m, REQ-ACQ-001 asks up to 500
+  faults: [none, set]
+
+nominal: {site: ch_emmental, height: low, gnss: none, start_error: 0, faults: none}
+
+heights:                              # clearance_m per vehicle and level
+  x500: {low: 20, high: 40}           # REQ-NAV-001: multirotor, 5 to 40 m above ground
+  standard_vtol: {low: 80, high: 150}   # REQ-NAV-002: quadplane cruise 80 to 150 m
+  rc_cessna: {low: 100, high: 300}    # REQ-NAV-003: fixed-wing cruise 100 to 300 m
+
+gnss:                                 # PX4's GPS cut, seconds after reaching cruise height
+  early: 60
+  late: 150
+
+start_error_bearing_deg: 45
+
+fault_set:                            # GDN's inputs, from the route's start (tools/sim_faults.py)
+  - {sensor: agl, kind: dropout, at_s: 30, duration_s: 20}
+  - {sensor: baro, kind: noise, at_s: 70, duration_s: 20, sigma: 3}
+  - {sensor: mag, kind: noise, at_s: 120, duration_s: 20, sigma: 20}
+  - {sensor: imu, kind: noise, at_s: 170, duration_s: 10, sigma: 2, sigma_gyro: 0.05}
+
+routes:                               # tools/sim_fly.py's lawnmower
+  matrix: {legs: 2, leg_len_m: 800}
+  smoke: {legs: 1, leg_len_m: 600}
+
+timeout_s:
+  x500: 1500
+  standard_vtol: 1800
+  rc_cessna: 2400
