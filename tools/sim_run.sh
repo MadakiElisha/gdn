@@ -197,7 +197,7 @@ if [ -n "${GDN_LIGHTING:-}" ]; then
     || die "couldn't set the lighting (tools/sim_light.py)"
 fi
 # R2.6b: GDN_SPOOF="at_s rate_mps bearing_deg". PX4's parameters are set at its boot
-# (PX4_PARAM_*, rcS) and on every run, both ways, since PX4 keeps them between runs.
+# (PX4_PARAM_*, rcS) and on every run, both ways.
 if [ -n "${GDN_SPOOF:-}" ]; then
   read -r SP_AT SP_RATE SP_BEAR <<< "$GDN_SPOOF"
   PX4_GPS_ENV=(PX4_PARAM_MAV_USEHILGPS=1 PX4_PARAM_SIM_GPS_USED=0)
@@ -272,7 +272,14 @@ if [ -n "${GDN_SPOOF:-}" ]; then
     --at "$SP_AT" --rate "$SP_RATE" --bearing "$SP_BEAR" > "$LOG/spoof.log" 2>&1 & PIDS+=($!)
 fi
 
-echo "sim_run: starting PX4 (airframe $VEHICLE_AUTOSTART, attaching to $MODEL_INSTANCE)"
+# Every flight starts PX4 from its airframe's defaults (R2.8b). PX4 saves what it learned
+# in a flight when it disarms: accelerometer and magnetometer offsets (SENS_IMU_AUTOCAL,
+# SENS_MAG_AUTOCAL), and its reset on an airframe change keeps CAL_*. Carried over, they
+# put the next flight's IMU off: the rc_cessna after an x500 rolled over on the runway
+# (0.10 m/s2 accelerometer offset), every cessna after that crash did too, and GDN reads
+# that corrected IMU. dataman holds the last flight's mission.
+rm -f "$PX4_DIR"/build/px4_sitl_default/rootfs/{parameters.bson,parameters_backup.bson,dataman}
+echo "sim_run: starting PX4 (airframe $VEHICLE_AUTOSTART, its defaults, attaching to $MODEL_INSTANCE)"
 ( cd "$PX4_DIR" && env "${PX4_GPS_ENV[@]}" LD_LIBRARY_PATH="$GZ_LD" PX4_SYS_AUTOSTART="$VEHICLE_AUTOSTART" PX4_GZ_STANDALONE=1 PX4_GZ_MODEL_NAME="$MODEL_INSTANCE" \
     PX4_GZ_WORLD="$WORLD" ./build/px4_sitl_default/bin/px4 -d > "$LOG/px4.log" 2>&1 ) & PIDS+=($!)
 
@@ -295,10 +302,14 @@ echo
   || { gz_discovery; die "no /fmu/out/vehicle_local_position after $((SECONDS - T0)) s; see $LOG/px4.log and $LOG/agent.log"; }
 # PX4 settings for this setup and vehicle (each one explained in tools/sim_vehicles.py):
 # IMU_INTEG_RATE 100, NAV_DLL_ACT 0 and EKF2_GPS_CTRL 7 always, plus the fixed-wing's
-# catapult launch. PX4 resets its parameters when the airframe changes.
+# catapult launch. PX4 starts from its airframe's defaults (above).
 for kv in $VEHICLE_PARAMS; do
   ( cd "$PX4_DIR/build/px4_sitl_default/rootfs" && ../bin/px4-param set "${kv%%=*}" "${kv#*=}" ) >> "$LOG/px4.log" 2>&1 \
     || die "PX4 didn't take ${kv%%=*} ${kv#*=} (see $LOG/px4.log)"
+done
+# The sensor offsets PX4 flies with, for the record (all zero from the defaults).
+for p in CAL_ACC0 CAL_GYRO0 CAL_MAG0; do
+  ( cd "$PX4_DIR/build/px4_sitl_default/rootfs" && ../bin/px4-param show "$p*" ) >> "$LOG/px4.log" 2>&1 || true
 done
 
 # Gazebo -> ROS for the sensors GDN needs (raw, not PX4's estimates).
