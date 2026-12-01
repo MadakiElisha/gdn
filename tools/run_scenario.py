@@ -34,6 +34,9 @@ For each scenario (tools/scenario.py: the file format):
 GDN's run log (about 50 MB, it replays), metrics.json, series.npz and the reports stay, and
 they're all tools/score_set.py needs. A failed run keeps its bag.
 
+A file named STOP in OUT stops a batch before its next flight (a battery watch, or by
+hand); the set flown so far is still scored.
+
 result.json in the run directory holds every step's outcome. The exit code is 0 when
 every scenario passed, 1 if any failed, 2 if a scenario file is wrong.
 """
@@ -243,6 +246,11 @@ def main():
     full = False
     for k in range(a.runs):
         for f in a.scenarios:
+            if (Path(a.out) / "STOP").exists():
+                print(f"run_scenario: {Path(a.out) / 'STOP'} found: stopping before {Path(f).stem}, "
+                      f"{len(results)} flown")
+                full = True
+                break
             free = shutil.disk_usage(a.out).free / 1e9
             if free < MIN_FREE_GB:
                 print(f"run_scenario: only {free:.1f} GB free in {a.out} (under {MIN_FREE_GB:g}): stopping before "
