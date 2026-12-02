@@ -30,7 +30,7 @@ until PX4 can use GDN's output (R5.1). The x500's fail-safe lands it where it is
 flies on through the cut (PX4 dead-reckons on airspeed), but can't land without a
 position: the fixed-wing's runway landing and the VTOL's hover to the pad both need one
 (TEST-045: no landing, or PX4's fail-safe holding it in the air). So at the route's end a
-plane gets GPS back (EKF2_GPS_CTRL as it was) and circles in Hold until PX4's position is
+plane gets GPS back (EKF2_GPS_CTRL as it was) and stays in offboard until PX4's position is
 good again (eph under 5 m, at most 60 s), then lands as usual. The cut lasts from its time
 to the route's end; GDN uses no GNSS either way.
 
@@ -124,10 +124,11 @@ LAND_APPROACH_M = 600.0        # approach point this far before the touchdown (a
 LAND_CLEARANCE_M = 20.0        # terrain at least this far under the glide path
 LAND_TIMEOUT_S = 300.0         # from the landing mission to the disarm
 EARTH_R = 6371000.0            # PX4's MapProjection radius
-FAILSAFE_WAIT_S = 180.0        # after a fail-safe, how long to wait for a disarm
+FAILSAFE_WAIT_S = 300.0        # after a fail-safe, how long to wait for a disarm: the x500 descends at
+                               # 0.7 m/s, about 195 s from 120 m after the late cut (R2.8b)
 TAKEOFF_TIMEOUT_S = 180.0      # from start to cruise height (the climb or the launch)
 GPS_BACK_EPH_M = 5.0           # a plane after the cut: PX4's position good again (eph, m)
-GPS_BACK_TIMEOUT_S = 60.0      # ... or this long circling in Hold, then land anyway
+GPS_BACK_TIMEOUT_S = 60.0      # ... or this long in offboard on the route's end, then land anyway
 
 
 class Flyer(Node):
@@ -184,7 +185,7 @@ class Flyer(Node):
         self.gps_ctrl_before = sim_vehicles.COMMON_PARAMS["EKF2_GPS_CTRL"]   # from the cut's reply, once known
         self.gps_on_proc = None
         self.route_over = False         # no GPS cut from here on
-        self.regain_next = None         # after Hold with GPS back: "back_transition" or "landing"
+        self.regain_next = None         # once GPS is back: "back_transition" or "landing"
         self.eph = None
         self.pos_valid = False
         self.failsafe = False
@@ -250,19 +251,21 @@ class Flyer(Node):
 
     def regain_gps(self, then):
         """A plane at the route's end. Without a GPS cut: go on (True). After one: GPS back
-        (EKF2_GPS_CTRL as it was), circle in Hold until PX4's position is good, then `then`
-        (regain_step); False until then."""
+        (EKF2_GPS_CTRL as it was), stay in offboard on the route's end until PX4's position is
+        good, then `then` (regain_step); False until then. No Hold here: PX4's position is
+        still dead-reckoned (eph 75 m after the early cut), Hold can't run on it, and PX4 fell
+        back to RTL for a second, which moved the landing mission past its approach point; the
+        cessna then circled down over the touchdown point into the hillside (R2.8b)."""
         self.route_over = True
         if not self.gps_off_sent:
             return True
         self.gps_on_proc = subprocess.Popen([str(self.px4_param), "set", "EKF2_GPS_CTRL", str(self.gps_ctrl_before)],
                                             cwd=self.px4_param.parent.parent / "rootfs",
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
         self.regain_next = then
         self.set_phase("regain")
         self.get_logger().warn(f"route done {self.t_flight():.0f} s in: GPS back for PX4 (EKF2_GPS_CTRL "
-                               f"{self.gps_ctrl_before}) so it can land; circling in Hold until its position "
+                               f"{self.gps_ctrl_before}) so it can land; offboard on the route's end until its position "
                                f"is good (eph under {GPS_BACK_EPH_M:g} m, at most {GPS_BACK_TIMEOUT_S:.0f} s)")
         return False
 
@@ -357,6 +360,7 @@ class Flyer(Node):
                                     f"nav_state {self.nav_state}, armed {self.armed}): giving up")
             return
         if self.phase == "regain":
+            self.fw_setpoint()          # offboard until PX4's position is good (regain_gps)
             self.regain_step()
             return
         if self.phase == "hold":
