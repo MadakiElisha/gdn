@@ -2,7 +2,8 @@
 """Fly PX4 (SITL) on a terrain-following lawnmower over the map, in offboard mode.
 
 --vehicle picks one of tools/sim_vehicles.py (roadmap R2.3):
-  x500           climbs straight up, flies the route on a moving "carrot", lands on the pad.
+  x500           climbs straight up, flies the route on a "carrot" that slides along it at
+                 the route speed (with that velocity as feed-forward), lands on the pad.
   standard_vtol  climbs straight up like the x500, changes to fixed-wing flight (PX4's
                  front transition) and flies the route as a plane, changes back 350 m
                  before the pad (back transition) and lands like the x500. Both
@@ -44,10 +45,11 @@ At the route's start (cruise height; a fixed wing: climbed out) it publishes
 /gdn/sim/route_start once (std_msgs/Float64, the unix time; reliable, transient local):
 the spoofer and the sensor faults (R2.6b) count their times from it, as the cut does.
 
-The route is planned from the same terrain map GDN uses. A "carrot" setpoint moves
-along the legs at --speed. Its height is the highest terrain within --lookahead
-metres along the track, plus --clearance, so climbs start early. The carrot waits
-whenever the vehicle falls behind it.
+The route is planned from --map (sim_run.sh: the truth map the world is built from).
+A "carrot" setpoint moves along the legs at --speed. Its height is the highest terrain
+within --lookahead metres along the track, plus --clearance, so climbs start early,
+and never less than OBSTACLE_MARGIN_M over anything within OBSTACLE_HALF_WIDTH_M of the
+track. The carrot waits whenever the vehicle falls behind it.
 
     python3 tools/sim_fly.py                         # about 10 minutes of flight
     python3 tools/sim_fly.py --legs 3 --gps-off-at 120
@@ -77,6 +79,10 @@ from gdn_paths import ROOT, load_map
 import sim_vehicles
 
 
+OBSTACLE_HALF_WIDTH_M = 20.0   # either side of the route, terrain it must clear (plan_route)
+OBSTACLE_MARGIN_M = 10.0       # by at least this much
+
+
 def plan_route(alt, hdr, legs, leg_len, spacing, centre, clearance, lookahead, step=10.0, climb_grad=0.0):
     """Lawnmower in local NED. Returns (N, 3) points every `step` m: north, east, z (NED).
 
@@ -103,6 +109,16 @@ def plan_route(alt, hdr, legs, leg_len, spacing, centre, clearance, lookahead, s
     ground = np.array([float(sample_map(alt, hdr, np.array(e), np.array(n))) for n, e in pts]) - base
     w = max(1, int(lookahead / step))
     env = np.array([ground[max(0, i - w):i + w + 1].max() for i in range(len(ground))])
+    # Beside the track (R2.8b): the map sampled on the track line misses a narrow feature
+    # a few metres off it. In Zurich the x500 at 20 m flew into a 59 m spire (one 4 m map
+    # cell) 7 m beside its track. Nothing within OBSTACLE_HALF_WIDTH_M of the track may
+    # come closer than OBSTACLE_MARGIN_M under the route; where it already clears that
+    # (every plane route flown), the route stays as it was.
+    off = np.arange(-OBSTACLE_HALF_WIDTH_M, OBSTACLE_HALF_WIDTH_M + 0.1, 2.0)
+    de, dn = [g.ravel() for g in np.meshgrid(off, off)]
+    side = np.array([float(sample_map(alt, hdr, e + de, n + dn).max()) for n, e in pts]) - base
+    side_env = np.array([side[max(0, i - w):i + w + 1].max() for i in range(len(side))])
+    env = np.maximum(env, side_env + OBSTACLE_MARGIN_M - clearance)
     if climb_grad > 0:
         dz = climb_grad * step
         for i in range(len(env) - 2, -1, -1):      # climbs: be high enough before the hill
@@ -178,6 +194,7 @@ class Flyer(Node):
         self.phase_k = 0
         self.idx = 0
         self.s_along = 0.0
+        self.carrot_moving = False
         self.k = 0
         self.t_takeoff = None
         self.gps_off_sent = False
@@ -379,8 +396,25 @@ class Flyer(Node):
             self.mc_step()
 
     # --- hover flight: x500, and the VTOL's climb and its last stretch to the pad ---
+    def carrot(self):
+        """The carrot: the point s_along metres down the route, between its points (10 m
+        apart), and the route's direction at the route speed while it moves. Stepping it
+        point by point (R2.8b) moved the target 10 m once a second: PX4 surged after each
+        step and braked before the next, and the x500 pitched -19 to +29 degrees at 1 Hz all
+        through its cruise, until on one flight it lost control and fell."""
+        n = len(self.route) - 1
+        i = min(int(self.s_along / 10.0), n - 1)
+        f = min(self.s_along / 10.0 - i, 1.0)
+        d = self.route[i + 1] - self.route[i]
+        pos = self.route[i] + f * d
+        if not self.carrot_moving or self.s_along >= 10.0 * n:
+            return pos, None
+        return pos, d / max(float(np.linalg.norm(d[:2])), 1e-6) * self.speed
+
     def mc_step(self):
-        target = self.route[self.idx]
+        target, vel = self.route[self.idx], None
+        if self.phase == "route_mc":
+            target, vel = self.carrot()
         if self.phase == "climb" and self.pos is not None:
             target = np.array([self.pos[0], self.pos[1], self.route[0, 2]])    # climb straight up first
         if self.phase == "to_pad":
@@ -389,7 +423,7 @@ class Flyer(Node):
         if self.phase != "to_pad" and self.idx + 1 < len(self.route):
             d = self.route[self.idx + 1] - self.route[self.idx]
             yaw = math.atan2(d[1], d[0])
-        self.setpoint(target, yaw=yaw)
+        self.setpoint(target, vel=vel, yaw=yaw)
 
         if self.k == 15:     # setpoints have been streaming for 1.5 s: switch to offboard and arm
             self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 6)
@@ -421,9 +455,10 @@ class Flyer(Node):
                 self.get_logger().info("over the pad, landing")
             self.progress()
             return
-        # Advance the carrot at the route speed (route points are 10 m apart, ticks 0.1 s),
-        # but hold it while the vehicle is more than 25 m behind or 10 m off in height.
-        if np.linalg.norm(err[:2]) < 25.0 and abs(err[2]) < 10.0:
+        # Advance the carrot at the route speed (ticks 0.1 s), but hold it while the vehicle
+        # is more than 25 m behind or 10 m off in height.
+        self.carrot_moving = bool(np.linalg.norm(err[:2]) < 25.0 and abs(err[2]) < 10.0)
+        if self.carrot_moving:
             self.s_along = min(self.s_along + self.speed * 0.1, 10.0 * (len(self.route) - 1))
             self.idx = int(self.s_along / 10.0)
         if self.idx >= len(self.route) - 1 and self.over_pad(err):

@@ -42,8 +42,11 @@ vehicle is an x500 quadcopter by default, or a standard VTOL or a fixed-wing (R2
   that's the live check that the rendered terrain matches GDN's map (about 0.3 m);
   tilted over slopes it's metres, because the tilt removal assumes flat ground
   (OI-016). `sim_run.sh` prints the whole flight's figure at the end.
-- **Flight:** `tools/sim_fly.py` flies offboard. The route is planned from the same
-  map, at 60 m above the terrain envelope with a 200 m lookahead. The default route
+- **Flight:** `tools/sim_fly.py` flies offboard. The route is planned from the map the
+  world is built from, at 60 m above the terrain envelope with a 200 m lookahead, and
+  never less than 10 m over anything within 20 m of the track (R2.8b: a 4 m wide spire
+  in Zurich, 7 m beside the track, was missed by the map sampled on the track line, and
+  the x500 at 20 m flew into it). The default route
   is 7.9 km, about 13 minutes for the x500 and 9 for the planes.
 - **GDN:** `eskf_node` with the real altimeter model (`trn_model:=agl`), the
   Zermatt map, and the magnetic field the simulated sensor actually reports (see
@@ -134,8 +137,8 @@ invalid, leaves offboard and lands blind, and its uncertainty (eph) climbs to hu
 metres. PX4's failure injection (`failure gps off`, `VEHICLE_CMD_INJECT_FAILURE`) isn't
 used: in PX4 1.16 only the MAVLink simulator (Gazebo Classic, jMAVSim) acts on it. Under
 Gazebo Harmonic it was acknowledged and ignored, so until TEST-032 every Stage B run
-actually flew on GPS. `sim_run.sh` sets `EKF2_GPS_CTRL` back to 7 at start, since PX4
-keeps its parameters between runs. After a cut, PX4's position is no reference any more:
+actually flew on GPS. `sim_run.sh` sets `EKF2_GPS_CTRL` back to 7 at start, and every
+flight starts PX4 from its airframe's defaults (below). After a cut, PX4's position is no reference any more:
 the scorer and RViz use Gazebo's truth, and `plot_run_log.py` only draws the error while
 PX4's position was valid.
 
@@ -143,10 +146,23 @@ PX4's position was valid.
 flies on through the cut, because PX4 dead-reckons on airspeed, but it can't land without
 a position. The cessna's runway landing and the VTOL's hover to the pad both need one; in
 R2.8b's first nightly pass all four plane flights with a cut failed to land. So at the
-route's end, `sim_fly.py` gives a plane GPS back (`EKF2_GPS_CTRL` as it was), circles in
-Hold until PX4's eph is under 5 m (at most 60 s), then lands as usual. PX4 had its
-position again 2 s after GPS came back. The cut lasts from its time to the route's end;
-GDN uses no GNSS either way.
+route's end, `sim_fly.py` gives a plane GPS back (`EKF2_GPS_CTRL` as it was), keeps it
+in offboard on the route's end until PX4's eph is under 5 m (at most 60 s), then lands as
+usual. PX4 had its position again 2 s after GPS came back, in all 12 such flights of
+TEST-045. Not Hold: asked for Hold while its position was still dead-reckoned (eph about
+75 m), PX4 fell back to Return for a moment, which moved the landing mission past its
+approach point, and a cessna flew into the hillside. The cut lasts from its time to the
+route's end; GDN uses no GNSS either way. The x500's fail-safe descends at 0.7 m/s, about
+195 s from 120 m, so `sim_fly.py` waits up to 300 s for the disarm (`FAILSAFE_WAIT_S`).
+
+**PX4 from its defaults, every flight (R2.8b).** PX4 keeps what it learned in a flight:
+at disarm it saves its accelerometer and magnetometer offsets (`SENS_IMU_AUTOCAL`,
+`SENS_MAG_AUTOCAL`) into `parameters.bson`, and its reset on an airframe change keeps
+`CAL_*`. Carried over, they put the next flight's IMU off. The cessna after an x500 rolled
+over on the runway (a 0.10 m/s2 accelerometer offset), every cessna after that crash did
+too, and GDN reads that corrected IMU (`sensor_combined`). So `sim_run.sh` deletes
+`parameters.bson`, its backup and `dataman` (the last flight's mission) before PX4
+starts, and logs `CAL_ACC0*`, `CAL_GYRO0*` and `CAL_MAG0*` to `px4.log` (all zero).
 
 **Vehicle profiles (R2.5a).** GDN runs with the flown vehicle's profile,
 `config/vehicles/<vehicle>.yaml` (`GDN_PROFILE` picks another):
@@ -294,7 +310,7 @@ airframe, PX4 settings and how the vehicle flies.
 
 | `GDN_VEHICLE` | Model | PX4 airframe | How it flies the route |
 |---|---|---|---|
-| `x500` (default) | `x500_gdn` | 4001 `gz_x500` | climbs straight up, follows a moving setpoint ("carrot") at 10 m/s, lands on the pad |
+| `x500` (default) | `x500_gdn` | 4001 `gz_x500` | climbs straight up, follows a setpoint ("carrot") sliding along the route at 10 m/s, with that velocity fed forward, lands on the pad |
 | `standard_vtol` | `standard_vtol_gdn` | 4004 `gz_standard_vtol` | climbs like the x500, changes to plane flight, flies the route at about 15 m/s, changes back 350 m before the pad and lands on it |
 | `rc_cessna` | `rc_cessna_gdn` | 4003 `gz_rc_cessna` | takes off along the runway, flies the route at about 15 m/s, lands back on the runway |
 
@@ -314,6 +330,14 @@ python3 tools/check_vehicles.py --run /tmp/gdn_sim # judge a flight (phases, rou
 - **The route never climbs or descends faster than a plane can.** For the planes, its
   height is limited to a 25% (VTOL) or 17% (cessna) gradient, half of what PX4's climb
   limits allow at cruise speed, so climbs start earlier.
+- **The x500's carrot slides (R2.8b).** Until R2.8b it stepped from route point to route
+  point, 10 m apart, so the x500's position setpoint jumped 10 m once a second. PX4
+  surged after each jump and braked before the next, and the x500 pitched between -19
+  and +29 degrees at about 1 Hz all through its cruise. That was so from the first SITL
+  flights (Stage A/B) to TEST-044; every x500 bag checked shows it. Now the carrot
+  moves between the points at the route speed, with the route's direction at that speed
+  as velocity feed-forward: cruise body rates went from 3.9 rad/s peaks to under
+  0.3 rad/s. x500 results before TEST-045 were flown with the wobble.
 - **The VTOL changes over in Hold, not in offboard.** In PX4 1.16 the transition flight
   task publishes its own `trajectory_setpoint`, the same topic offboard setpoints
   arrive on. In offboard the plane controller then saw no valid setpoint and gave no
@@ -551,8 +575,7 @@ lighting: {sun_elevation_deg: 8, sun_azimuth_deg: 250, intensity: 0.3}
     sensor PX4's `gz_bridge` reads, and sends it to PX4 as MAVLink `HIL_GPS`.
   - **PX4's settings, at its boot:** `MAV_USEHILGPS` 1 takes `HIL_GPS` outside HIL
     mode, and `SIM_GPS_USED` 0 gives PX4's own Gazebo GPS no fix. PX4 picks the receiver
-    with the best fix. Both are set on every run, both ways, since PX4 keeps its
-    parameters between runs.
+    with the best fix. Both are set on every run, both ways.
   - **The spoof:** from `at_s` into the route, the reported position walks off at
     `rate_mps` towards `bearing_deg`. The reported velocity carries the same drift, so
     the two agree. PX4 steers its spoofed position along the route, and the vehicle
@@ -682,7 +705,8 @@ tools/docker_dev.sh run --gpu -- tools/run_scenario.py --tier smoke --out log/sm
   `run_scenario.py --tier T` runs every scenario up to T.
   - **smoke (3):** one short nominal flight per vehicle over Emmental. For every PR (R2.9).
   - **nightly (33):** per vehicle, the nominal flight and one factor varied at a time.
-    About 4.5 hours with smoke (36 flights at 7 to 8 minutes).
+    About 4 hours with smoke (36 flights, 6.7 minutes each on average with the set-up
+    and teardown).
   - **full (8 more):** added until every pair of levels of any two factors flies at least
     once. That's 41 flights against the full factorial's 540. The hand-written R2.6
     scenarios are in the full tier too (no `tier` key means full).
