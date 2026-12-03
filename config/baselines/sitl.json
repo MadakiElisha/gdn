@@ -1,6 +1,2481 @@
 {
  "about": "The accepted SITL baseline (roadmap R2.7b): per scenario, each accepted run's metrics (tools/score_set.py METRICS). Change it only with tools/score_set.py --accept, in a PR.",
  "scenarios": {
+  "m_cessna_emmental_high_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 10.150350696572833,
+    "cep95_10min_m": 819.9913672132166,
+    "cep95_5min_m": 573.6145470966823,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 68.39639970609845
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_high_none_e0_none/20261201_130312",
+     "started_utc": "20261201_130312",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 7.768819,
+      "cep95_10min": 382.355614,
+      "cep95_5min": 260.249584,
+      "cpu_mean": 2.976568,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 519.327337,
+      "max_5min": 287.712933,
+      "nees_dev": 1.742143,
+      "over3sigma": 59.663634,
+      "proc_p95": 0.033379,
+      "rss_max": 45.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_high_none_e0_none/20261202_131434",
+     "started_utc": "20261202_131434",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 16.73927,
+      "cep95_10min": 1049.332354,
+      "cep95_5min": 616.695721,
+      "cpu_mean": 3.427995,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 1155.280548,
+      "max_5min": 718.756564,
+      "nees_dev": 2.277124,
+      "over3sigma": 77.732015,
+      "proc_p95": 0.036001,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_high_none_e0_none/20261202_160002",
+     "started_utc": "20261202_160002",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 9.595889,
+      "cep95_10min": 583.11426,
+      "cep95_5min": 592.142394,
+      "cpu_mean": 3.014059,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 647.491518,
+      "max_5min": 647.491518,
+      "nees_dev": 2.333974,
+      "over3sigma": 67.753523,
+      "proc_p95": 0.033379,
+      "rss_max": 44.9
+     }
+    }
+   ],
+   "scenario_sha": "3073216d69a5bd21"
+  },
+  "m_cessna_emmental_low_early_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 32.96618731552245,
+    "cep95_10min_m": 1261.1537084401043,
+    "cep95_5min_m": 1261.311092974405,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 71.81137374210157
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_early_e0_none/20261202_082314",
+     "started_utc": "20261202_082314",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 37.163841,
+      "cep95_10min": 1302.838554,
+      "cep95_5min": 1306.286483,
+      "cpu_mean": 2.95461,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 1345.125969,
+      "max_5min": 1345.125969,
+      "nees_dev": 3.234655,
+      "over3sigma": 86.820153,
+      "proc_p95": 0.03314,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_early_e0_none/20261202_085652",
+     "started_utc": "20261202_085652",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 13.557971,
+      "cep95_10min": 571.832942,
+      "cep95_5min": 571.832942,
+      "cpu_mean": 2.979439,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 617.720449,
+      "max_5min": 617.720449,
+      "nees_dev": 2.499214,
+      "over3sigma": 71.906475,
+      "proc_p95": 0.032902,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_early_e0_none/20261202_132229",
+     "started_utc": "20261202_132229",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 15.39825,
+      "cep95_10min": 899.783386,
+      "cep95_5min": 899.783386,
+      "cpu_mean": 3.420702,
+      "int_detect": 0.0,
+      "int_false": 1.0,
+      "max_10min": 1080.890373,
+      "max_5min": 1080.890373,
+      "nees_dev": 1.834148,
+      "over3sigma": 55.471289,
+      "proc_p95": 0.034571,
+      "rss_max": 46.0
+     }
+    }
+   ],
+   "scenario_sha": "84f6636549859e2b"
+  },
+  "m_cessna_emmental_low_late_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 13.31119595616424,
+    "cep95_10min_m": 805.100757434928,
+    "cep95_5min_m": 805.100757434928,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 72.11809383804973
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_late_e0_none/20261202_090320",
+     "started_utc": "20261202_090320",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.443936,
+      "cep95_10min": 947.644663,
+      "cep95_5min": 947.644663,
+      "cpu_mean": 3.064786,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1083.392957,
+      "max_5min": 1083.392957,
+      "nees_dev": 2.454905,
+      "over3sigma": 55.388563,
+      "proc_p95": 0.034094,
+      "rss_max": 44.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_late_e0_none/20261202_132851",
+     "started_utc": "20261202_132851",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 13.739565,
+      "cep95_10min": 502.242093,
+      "cep95_5min": 502.242093,
+      "cpu_mean": 2.990071,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 512.970016,
+      "max_5min": 512.970016,
+      "nees_dev": 2.449653,
+      "over3sigma": 85.966201,
+      "proc_p95": 0.032902,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_late_e0_none/20261203_070950",
+     "started_utc": "20261203_070950",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.039802,
+      "cep95_10min": 497.654825,
+      "cep95_5min": 497.654825,
+      "cpu_mean": 3.286272,
+      "int_detect": 0.0,
+      "int_false": 1.0,
+      "max_10min": 700.584077,
+      "max_5min": 700.584077,
+      "nees_dev": 2.200041,
+      "over3sigma": 75.046074,
+      "proc_p95": 0.04077,
+      "rss_max": 44.3
+     }
+    }
+   ],
+   "scenario_sha": "5665d51cdea3dd24"
+  },
+  "m_cessna_emmental_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 18.252282811750838,
+    "cep95_10min_m": 773.4545893829319,
+    "cep95_5min_m": 773.4545893829319,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 52.67967399357866
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_none/20261201_132652",
+     "started_utc": "20261201_132652",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 14.291039,
+      "cep95_10min": 581.855921,
+      "cep95_5min": 581.855921,
+      "cpu_mean": 2.978961,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 651.89943,
+      "max_5min": 651.89943,
+      "nees_dev": 2.045504,
+      "over3sigma": 55.858511,
+      "proc_p95": 0.035048,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_none/20261202_090937",
+     "started_utc": "20261202_090937",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.146758,
+      "cep95_10min": 504.305511,
+      "cep95_5min": 504.305511,
+      "cpu_mean": 3.083718,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 731.029217,
+      "max_5min": 731.029217,
+      "nees_dev": 2.34254,
+      "over3sigma": 43.281366,
+      "proc_p95": 0.034571,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_none/20261202_134638",
+     "started_utc": "20261202_134638",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 20.861919,
+      "cep95_10min": 831.011838,
+      "cep95_5min": 831.011838,
+      "cpu_mean": 3.029746,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 841.78,
+      "max_5min": 841.78,
+      "nees_dev": 2.341221,
+      "over3sigma": 58.884758,
+      "proc_p95": 0.033379,
+      "rss_max": 45.0
+     }
+    }
+   ],
+   "scenario_sha": "a64d158b0d46df18"
+  },
+  "m_cessna_emmental_low_none_e0_set": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 16.074778150709246,
+    "cep95_10min_m": 1792.6113058122942,
+    "cep95_5min_m": 1792.6113058122942,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 66.09095427435388
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_set/20261201_133306",
+     "started_utc": "20261201_133306",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 19.55901,
+      "cep95_10min": 715.152811,
+      "cep95_5min": 715.152811,
+      "cpu_mean": 3.196014,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 745.797948,
+      "max_5min": 745.797948,
+      "nees_dev": 2.096484,
+      "over3sigma": 60.0,
+      "proc_p95": 0.031233,
+      "rss_max": 45.1
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_set/20261202_091550",
+     "started_utc": "20261202_091550",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.197106,
+      "cep95_10min": 401.848635,
+      "cep95_5min": 401.848635,
+      "cpu_mean": 3.250435,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 414.626041,
+      "max_5min": 414.626041,
+      "nees_dev": 1.340726,
+      "over3sigma": 58.358098,
+      "proc_p95": 0.032425,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e0_set/20261202_135250",
+     "started_utc": "20261202_135250",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 14.428612,
+      "cep95_10min": 2853.467778,
+      "cep95_5min": 2853.467778,
+      "cpu_mean": 3.258545,
+      "int_detect": 0.0,
+      "int_false": 1.0,
+      "max_10min": 3438.513084,
+      "max_5min": 3438.513084,
+      "nees_dev": 2.889912,
+      "over3sigma": 79.970105,
+      "proc_p95": 0.031233,
+      "rss_max": 45.9
+     }
+    }
+   ],
+   "scenario_sha": "ebf845b4c6127da8"
+  },
+  "m_cessna_emmental_low_none_e150_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 21.617871168412847,
+    "cep95_10min_m": 4788.907237160789,
+    "cep95_5min_m": 4788.907237160789,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 97.91459781529295
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e150_none/20261201_133919",
+     "started_utc": "20261201_133919",
+     "values": {
+      "acq_120s": 276.147455,
+      "alt_p95": 9.873055,
+      "cep95_10min": 607.851493,
+      "cep95_5min": 607.851493,
+      "cpu_mean": 2.978949,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 621.44713,
+      "max_5min": 621.44713,
+      "nees_dev": 2.258218,
+      "over3sigma": 93.743017,
+      "proc_p95": 0.033617,
+      "rss_max": 43.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e150_none/20261202_092205",
+     "started_utc": "20261202_092205",
+     "values": {
+      "acq_120s": 722.788477,
+      "alt_p95": 22.46267,
+      "cep95_10min": 1808.938305,
+      "cep95_5min": 1808.938305,
+      "cpu_mean": 2.964529,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 2063.249598,
+      "max_5min": 2063.249598,
+      "nees_dev": 2.914763,
+      "over3sigma": 100.0,
+      "proc_p95": 0.033855,
+      "rss_max": 45.3
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e150_none/20261202_135908",
+     "started_utc": "20261202_135908",
+     "values": {
+      "acq_120s": 1829.926097,
+      "alt_p95": 15.823484,
+      "cep95_10min": 6246.368196,
+      "cep95_5min": 6246.368196,
+      "cpu_mean": 2.946327,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 7392.833073,
+      "max_5min": 7392.833073,
+      "nees_dev": 3.347168,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032425,
+      "rss_max": 43.2
+     }
+    }
+   ],
+   "scenario_sha": "08eb5515763d54d7"
+  },
+  "m_cessna_emmental_low_none_e500_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 25.09624429843389,
+    "cep95_10min_m": 6068.739050430077,
+    "cep95_5min_m": 6068.739050430077,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 100.0
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e500_none/20261201_134531",
+     "started_utc": "20261201_134531",
+     "values": {
+      "acq_120s": 930.032378,
+      "alt_p95": 10.931754,
+      "cep95_10min": 1203.905876,
+      "cep95_5min": 1203.905876,
+      "cpu_mean": 2.942655,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 1242.50573,
+      "max_5min": 1242.50573,
+      "nees_dev": 3.734571,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032902,
+      "rss_max": 44.4
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e500_none/20261202_092817",
+     "started_utc": "20261202_092817",
+     "values": {
+      "acq_120s": 2211.365033,
+      "alt_p95": 25.424884,
+      "cep95_10min": 7318.660818,
+      "cep95_5min": 7318.660818,
+      "cpu_mean": 2.92148,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 8233.954494,
+      "max_5min": 8233.954494,
+      "nees_dev": 3.697398,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032663,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_emmental_low_none_e500_none/20261202_140520",
+     "started_utc": "20261202_140520",
+     "values": {
+      "acq_120s": 2270.813456,
+      "alt_p95": 18.584178,
+      "cep95_10min": 5928.456898,
+      "cep95_5min": 5928.456898,
+      "cpu_mean": 2.936007,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 6325.523649,
+      "max_5min": 6325.523649,
+      "nees_dev": 3.742795,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032425,
+      "rss_max": 45.6
+     }
+    }
+   ],
+   "scenario_sha": "93c02edfa0e7e1b6"
+  },
+  "m_cessna_neuchatel_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 6.26024469232993,
+    "cep95_10min_m": 980.1830090965423,
+    "cep95_5min_m": 972.0764711185343,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 40.115293319769414
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_neuchatel_low_none_e0_none/20261201_135143",
+     "started_utc": "20261201_135143",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.462095,
+      "cep95_10min": 1287.612659,
+      "cep95_5min": 1225.125667,
+      "cpu_mean": 2.983411,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1832.875104,
+      "max_5min": 1661.144665,
+      "nees_dev": 0.721211,
+      "over3sigma": 37.028222,
+      "proc_p95": 0.032902,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_neuchatel_low_none_e0_none/20261202_093430",
+     "started_utc": "20261202_093430",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 9.460408,
+      "cep95_10min": 878.538576,
+      "cep95_5min": 853.778076,
+      "cpu_mean": 2.954145,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1154.057814,
+      "max_5min": 1027.958946,
+      "nees_dev": 1.696816,
+      "over3sigma": 52.453469,
+      "proc_p95": 0.032663,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_neuchatel_low_none_e0_none/20261202_141134",
+     "started_utc": "20261202_141134",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.771308,
+      "cep95_10min": 947.523427,
+      "cep95_5min": 947.722075,
+      "cpu_mean": 2.969967,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 981.792678,
+      "max_5min": 981.792678,
+      "nees_dev": 1.089343,
+      "over3sigma": 30.837004,
+      "proc_p95": 0.034571,
+      "rss_max": 46.1
+     }
+    }
+   ],
+   "scenario_sha": "34468581a7a98c3b"
+  },
+  "m_cessna_seeland_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 13.767920809288267,
+    "cep95_10min_m": 805.640254112917,
+    "cep95_5min_m": 789.2520332669428,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 50.85933966530981
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_seeland_low_none_e0_none/20261201_135822",
+     "started_utc": "20261201_135822",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 14.837031,
+      "cep95_10min": 799.805225,
+      "cep95_5min": 790.958993,
+      "cpu_mean": 2.963444,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 846.216601,
+      "max_5min": 846.049754,
+      "nees_dev": 2.367405,
+      "over3sigma": 64.127848,
+      "proc_p95": 0.033617,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_seeland_low_none_e0_none/20261202_094112",
+     "started_utc": "20261202_094112",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.874382,
+      "cep95_10min": 621.37259,
+      "cep95_5min": 571.991072,
+      "cpu_mean": 2.937434,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 743.960891,
+      "max_5min": 702.912863,
+      "nees_dev": 1.904323,
+      "over3sigma": 12.689841,
+      "proc_p95": 0.033855,
+      "rss_max": 45.3
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_seeland_low_none_e0_none/20261202_141819",
+     "started_utc": "20261202_141819",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 3.614682,
+      "cep95_10min": 902.014409,
+      "cep95_5min": 902.623437,
+      "cpu_mean": 2.920662,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 943.016688,
+      "max_5min": 943.016688,
+      "nees_dev": 2.287365,
+      "over3sigma": 76.054422,
+      "proc_p95": 0.032425,
+      "rss_max": 46.0
+     }
+    }
+   ],
+   "scenario_sha": "33f2d4166382518d"
+  },
+  "m_cessna_zermatt_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 5.8359682711309615,
+    "cep95_10min_m": 639.3649012660442,
+    "cep95_5min_m": 639.3649012660442,
+    "flights_under_max_5min": 1,
+    "over3sigma_pct": 63.80876068376068
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zermatt_low_none_e0_none/20261201_140501",
+     "started_utc": "20261201_140501",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.848376,
+      "cep95_10min": 873.405375,
+      "cep95_5min": 873.405375,
+      "cpu_mean": 2.974414,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 999.973618,
+      "max_5min": 999.973618,
+      "nees_dev": 3.350891,
+      "over3sigma": 68.537074,
+      "proc_p95": 0.032699,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zermatt_low_none_e0_none/20261202_094753",
+     "started_utc": "20261202_094753",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.870206,
+      "cep95_10min": 592.346819,
+      "cep95_5min": 592.346819,
+      "cpu_mean": 2.955155,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 642.496295,
+      "max_5min": 642.496295,
+      "nees_dev": 2.311186,
+      "over3sigma": 75.328816,
+      "proc_p95": 0.03314,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zermatt_low_none_e0_none/20261202_142458",
+     "started_utc": "20261202_142458",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.708162,
+      "cep95_10min": 84.919764,
+      "cep95_5min": 84.919764,
+      "cpu_mean": 3.001641,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 99.13821,
+      "max_5min": 99.13821,
+      "nees_dev": 0.997625,
+      "over3sigma": 47.42351,
+      "proc_p95": 0.034571,
+      "rss_max": 46.0
+     }
+    }
+   ],
+   "scenario_sha": "e0c0aebc861e92e4"
+  },
+  "m_cessna_zurich_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 4.707306896136005,
+    "cep95_10min_m": 1519.6003842079094,
+    "cep95_5min_m": 1413.838464003536,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 68.21444593988335
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zurich_low_none_e0_none/20261201_141052",
+     "started_utc": "20261201_141052",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.36985,
+      "cep95_10min": 1896.00603,
+      "cep95_5min": 1841.274073,
+      "cpu_mean": 2.976852,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 2027.794868,
+      "max_5min": 1964.036936,
+      "nees_dev": 2.917023,
+      "over3sigma": 62.084034,
+      "proc_p95": 0.034332,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zurich_low_none_e0_none/20261202_095346",
+     "started_utc": "20261202_095346",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 3.105452,
+      "cep95_10min": 224.836485,
+      "cep95_5min": 225.178085,
+      "cpu_mean": 2.934262,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 230.753131,
+      "max_5min": 230.753131,
+      "nees_dev": 1.317231,
+      "over3sigma": 60.242588,
+      "proc_p95": 0.03314,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_cessna_zurich_low_none_e0_none/20261202_143048",
+     "started_utc": "20261202_143048",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 3.794294,
+      "cep95_10min": 1331.04269,
+      "cep95_5min": 1315.331627,
+      "cpu_mean": 2.97683,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1358.626598,
+      "max_5min": 1358.626598,
+      "nees_dev": 2.7834,
+      "over3sigma": 82.307434,
+      "proc_p95": 0.032902,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "8691e9244296c9b1"
+  },
+  "m_vtol_emmental_high_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 29.203911323807958,
+    "cep95_10min_m": 908.7847829945727,
+    "cep95_5min_m": 897.8167044054684,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 80.8762098828324
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_high_none_e0_none/20261201_141735",
+     "started_utc": "20261201_141735",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 30.429072,
+      "cep95_10min": 947.762108,
+      "cep95_5min": 918.260239,
+      "cpu_mean": 2.926958,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 978.300787,
+      "max_5min": 961.86998,
+      "nees_dev": 2.838799,
+      "over3sigma": 87.66274,
+      "proc_p95": 0.032425,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_high_none_e0_none/20261202_100028",
+     "started_utc": "20261202_100028",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 9.754144,
+      "cep95_10min": 265.395961,
+      "cep95_5min": 265.797723,
+      "cpu_mean": 2.927246,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 269.590359,
+      "max_5min": 269.590359,
+      "nees_dev": 1.42004,
+      "over3sigma": 78.331794,
+      "proc_p95": 0.033379,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_high_none_e0_none/20261202_143731",
+     "started_utc": "20261202_143731",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 10.476005,
+      "cep95_10min": 482.827035,
+      "cep95_5min": 330.006609,
+      "cpu_mean": 2.931603,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 592.187107,
+      "max_5min": 340.12883,
+      "nees_dev": 2.253415,
+      "over3sigma": 76.796407,
+      "proc_p95": 0.03314,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "3dc92e0e8d059ef7"
+  },
+  "m_vtol_emmental_low_early_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 12.838514011194343,
+    "cep95_10min_m": 4383.683492020516,
+    "cep95_5min_m": 3296.569777629588,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 70.6030701754386
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_early_e0_none/20261202_100821",
+     "started_utc": "20261202_100821",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 10.660191,
+      "cep95_10min": 514.577804,
+      "cep95_5min": 511.108944,
+      "cpu_mean": 2.950364,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 554.449915,
+      "max_5min": 519.60794,
+      "nees_dev": 1.832495,
+      "over3sigma": 54.223433,
+      "proc_p95": 0.032902,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_early_e0_none/20261202_144535",
+     "started_utc": "20261202_144535",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.633591,
+      "cep95_10min": 5841.371911,
+      "cep95_5min": 4615.085467,
+      "cpu_mean": 2.96227,
+      "int_detect": 0.0,
+      "int_false": 1.0,
+      "max_10min": 6714.882426,
+      "max_5min": 5318.666177,
+      "nees_dev": 3.241422,
+      "over3sigma": 68.852459,
+      "proc_p95": 0.033617,
+      "rss_max": 44.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_early_e0_none/20261203_071610",
+     "started_utc": "20261203_071610",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 14.114027,
+      "cep95_10min": 2298.840713,
+      "cep95_5min": 2099.063752,
+      "cpu_mean": 3.189482,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2391.899706,
+      "max_5min": 2362.187182,
+      "nees_dev": 1.718344,
+      "over3sigma": 88.413015,
+      "proc_p95": 0.038385,
+      "rss_max": 45.5
+     }
+    }
+   ],
+   "scenario_sha": "d2ce1530b61f279c"
+  },
+  "m_vtol_emmental_low_late_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 22.840966822785006,
+    "cep95_10min_m": 2554.387410778336,
+    "cep95_5min_m": 2554.387410778336,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 40.97807757166947
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_late_e0_none/20261202_101517",
+     "started_utc": "20261202_101517",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 22.976722,
+      "cep95_10min": 2700.905033,
+      "cep95_5min": 2700.905033,
+      "cpu_mean": 2.933369,
+      "int_detect": 50.0,
+      "int_false": 0.0,
+      "max_10min": 2895.499194,
+      "max_5min": 2895.499194,
+      "nees_dev": 3.11581,
+      "over3sigma": 88.123862,
+      "proc_p95": 0.032902,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_late_e0_none/20261202_145257",
+     "started_utc": "20261202_145257",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.193511,
+      "cep95_10min": 130.129033,
+      "cep95_5min": 130.129033,
+      "cpu_mean": 2.958246,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 170.246889,
+      "max_5min": 170.246889,
+      "nees_dev": 0.769059,
+      "over3sigma": 9.336698,
+      "proc_p95": 0.034094,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_late_e0_none/20261203_072317",
+     "started_utc": "20261203_072317",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.84697,
+      "cep95_10min": 246.278798,
+      "cep95_5min": 246.278798,
+      "cpu_mean": 3.213544,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 285.932915,
+      "max_5min": 285.932915,
+      "nees_dev": 0.966066,
+      "over3sigma": 26.015092,
+      "proc_p95": 0.038385,
+      "rss_max": 45.5
+     }
+    }
+   ],
+   "scenario_sha": "1114ea9c67fd1496"
+  },
+  "m_vtol_emmental_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 17.898815770968596,
+    "cep95_10min_m": 769.655608971728,
+    "cep95_5min_m": 769.655608971728,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 59.60986117759693
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_none/20261201_143914",
+     "started_utc": "20261201_143914",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.899108,
+      "cep95_10min": 309.196716,
+      "cep95_5min": 309.196716,
+      "cpu_mean": 2.947867,
+      "int_detect": 0.0,
+      "int_false": 1.0,
+      "max_10min": 353.365702,
+      "max_5min": 353.365702,
+      "nees_dev": 1.663275,
+      "over3sigma": 31.597846,
+      "proc_p95": 0.032425,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_none/20261202_102152",
+     "started_utc": "20261202_102152",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.940921,
+      "cep95_10min": 513.388689,
+      "cep95_5min": 513.388689,
+      "cpu_mean": 2.930664,
+      "int_detect": 100.0,
+      "int_false": 2.0,
+      "max_10min": 528.791243,
+      "max_5min": 528.791243,
+      "nees_dev": 1.558572,
+      "over3sigma": 73.797559,
+      "proc_p95": 0.034094,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_none/20261202_145937",
+     "started_utc": "20261202_145937",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 24.01394,
+      "cep95_10min": 1291.315887,
+      "cep95_5min": 1291.315887,
+      "cpu_mean": 2.975979,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1602.586234,
+      "max_5min": 1602.586234,
+      "nees_dev": 3.017179,
+      "over3sigma": 73.429084,
+      "proc_p95": 0.033617,
+      "rss_max": 45.3
+     }
+    }
+   ],
+   "scenario_sha": "527eedf711f7a2e9"
+  },
+  "m_vtol_emmental_low_none_e0_set": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 18.101144658064868,
+    "cep95_10min_m": 1250.0305054769283,
+    "cep95_5min_m": 1250.0305054769283,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 59.361324659964524
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_set/20261201_144554",
+     "started_utc": "20261201_144554",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.099073,
+      "cep95_10min": 851.542884,
+      "cep95_5min": 851.542884,
+      "cpu_mean": 3.174848,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 964.256104,
+      "max_5min": 964.256104,
+      "nees_dev": 2.546875,
+      "over3sigma": 61.674161,
+      "proc_p95": 0.031233,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_set/20261202_102832",
+     "started_utc": "20261202_102832",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 18.6205,
+      "cep95_10min": 1365.031207,
+      "cep95_5min": 1365.031207,
+      "cpu_mean": 3.150244,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 1399.95182,
+      "max_5min": 1399.95182,
+      "nees_dev": 3.038625,
+      "over3sigma": 61.414214,
+      "proc_p95": 0.030994,
+      "rss_max": 44.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e0_set/20261202_150616",
+     "started_utc": "20261202_150616",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.050725,
+      "cep95_10min": 441.207146,
+      "cep95_5min": 441.207146,
+      "cpu_mean": 3.241434,
+      "int_detect": 50.0,
+      "int_false": 0.0,
+      "max_10min": 553.690081,
+      "max_5min": 553.690081,
+      "nees_dev": 1.846863,
+      "over3sigma": 54.895608,
+      "proc_p95": 0.032187,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "7ba96c5e90d1ae8f"
+  },
+  "m_vtol_emmental_low_none_e150_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 41.210460453797374,
+    "cep95_10min_m": 1333.7724513493945,
+    "cep95_5min_m": 1333.7724513493945,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 96.07561617611869
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e150_none/20261201_145247",
+     "started_utc": "20261201_145247",
+     "values": {
+      "acq_120s": 446.855614,
+      "alt_p95": 24.168356,
+      "cep95_10min": 493.430742,
+      "cep95_5min": 493.430742,
+      "cpu_mean": 2.93042,
+      "int_detect": 0.0,
+      "int_false": 0.0,
+      "max_10min": 500.662098,
+      "max_5min": 500.662098,
+      "nees_dev": 2.415454,
+      "over3sigma": 93.671341,
+      "proc_p95": 0.032902,
+      "rss_max": 44.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e150_none/20261202_103515",
+     "started_utc": "20261202_103515",
+     "values": {
+      "acq_120s": 94.855828,
+      "alt_p95": 41.530008,
+      "cep95_10min": 1451.651031,
+      "cep95_5min": 1451.651031,
+      "cpu_mean": 2.944878,
+      "int_detect": 50.0,
+      "int_false": 0.0,
+      "max_10min": 1492.412169,
+      "max_5min": 1492.412169,
+      "nees_dev": 3.541597,
+      "over3sigma": 96.481149,
+      "proc_p95": 0.031233,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e150_none/20261202_151257",
+     "started_utc": "20261202_151257",
+     "values": {
+      "acq_120s": 461.1344,
+      "alt_p95": 17.29389,
+      "cep95_10min": 531.364203,
+      "cep95_5min": 531.364203,
+      "cpu_mean": 2.954983,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 553.343902,
+      "max_5min": 553.343902,
+      "nees_dev": 2.413837,
+      "over3sigma": 98.065903,
+      "proc_p95": 0.032902,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "d8580eeb1941280b"
+  },
+  "m_vtol_emmental_low_none_e500_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 22.88611401835509,
+    "cep95_10min_m": 6980.420174487984,
+    "cep95_5min_m": 6980.420174487984,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 98.08578518255938
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e500_none/20261201_145928",
+     "started_utc": "20261201_145928",
+     "values": {
+      "acq_120s": 1260.045824,
+      "alt_p95": 30.878129,
+      "cep95_10min": 7339.678536,
+      "cep95_5min": 7339.678536,
+      "cpu_mean": 2.965455,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 8042.208143,
+      "max_5min": 8042.208143,
+      "nees_dev": 3.724456,
+      "over3sigma": 97.842503,
+      "proc_p95": 0.033617,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e500_none/20261202_111314",
+     "started_utc": "20261202_111314",
+     "values": {
+      "acq_120s": 1010.652827,
+      "alt_p95": 12.971444,
+      "cep95_10min": 1259.237322,
+      "cep95_5min": 1259.237322,
+      "cpu_mean": 2.969899,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1293.348372,
+      "max_5min": 1293.348372,
+      "nees_dev": 3.661621,
+      "over3sigma": 98.202558,
+      "proc_p95": 0.032663,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_emmental_low_none_e500_none/20261202_151938",
+     "started_utc": "20261202_151938",
+     "values": {
+      "acq_120s": 1791.82488,
+      "alt_p95": 19.979397,
+      "cep95_10min": 7404.842147,
+      "cep95_5min": 7404.842147,
+      "cpu_mean": 2.934251,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 8198.444989,
+      "max_5min": 8198.444989,
+      "nees_dev": 4.126407,
+      "over3sigma": 98.207243,
+      "proc_p95": 0.032425,
+      "rss_max": 45.7
+     }
+    }
+   ],
+   "scenario_sha": "b5782cf6f177c2e8"
+  },
+  "m_vtol_neuchatel_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 30.004952092858296,
+    "cep95_10min_m": 978.150394240795,
+    "cep95_5min_m": 978.150394240795,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 74.7704014694306
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_neuchatel_low_none_e0_none/20261201_150608",
+     "started_utc": "20261201_150608",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 30.236326,
+      "cep95_10min": 1039.115057,
+      "cep95_5min": 1039.115057,
+      "cpu_mean": 2.936679,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1082.223661,
+      "max_5min": 1082.223661,
+      "nees_dev": 2.602502,
+      "over3sigma": 86.527887,
+      "proc_p95": 0.032425,
+      "rss_max": 44.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_neuchatel_low_none_e0_none/20261202_112006",
+     "started_utc": "20261202_112006",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.210234,
+      "cep95_10min": 323.489724,
+      "cep95_5min": 323.489724,
+      "cpu_mean": 2.982222,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 361.69289,
+      "max_5min": 361.69289,
+      "nees_dev": 1.616107,
+      "over3sigma": 50.806769,
+      "proc_p95": 0.033855,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_neuchatel_low_none_e0_none/20261202_152617",
+     "started_utc": "20261202_152617",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 17.418538,
+      "cep95_10min": 749.001314,
+      "cep95_5min": 749.001314,
+      "cpu_mean": 2.993908,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1000.019628,
+      "max_5min": 1000.019628,
+      "nees_dev": 1.963238,
+      "over3sigma": 86.982249,
+      "proc_p95": 0.034809,
+      "rss_max": 45.1
+     }
+    }
+   ],
+   "scenario_sha": "10e255a78ebfcf33"
+  },
+  "m_vtol_seeland_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 3.465603807954103,
+    "cep95_10min_m": 3560.860556682019,
+    "cep95_5min_m": 3560.860556682019,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 47.99742433998712
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_seeland_low_none_e0_none/20261201_151224",
+     "started_utc": "20261201_151224",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.805676,
+      "cep95_10min": 307.057944,
+      "cep95_5min": 307.057944,
+      "cpu_mean": 2.941599,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 326.921239,
+      "max_5min": 326.921239,
+      "nees_dev": 0.902174,
+      "over3sigma": 24.024484,
+      "proc_p95": 0.032902,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_seeland_low_none_e0_none/20261202_112620",
+     "started_utc": "20261202_112620",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.519453,
+      "cep95_10min": 651.746201,
+      "cep95_5min": 651.746201,
+      "cpu_mean": 2.928654,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 769.288857,
+      "max_5min": 769.288857,
+      "nees_dev": 2.186874,
+      "over3sigma": 52.565114,
+      "proc_p95": 0.034094,
+      "rss_max": 44.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_seeland_low_none_e0_none/20261202_153231",
+     "started_utc": "20261202_153231",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.229645,
+      "cep95_10min": 3586.97797,
+      "cep95_5min": 3586.97797,
+      "cpu_mean": 2.949071,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3601.490277,
+      "max_5min": 3601.490277,
+      "nees_dev": 3.530247,
+      "over3sigma": 67.520061,
+      "proc_p95": 0.032187,
+      "rss_max": 46.1
+     }
+    }
+   ],
+   "scenario_sha": "91652ef79100965a"
+  },
+  "m_vtol_zermatt_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 6.528559097142843,
+    "cep95_10min_m": 214.85466552096122,
+    "cep95_5min_m": 214.85466552096122,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 44.7178204058938
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zermatt_low_none_e0_none/20261201_151848",
+     "started_utc": "20261201_151848",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.416333,
+      "cep95_10min": 315.180863,
+      "cep95_5min": 315.180863,
+      "cpu_mean": 2.937236,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 458.657871,
+      "max_5min": 458.657871,
+      "nees_dev": 1.513829,
+      "over3sigma": 45.522699,
+      "proc_p95": 0.033617,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zermatt_low_none_e0_none/20261202_113234",
+     "started_utc": "20261202_113234",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 7.539896,
+      "cep95_10min": 232.796435,
+      "cep95_5min": 232.796435,
+      "cpu_mean": 2.969756,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 315.158818,
+      "max_5min": 315.158818,
+      "nees_dev": 1.435346,
+      "over3sigma": 55.087573,
+      "proc_p95": 0.033855,
+      "rss_max": 45.3
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zermatt_low_none_e0_none/20261202_153853",
+     "started_utc": "20261202_153853",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.452288,
+      "cep95_10min": 77.017594,
+      "cep95_5min": 77.017594,
+      "cpu_mean": 2.928984,
+      "int_detect": null,
+      "int_false": 2.0,
+      "max_10min": 92.548288,
+      "max_5min": 92.548288,
+      "nees_dev": 0.949705,
+      "over3sigma": 33.528184,
+      "proc_p95": 0.032663,
+      "rss_max": 45.2
+     }
+    }
+   ],
+   "scenario_sha": "c931650bc8dd056a"
+  },
+  "m_vtol_zurich_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 5.536283561091759,
+    "cep95_10min_m": 921.1053445998929,
+    "cep95_5min_m": 921.1053445998929,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 67.49222153080274
+   },
+   "runs": [
+    {
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zurich_low_none_e0_none/20261201_152447",
+     "started_utc": "20261201_152447",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.940143,
+      "cep95_10min": 512.447392,
+      "cep95_5min": 512.447392,
+      "cpu_mean": 2.938524,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 513.597508,
+      "max_5min": 513.597508,
+      "nees_dev": 2.582579,
+      "over3sigma": 85.287443,
+      "proc_p95": 0.033379,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zurich_low_none_e0_none/20261202_113833",
+     "started_utc": "20261202_113833",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.948744,
+      "cep95_10min": 1015.064877,
+      "cep95_5min": 1015.064877,
+      "cpu_mean": 2.930071,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1042.242678,
+      "max_5min": 1042.242678,
+      "nees_dev": 2.520672,
+      "over3sigma": 89.9126,
+      "proc_p95": 0.033855,
+      "rss_max": 45.4
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_vtol_zurich_low_none_e0_none/20261202_154452",
+     "started_utc": "20261202_154452",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 3.543949,
+      "cep95_10min": 146.246517,
+      "cep95_5min": 146.246517,
+      "cpu_mean": 2.949338,
+      "int_detect": null,
+      "int_false": 1.0,
+      "max_10min": 195.040175,
+      "max_5min": 195.040175,
+      "nees_dev": 0.898525,
+      "over3sigma": 26.427221,
+      "proc_p95": 0.034332,
+      "rss_max": 46.0
+     }
+    }
+   ],
+   "scenario_sha": "a4f55643ddce7a3f"
+  },
+  "m_x500_emmental_high_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 25.087698828686737,
+    "cep95_10min_m": 1896.6949099912383,
+    "cep95_5min_m": 699.904966472315,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 88.59985396129974
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_high_none_e0_none/20261202_160756",
+     "started_utc": "20261202_160756",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 21.745354,
+      "cep95_10min": 2913.088448,
+      "cep95_5min": 1103.497269,
+      "cpu_mean": 2.936773,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3528.77723,
+      "max_5min": 1427.331513,
+      "nees_dev": 2.954705,
+      "over3sigma": 89.778021,
+      "proc_p95": 0.033617,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_high_none_e0_none/20261203_042615",
+     "started_utc": "20261203_042615",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 30.428241,
+      "cep95_10min": 801.38212,
+      "cep95_5min": 513.49459,
+      "cpu_mean": 2.939654,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1064.407426,
+      "max_5min": 523.745362,
+      "nees_dev": 2.576696,
+      "over3sigma": 89.734465,
+      "proc_p95": 0.033855,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_high_none_e0_none/20261203_054748",
+     "started_utc": "20261203_054748",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 23.945424,
+      "cep95_10min": 1386.29885,
+      "cep95_5min": 693.101742,
+      "cpu_mean": 3.0908,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1567.154876,
+      "max_5min": 714.748193,
+      "nees_dev": 2.690728,
+      "over3sigma": 86.288998,
+      "proc_p95": 0.035524,
+      "rss_max": 46.0
+     }
+    }
+   ],
+   "scenario_sha": "501b70f426911298"
+  },
+  "m_x500_emmental_low_early_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 5.725769840533274,
+    "cep95_10min_m": 135.80040679482303,
+    "cep95_5min_m": 135.80040679482303,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 0.0
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_early_e0_none/20261202_161555",
+     "started_utc": "20261202_161555",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.990614,
+      "cep95_10min": 135.777729,
+      "cep95_5min": 135.777729,
+      "cpu_mean": 2.937456,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 154.482739,
+      "max_5min": 154.482739,
+      "nees_dev": 0.588641,
+      "over3sigma": 0.0,
+      "proc_p95": 0.033379,
+      "rss_max": 44.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_early_e0_none/20261203_043414",
+     "started_utc": "20261203_043414",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.715038,
+      "cep95_10min": 139.663742,
+      "cep95_5min": 139.663742,
+      "cpu_mean": 3.017455,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 156.918483,
+      "max_5min": 156.918483,
+      "nees_dev": 0.377077,
+      "over3sigma": 0.0,
+      "proc_p95": 0.034332,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_early_e0_none/20261203_055548",
+     "started_utc": "20261203_055548",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.555782,
+      "cep95_10min": 131.166152,
+      "cep95_5min": 131.166152,
+      "cpu_mean": 3.090642,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 156.618228,
+      "max_5min": 156.618228,
+      "nees_dev": 0.289831,
+      "over3sigma": 0.0,
+      "proc_p95": 0.035048,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "95e46affe481001c"
+  },
+  "m_x500_emmental_low_late_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 11.790172861421283,
+    "cep95_10min_m": 494.723269645205,
+    "cep95_5min_m": 495.00982476623216,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 68.80944571990817
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_late_e0_none/20261202_161916",
+     "started_utc": "20261202_161916",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.027361,
+      "cep95_10min": 491.033647,
+      "cep95_5min": 491.122417,
+      "cpu_mean": 2.980099,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 498.508347,
+      "max_5min": 498.508347,
+      "nees_dev": 2.74755,
+      "over3sigma": 67.950904,
+      "proc_p95": 0.033379,
+      "rss_max": 45.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_late_e0_none/20261203_043732",
+     "started_utc": "20261203_043732",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 15.890399,
+      "cep95_10min": 466.515807,
+      "cep95_5min": 404.259161,
+      "cpu_mean": 2.948576,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 496.453942,
+      "max_5min": 410.538327,
+      "nees_dev": 2.491736,
+      "over3sigma": 71.036585,
+      "proc_p95": 0.032771,
+      "rss_max": 46.1
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_late_e0_none/20261203_055906",
+     "started_utc": "20261203_055906",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 8.416534,
+      "cep95_10min": 527.543812,
+      "cep95_5min": 527.618248,
+      "cpu_mean": 3.111993,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 543.085546,
+      "max_5min": 543.085546,
+      "nees_dev": 2.741259,
+      "over3sigma": 67.177914,
+      "proc_p95": 0.035286,
+      "rss_max": 45.9
+     }
+    }
+   ],
+   "scenario_sha": "fc21026bc371d9ec"
+  },
+  "m_x500_emmental_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 37.61769677107003,
+    "cep95_10min_m": 745.7572205271117,
+    "cep95_5min_m": 751.9284093810099,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 64.8492204275978
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_none/20261202_162552",
+     "started_utc": "20261202_162552",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 36.334063,
+      "cep95_10min": 769.651128,
+      "cep95_5min": 764.818353,
+      "cpu_mean": 2.943706,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 820.639918,
+      "max_5min": 820.639918,
+      "nees_dev": 2.422628,
+      "over3sigma": 73.290359,
+      "proc_p95": 0.03314,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_none/20261203_044445",
+     "started_utc": "20261203_044445",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 35.555724,
+      "cep95_10min": 787.072702,
+      "cep95_5min": 800.956041,
+      "cpu_mean": 2.905858,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 855.406594,
+      "max_5min": 855.406594,
+      "nees_dev": 2.352163,
+      "over3sigma": 64.265695,
+      "proc_p95": 0.033617,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_none/20261203_060544",
+     "started_utc": "20261203_060544",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 40.282346,
+      "cep95_10min": 610.830948,
+      "cep95_5min": 613.440851,
+      "cpu_mean": 3.11188,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 653.157686,
+      "max_5min": 653.157686,
+      "nees_dev": 2.14337,
+      "over3sigma": 57.006993,
+      "proc_p95": 0.03624,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "96f0b2f7d372873f"
+  },
+  "m_x500_emmental_low_none_e0_set": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 45.01773995826604,
+    "cep95_10min_m": 1783.2318065398226,
+    "cep95_5min_m": 860.7603921663188,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 77.3780601756681
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_set/20261202_163336",
+     "started_utc": "20261202_163336",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 33.355609,
+      "cep95_10min": 571.805129,
+      "cep95_5min": 574.023583,
+      "cpu_mean": 3.188692,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 604.490379,
+      "max_5min": 604.490379,
+      "nees_dev": 2.696769,
+      "over3sigma": 78.002245,
+      "proc_p95": 0.032187,
+      "rss_max": 45.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_set/20261203_045230",
+     "started_utc": "20261203_045230",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 47.787124,
+      "cep95_10min": 851.162171,
+      "cep95_5min": 855.378404,
+      "cpu_mean": 3.13703,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 877.580197,
+      "max_5min": 877.580197,
+      "nees_dev": 2.449052,
+      "over3sigma": 68.573031,
+      "proc_p95": 0.031233,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e0_set/20261203_061331",
+     "started_utc": "20261203_061331",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 9.904565,
+      "cep95_10min": 2487.701763,
+      "cep95_5min": 1215.042172,
+      "cpu_mean": 3.355679,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2843.605175,
+      "max_5min": 1517.057317,
+      "nees_dev": 2.941865,
+      "over3sigma": 85.550266,
+      "proc_p95": 0.034094,
+      "rss_max": 44.7
+     }
+    }
+   ],
+   "scenario_sha": "0be6ecadf1dd3f4b"
+  },
+  "m_x500_emmental_low_none_e150_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 23.54818748005772,
+    "cep95_10min_m": 1857.1645408250636,
+    "cep95_5min_m": 1072.6459463051308,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 92.16490998973977
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e150_none/20261202_164123",
+     "started_utc": "20261202_164123",
+     "values": {
+      "acq_120s": 123.464423,
+      "alt_p95": 23.596074,
+      "cep95_10min": 1902.344393,
+      "cep95_5min": 920.874213,
+      "cpu_mean": 2.98733,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2220.073602,
+      "max_5min": 1134.026901,
+      "nees_dev": 2.910323,
+      "over3sigma": 92.857143,
+      "proc_p95": 0.032663,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e150_none/20261203_050018",
+     "started_utc": "20261203_050018",
+     "values": {
+      "acq_120s": 130.661048,
+      "alt_p95": 22.96633,
+      "cep95_10min": 1666.079703,
+      "cep95_5min": 1088.407265,
+      "cpu_mean": 2.981467,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1715.444615,
+      "max_5min": 1273.3618,
+      "nees_dev": 2.887183,
+      "over3sigma": 92.729306,
+      "proc_p95": 0.033617,
+      "rss_max": 45.1
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e150_none/20261203_062121",
+     "started_utc": "20261203_062121",
+     "values": {
+      "acq_120s": 129.700038,
+      "alt_p95": 23.794407,
+      "cep95_10min": 2009.608978,
+      "cep95_5min": 1210.542183,
+      "cpu_mean": 3.100981,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2177.741376,
+      "max_5min": 1425.22304,
+      "nees_dev": 2.883392,
+      "over3sigma": 90.909091,
+      "proc_p95": 0.035286,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "27ebe609841ccd46"
+  },
+  "m_x500_emmental_low_none_e500_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 36.41446703416345,
+    "cep95_10min_m": 3312.144877400964,
+    "cep95_5min_m": 2683.7647688584575,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 98.37625979843226
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e500_none/20261202_164907",
+     "started_utc": "20261202_164907",
+     "values": {
+      "acq_120s": 1632.287463,
+      "alt_p95": 36.483325,
+      "cep95_10min": 3696.945992,
+      "cep95_5min": 2994.228297,
+      "cpu_mean": 2.97109,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3872.349628,
+      "max_5min": 3172.187538,
+      "nees_dev": 3.841458,
+      "over3sigma": 98.402466,
+      "proc_p95": 0.033617,
+      "rss_max": 44.4
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e500_none/20261203_050804",
+     "started_utc": "20261203_050804",
+     "values": {
+      "acq_120s": 1336.891732,
+      "alt_p95": 29.500806,
+      "cep95_10min": 1826.306258,
+      "cep95_5min": 1433.156547,
+      "cpu_mean": 3.05462,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1926.955328,
+      "max_5min": 1492.233377,
+      "nees_dev": 3.404941,
+      "over3sigma": 98.405148,
+      "proc_p95": 0.034809,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_emmental_low_none_e500_none/20261203_062908",
+     "started_utc": "20261203_062908",
+     "values": {
+      "acq_120s": 1661.852871,
+      "alt_p95": 38.859451,
+      "cep95_10min": 2576.99467,
+      "cep95_5min": 2585.345318,
+      "cpu_mean": 3.103815,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2636.267902,
+      "max_5min": 2636.267902,
+      "nees_dev": 3.788328,
+      "over3sigma": 98.321209,
+      "proc_p95": 0.035048,
+      "rss_max": 45.0
+     }
+    }
+   ],
+   "scenario_sha": "b839376e199c7d47"
+  },
+  "m_x500_neuchatel_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 2.0445665240319935,
+    "cep95_10min_m": 289.4391354476363,
+    "cep95_5min_m": 289.4391354476363,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 8.670719119165042
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_neuchatel_low_none_e0_none/20261202_165652",
+     "started_utc": "20261202_165652",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.730109,
+      "cep95_10min": 72.722719,
+      "cep95_5min": 72.722719,
+      "cpu_mean": 2.983289,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 77.562301,
+      "max_5min": 77.562301,
+      "nees_dev": 0.358164,
+      "over3sigma": 0.0,
+      "proc_p95": 0.041723,
+      "rss_max": 45.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_neuchatel_low_none_e0_none/20261203_051552",
+     "started_utc": "20261203_051552",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.046259,
+      "cep95_10min": 309.431904,
+      "cep95_5min": 309.431904,
+      "cpu_mean": 3.093087,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 350.777225,
+      "max_5min": 350.777225,
+      "nees_dev": 0.481827,
+      "over3sigma": 13.622291,
+      "proc_p95": 0.036001,
+      "rss_max": 44.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_neuchatel_low_none_e0_none/20261203_063656",
+     "started_utc": "20261203_063656",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.137516,
+      "cep95_10min": 307.481097,
+      "cep95_5min": 307.481097,
+      "cpu_mean": 3.140369,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 343.529216,
+      "max_5min": 343.529216,
+      "nees_dev": 0.626274,
+      "over3sigma": 12.388162,
+      "proc_p95": 0.036001,
+      "rss_max": 45.1
+     }
+    }
+   ],
+   "scenario_sha": "13ab30868fa17d27"
+  },
+  "m_x500_seeland_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 1.0937392484267539,
+    "cep95_10min_m": 547.6010691295852,
+    "cep95_5min_m": 547.6010691295852,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 34.71741637831604
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_seeland_low_none_e0_none/20261202_170323",
+     "started_utc": "20261202_170323",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 0.456825,
+      "cep95_10min": 566.214918,
+      "cep95_5min": 566.214918,
+      "cpu_mean": 2.946431,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 595.938369,
+      "max_5min": 595.938369,
+      "nees_dev": 2.010341,
+      "over3sigma": 44.991334,
+      "proc_p95": 0.032902,
+      "rss_max": 45.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_seeland_low_none_e0_none/20261203_052227",
+     "started_utc": "20261203_052227",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 1.207556,
+      "cep95_10min": 529.083762,
+      "cep95_5min": 529.083762,
+      "cpu_mean": 3.419091,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 544.703501,
+      "max_5min": 544.703501,
+      "nees_dev": 1.561461,
+      "over3sigma": 33.310297,
+      "proc_p95": 0.040293,
+      "rss_max": 45.9
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_seeland_low_none_e0_none/20261203_064331",
+     "started_utc": "20261203_064331",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 0.554003,
+      "cep95_10min": 525.618661,
+      "cep95_5min": 525.618661,
+      "cpu_mean": 3.123939,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 547.678307,
+      "max_5min": 547.678307,
+      "nees_dev": 1.812835,
+      "over3sigma": 25.8734,
+      "proc_p95": 0.036478,
+      "rss_max": 45.7
+     }
+    }
+   ],
+   "scenario_sha": "92831b1a66764c9e"
+  },
+  "m_x500_zermatt_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 4.581077525007627,
+    "cep95_10min_m": 145.98663172859244,
+    "cep95_5min_m": 87.14548114677474,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 23.166247338881362
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zermatt_low_none_e0_none/20261202_170954",
+     "started_utc": "20261202_170954",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.568701,
+      "cep95_10min": 143.162485,
+      "cep95_5min": 96.431944,
+      "cpu_mean": 3.009746,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 154.416544,
+      "max_5min": 114.084382,
+      "nees_dev": 1.123865,
+      "over3sigma": 36.19186,
+      "proc_p95": 0.033855,
+      "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zermatt_low_none_e0_none/20261203_052900",
+     "started_utc": "20261203_052900",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.349324,
+      "cep95_10min": 204.241413,
+      "cep95_5min": 86.292937,
+      "cpu_mean": 3.093983,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 262.770531,
+      "max_5min": 108.04746,
+      "nees_dev": 1.118838,
+      "over3sigma": 26.69762,
+      "proc_p95": 0.035524,
+      "rss_max": 43.6
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zermatt_low_none_e0_none/20261203_065005",
+     "started_utc": "20261203_065005",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.599765,
+      "cep95_10min": 78.69756,
+      "cep95_5min": 77.260355,
+      "cpu_mean": 3.144463,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 97.983096,
+      "max_5min": 88.192856,
+      "nees_dev": 0.508233,
+      "over3sigma": 6.641531,
+      "proc_p95": 0.037193,
+      "rss_max": 44.2
+     }
+    }
+   ],
+   "scenario_sha": "439a435aa98bebd3"
+  },
+  "m_x500_zurich_low_none_e0_none": {
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
+   "pooled": {
+    "alt_p95_m": 4.6309098021422805,
+    "cep95_10min_m": 976.0668405090747,
+    "cep95_5min_m": 882.3595168337638,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 81.59983070574542
+   },
+   "runs": [
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zurich_low_none_e0_none/20261202_171722",
+     "started_utc": "20261202_171722",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.301479,
+      "cep95_10min": 693.989825,
+      "cep95_5min": 578.089793,
+      "cpu_mean": 2.955944,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 777.549226,
+      "max_5min": 646.156719,
+      "nees_dev": 2.176971,
+      "over3sigma": 82.994278,
+      "proc_p95": 0.032425,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zurich_low_none_e0_none/20261203_053631",
+     "started_utc": "20261203_053631",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.554206,
+      "cep95_10min": 1107.194875,
+      "cep95_5min": 1080.867076,
+      "cpu_mean": 3.066698,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1114.933174,
+      "max_5min": 1109.064281,
+      "nees_dev": 2.765893,
+      "over3sigma": 81.77496,
+      "proc_p95": 0.03624,
+      "rss_max": 45.2
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/m_x500_zurich_low_none_e0_none/20261203_065737",
+     "started_utc": "20261203_065737",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.325656,
+      "cep95_10min": 613.079963,
+      "cep95_5min": 616.281466,
+      "cpu_mean": 3.272222,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 652.341481,
+      "max_5min": 652.341481,
+      "nees_dev": 2.197569,
+      "over3sigma": 80.031746,
+      "proc_p95": 0.040531,
+      "rss_max": 45.8
+     }
+    }
+   ],
+   "scenario_sha": "7220c35b9e1f0fcc"
+  },
   "rc_cessna_emmental_faults": {
    "accepted_at_commit": "ff8650e",
    "accepted_utc": "2026-11-26T15:34:38Z",
@@ -152,225 +2627,225 @@
    "scenario_sha": "d67d2d516483fa0e"
   },
   "smoke_cessna_emmental": {
-   "accepted_at_commit": "4efb9b9-dirty",
-   "accepted_utc": "2026-11-30T08:30:53Z",
-   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
    "pooled": {
-    "alt_p95_m": 7.766168894360092,
-    "cep95_10min_m": 672.4968345824167,
-    "cep95_5min_m": 672.4968345824167,
+    "alt_p95_m": 4.239533517038541,
+    "cep95_10min_m": 546.1727859729942,
+    "cep95_5min_m": 546.1727859729942,
     "flights_under_max_5min": 0,
-    "over3sigma_pct": 47.476372411019504
+    "over3sigma_pct": 20.901005413766434
    },
    "runs": [
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_075223",
-     "started_utc": "20261130_075223",
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/smoke_cessna_emmental/20261201_164754",
+     "started_utc": "20261201_164754",
      "values": {
       "acq_120s": null,
-      "alt_p95": 6.987495,
-      "cep95_10min": 650.132694,
-      "cep95_5min": 650.132694,
-      "cpu_mean": 3.052443,
-      "int_detect": 100.0,
-      "int_false": 1.0,
-      "max_10min": 707.943134,
-      "max_5min": 707.943134,
-      "nees_dev": 1.655745,
-      "over3sigma": 41.09749,
-      "proc_p95": 0.034571,
-      "rss_max": 45.8
-     }
-    },
-    {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_080516",
-     "started_utc": "20261130_080516",
-     "values": {
-      "acq_120s": null,
-      "alt_p95": 2.980978,
-      "cep95_10min": 603.531929,
-      "cep95_5min": 603.531929,
-      "cpu_mean": 2.939034,
+      "alt_p95": 4.040398,
+      "cep95_10min": 974.054082,
+      "cep95_5min": 974.054082,
+      "cpu_mean": 3.583146,
       "int_detect": 100.0,
       "int_false": 0.0,
-      "max_10min": 717.582199,
-      "max_5min": 717.582199,
-      "nees_dev": 1.87701,
-      "over3sigma": 44.126242,
-      "proc_p95": 0.032425,
-      "rss_max": 45.6
+      "max_10min": 1184.509469,
+      "max_5min": 1184.509469,
+      "nees_dev": 1.549436,
+      "over3sigma": 29.231658,
+      "proc_p95": 0.042439,
+      "rss_max": 45.9
      }
     },
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_cessna_emmental/20261130_081806",
-     "started_utc": "20261130_081806",
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_cessna_emmental/20261202_130144",
+     "started_utc": "20261202_130144",
      "values": {
       "acq_120s": null,
-      "alt_p95": 10.572429,
-      "cep95_10min": 746.820149,
-      "cep95_5min": 746.820149,
-      "cpu_mean": 2.95239,
+      "alt_p95": 4.72889,
+      "cep95_10min": 223.401105,
+      "cep95_5min": 223.401105,
+      "cpu_mean": 3.295455,
       "int_detect": 100.0,
-      "int_false": 1.0,
-      "max_10min": 823.300773,
-      "max_5min": 823.300773,
-      "nees_dev": 2.179737,
-      "over3sigma": 58.231117,
-      "proc_p95": 0.032187,
-      "rss_max": 44.2
+      "int_false": 0.0,
+      "max_10min": 376.798373,
+      "max_5min": 376.798373,
+      "nees_dev": 0.556095,
+      "over3sigma": 9.027373,
+      "proc_p95": 0.03624,
+      "rss_max": 46.0
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_cessna_emmental/20261202_155123",
+     "started_utc": "20261202_155123",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.039605,
+      "cep95_10min": 119.870201,
+      "cep95_5min": 119.870201,
+      "cpu_mean": 2.956045,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 151.372208,
+      "max_5min": 151.372208,
+      "nees_dev": 0.954101,
+      "over3sigma": 24.361949,
+      "proc_p95": 0.03314,
+      "rss_max": 45.9
      }
     }
    ],
    "scenario_sha": "ca746f5e638787a7"
   },
   "smoke_vtol_emmental": {
-   "accepted_at_commit": "4efb9b9-dirty",
-   "accepted_utc": "2026-11-30T08:30:53Z",
-   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
    "pooled": {
-    "alt_p95_m": 2.8269910514272776,
-    "cep95_10min_m": 117.15486186595666,
-    "cep95_5min_m": 117.15486186595666,
-    "flights_under_max_5min": 1,
-    "over3sigma_pct": 0.0
+    "alt_p95_m": 4.059255200386625,
+    "cep95_10min_m": 234.07103685128035,
+    "cep95_5min_m": 234.07103685128035,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 40.88034404249937
    },
    "runs": [
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_075657",
-     "started_utc": "20261130_075657",
+     "gdn_version": "cd37416-dirty",
+     "run_dir": "log/r28b/clean/smoke_vtol_emmental/20261201_165224",
+     "started_utc": "20261201_165224",
      "values": {
       "acq_120s": null,
-      "alt_p95": 2.823475,
-      "cep95_10min": 62.883894,
-      "cep95_5min": 62.883894,
-      "cpu_mean": 2.944773,
+      "alt_p95": 3.534951,
+      "cep95_10min": 182.790655,
+      "cep95_5min": 182.790655,
+      "cpu_mean": 3.568603,
       "int_detect": null,
       "int_false": 1.0,
-      "max_10min": 87.521251,
-      "max_5min": 87.521251,
-      "nees_dev": 0.68007,
-      "over3sigma": 0.0,
-      "proc_p95": 0.033379,
-      "rss_max": 45.5
+      "max_10min": 185.127093,
+      "max_5min": 185.127093,
+      "nees_dev": 1.05294,
+      "over3sigma": 20.770393,
+      "proc_p95": 0.041008,
+      "rss_max": 45.6
      }
     },
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_080944",
-     "started_utc": "20261130_080944",
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_vtol_emmental/20261202_130613",
+     "started_utc": "20261202_130613",
      "values": {
       "acq_120s": null,
-      "alt_p95": 2.919695,
-      "cep95_10min": 50.006787,
-      "cep95_5min": 50.006787,
-      "cpu_mean": 2.93806,
-      "int_detect": null,
-      "int_false": 2.0,
-      "max_10min": 51.419403,
-      "max_5min": 51.419403,
-      "nees_dev": 0.23294,
-      "over3sigma": 0.0,
-      "proc_p95": 0.03314,
+      "alt_p95": 1.289399,
+      "cep95_10min": 307.700904,
+      "cep95_5min": 307.700904,
+      "cpu_mean": 3.426222,
+      "int_detect": 100.0,
+      "int_false": 1.0,
+      "max_10min": 363.002008,
+      "max_5min": 363.002008,
+      "nees_dev": 1.358504,
+      "over3sigma": 45.114504,
+      "proc_p95": 0.03624,
       "rss_max": 45.9
      }
     },
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_vtol_emmental/20261130_082216",
-     "started_utc": "20261130_082216",
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_vtol_emmental/20261202_155551",
+     "started_utc": "20261202_155551",
      "values": {
       "acq_120s": null,
-      "alt_p95": 1.767209,
-      "cep95_10min": 131.619678,
-      "cep95_5min": 131.619678,
-      "cpu_mean": 2.967444,
-      "int_detect": null,
-      "int_false": 1.0,
-      "max_10min": 137.205302,
-      "max_5min": 137.205302,
-      "nees_dev": 0.665599,
-      "over3sigma": 0.0,
-      "proc_p95": 0.034571,
-      "rss_max": 45.9
+      "alt_p95": 4.470577,
+      "cep95_10min": 232.940525,
+      "cep95_5min": 232.940525,
+      "cpu_mean": 3.048963,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 242.032618,
+      "max_5min": 242.032618,
+      "nees_dev": 1.212345,
+      "over3sigma": 56.861259,
+      "proc_p95": 0.034809,
+      "rss_max": 45.7
      }
     }
    ],
    "scenario_sha": "f298b667ac19bcf3"
   },
   "smoke_x500_emmental": {
-   "accepted_at_commit": "4efb9b9-dirty",
-   "accepted_utc": "2026-11-30T08:30:53Z",
-   "note": "R2.8a smoke tier (TEST-044): three runs of each smoke scenario on mains power, real-time factor 1.000; GDN as of R2.7b",
+   "accepted_at_commit": "0f7143b-dirty",
+   "accepted_utc": "2026-12-03T07:31:13Z",
+   "note": "R2.8b TEST-045: the nightly tier (33 + 3 smoke), 3 clean runs each (fresh PX4 state per flight, x500 carrot and obstacle-margin fixes), all timing reliable",
    "pooled": {
-    "alt_p95_m": 3.6021635163603474,
-    "cep95_10min_m": 138.6166011587913,
-    "cep95_5min_m": 138.6166011587913,
+    "alt_p95_m": 2.8105851401400135,
+    "cep95_10min_m": 107.52859802930928,
+    "cep95_5min_m": 107.52859802930928,
     "flights_under_max_5min": 0,
-    "over3sigma_pct": 38.94943330427201
+    "over3sigma_pct": 8.279831746734558
    },
    "runs": [
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_080104",
-     "started_utc": "20261130_080104",
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_x500_emmental/20261203_042204",
+     "started_utc": "20261203_042204",
      "values": {
       "acq_120s": null,
-      "alt_p95": 2.135551,
-      "cep95_10min": 151.34936,
-      "cep95_5min": 151.34936,
-      "cpu_mean": 2.965063,
-      "int_detect": 100.0,
+      "alt_p95": 2.569972,
+      "cep95_10min": 55.113384,
+      "cep95_5min": 55.113384,
+      "cpu_mean": 2.932065,
+      "int_detect": null,
       "int_false": 0.0,
-      "max_10min": 158.150693,
-      "max_5min": 158.150693,
-      "nees_dev": 1.197472,
-      "over3sigma": 52.607562,
-      "proc_p95": 0.033379,
-      "rss_max": 44.4
+      "max_10min": 56.942458,
+      "max_5min": 56.942458,
+      "nees_dev": 0.053,
+      "over3sigma": 0.0,
+      "proc_p95": 0.034332,
+      "rss_max": 45.2
      }
     },
     {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_081354",
-     "started_utc": "20261130_081354",
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_x500_emmental/20261203_054337",
+     "started_utc": "20261203_054337",
      "values": {
       "acq_120s": null,
-      "alt_p95": 3.879893,
-      "cep95_10min": 127.089003,
-      "cep95_5min": 127.089003,
-      "cpu_mean": 2.983861,
+      "alt_p95": 3.39958,
+      "cep95_10min": 125.244211,
+      "cep95_5min": 125.244211,
+      "cpu_mean": 3.060387,
       "int_detect": 100.0,
       "int_false": 0.0,
-      "max_10min": 134.593576,
-      "max_5min": 134.593576,
-      "nees_dev": 0.862451,
-      "over3sigma": 27.987013,
-      "proc_p95": 0.033712,
-      "rss_max": 44.2
-     }
-    },
-    {
-     "gdn_version": "4efb9b9-dirty",
-     "run_dir": "log/r28a/smoke/smoke_x500_emmental/20261130_082623",
-     "started_utc": "20261130_082623",
-     "values": {
-      "acq_120s": null,
-      "alt_p95": 4.049633,
-      "cep95_10min": 136.399243,
-      "cep95_5min": 136.399243,
-      "cpu_mean": 2.964194,
-      "int_detect": 100.0,
-      "int_false": 0.0,
-      "max_10min": 143.288673,
-      "max_5min": 143.288673,
-      "nees_dev": 1.00482,
-      "over3sigma": 36.261559,
-      "proc_p95": 0.035286,
+      "max_10min": 132.202539,
+      "max_5min": 132.202539,
+      "nees_dev": 0.804078,
+      "over3sigma": 24.801061,
+      "proc_p95": 0.035048,
       "rss_max": 45.8
+     }
+    },
+    {
+     "gdn_version": "0f7143b-dirty",
+     "run_dir": "log/r28b/clean/smoke_x500_emmental/20261203_070446",
+     "started_utc": "20261203_070446",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.932366,
+      "cep95_10min": 63.694144,
+      "cep95_5min": 63.694144,
+      "cpu_mean": 3.349677,
+      "int_detect": null,
+      "int_false": 0.0,
+      "max_10min": 69.913037,
+      "max_5min": 69.913037,
+      "nees_dev": 0.200497,
+      "over3sigma": 0.0,
+      "proc_p95": 0.041246,
+      "rss_max": 45.6
      }
     }
    ],

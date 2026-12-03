@@ -235,6 +235,20 @@ Found by TEST-042 (R2.7a), from GDN's own update records on ten SITL scenarios.
   flights where GDN had drifted. The stillness update hits a filter that's far off; it's
   a consequence of OI-012, not a cause.
 
+### OI-019: GDN goes to NaN on an IMU far out of range, and `eskf_node` crashes (open)
+Found by TEST-045 (R2.8b). An x500 in SITL hit a spire and spun at 34 rad/s, up to
+290 rad/s as it tumbled down.
+- **What GDN did:** its biases ran to their clamps within a second, its velocity reached
+  590 m/s and its position 350 km off over the next 80 s, the covariance overflowed, and
+  then every state was NaN. Seconds later `eskf_node` died (segmentation fault). Its run
+  log was left unfinished and couldn't be read, so the run couldn't be replayed or
+  scored.
+- **Nothing caught it:** no check on the IMU's range, on a state or covariance going
+  non-finite, or on a velocity no vehicle of the class can fly.
+- **Fix (R4.x integrity):** reject or flag IMU samples beyond the sensor's range;
+  check the state and covariance are finite after each step and, if not, declare the
+  solution lost and re-initialise; keep the run log closed cleanly on any exit.
+
 ## Closed
 
 ### OI-007: Gazebo heightmap visuals broken (closed)
