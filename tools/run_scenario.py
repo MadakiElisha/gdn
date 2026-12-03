@@ -8,6 +8,7 @@ GPU (tools/docker_dev.sh run --gpu -- ...).
     tools/run_scenario.py config/scenarios/*.yaml --runs 3         # each three times, then the set scored
     tools/run_scenario.py --tier smoke                             # a tier (R2.8): smoke, nightly or full
     tools/run_scenario.py SCENARIO --out log/scenarios --gui       # with Gazebo and RViz windows
+    tools/run_scenario.py --tier nightly --drop-bags               # a passing run's bag deleted once scored
 
 For each scenario (tools/scenario.py: the file format):
   1. a run directory, OUT/<name>/<UTC time>/, with a copy of the scenario;
@@ -27,6 +28,14 @@ For each scenario (tools/scenario.py: the file format):
      --runs N flies the list N times over (all scenarios, then all again), so a set's runs
      are spread over the session. The comparison is reported, not part of the exit code
      (tools/score_set.py's own exit code says WORSE).
+
+--drop-bags (R2.8b): a run's bag is about 2 GB, so a nightly pass (36 flights) fills about
+70 GB. With it, the bag of a run that passed is deleted once the run is checked and scored;
+GDN's run log (about 50 MB, it replays), metrics.json, series.npz and the reports stay, and
+they're all tools/score_set.py needs. A failed run keeps its bag.
+
+A file named STOP in OUT stops a batch before its next flight (a battery watch, or by
+hand); the set flown so far is still scored.
 
 result.json in the run directory holds every step's outcome. The exit code is 0 when
 every scenario passed, 1 if any failed, 2 if a scenario file is wrong.
@@ -48,6 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scenario as scn  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+MIN_FREE_GB = 6.0   # before each flight: a bag is up to about 2.5 GB, written before it can be dropped
 # Everything tools/sim_run.sh starts (its SIM_PROCS), to make sure none is left.
 SIM_PROCS = ("px4_sitl_default/bin/px4", "gz sim", "MicroXRCEAgent", "ros_gz_bridge/parameter_bridge",
              "gdn_fusion/sim_sensors", "tools/sim_adapter.py", "tools/sim_spoof.py", "tools/replay_scorer.py", "tools/sim_fly.py",
@@ -107,7 +117,7 @@ def git_describe():
     return r.stdout.strip() or "unknown"
 
 
-def run_one(path, out_root, gui):
+def run_one(path, out_root, gui, drop_bag=False):
     s = scn.load(path)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
     run = (Path(out_root) / s["name"] / stamp).resolve()
@@ -199,6 +209,10 @@ def run_one(path, out_root, gui):
             res["score"] = {"error": (sr.stderr or sr.stdout).strip().splitlines()[-1:]}
             print(f"run_scenario: scoring failed (see {run / 'score.txt'})")
         (run / "result.json").write_text(json.dumps(res, indent=1) + "\n")
+    if drop_bag and res["passed"] and res.get("score", {}).get("report") and bag.is_dir():
+        shutil.rmtree(bag)
+        res["bag_dropped"] = True
+        (run / "result.json").write_text(json.dumps(res, indent=1) + "\n")
     print(f"run_scenario: {s['name']}: {'PASSED' if res['passed'] else 'FAILED'} in {res['duration_s']:.0f} s "
           f"({run})")
     return res["passed"], run
@@ -213,6 +227,8 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "log/scenarios"), help="where run directories go")
     ap.add_argument("--gui", action="store_true", help="Gazebo and RViz windows (default headless)")
     ap.add_argument("--runs", type=int, default=1, help="fly the list this many times over (default 1)")
+    ap.add_argument("--drop-bags", action="store_true", dest="drop_bags",
+                    help="delete a passing run's bag (about 2 GB) once it's checked and scored")
     a = ap.parse_args()
     try:
         if a.tier:
@@ -226,11 +242,26 @@ def main():
         return 2
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
     results = []
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    full = False
     for k in range(a.runs):
         for f in a.scenarios:
+            if (Path(a.out) / "STOP").exists():
+                print(f"run_scenario: {Path(a.out) / 'STOP'} found: stopping before {Path(f).stem}, "
+                      f"{len(results)} flown")
+                full = True
+                break
+            free = shutil.disk_usage(a.out).free / 1e9
+            if free < MIN_FREE_GB:
+                print(f"run_scenario: only {free:.1f} GB free in {a.out} (under {MIN_FREE_GB:g}): stopping before "
+                      f"{Path(f).stem}, {len(results)} flown (--drop-bags keeps a pass small)")
+                full = True
+                break
             if a.runs > 1:
                 print(f"run_scenario: run {k + 1} of {a.runs}")
-            results.append((f,) + run_one(f, a.out, a.gui))
+            results.append((f,) + run_one(f, a.out, a.gui, a.drop_bags))
+        if full:
+            break
     if len(results) > 1:
         print("\nrun_scenario: " + ", ".join(f"{Path(f).stem} {'passed' if ok else 'FAILED'}" for f, ok, _ in results))
         scored = [str(r) for _, _, r in results if (r / "series.npz").exists()]
@@ -239,7 +270,7 @@ def main():
             ss = subprocess.run([sys.executable, str(ROOT / "tools/score_set.py"), *scored, "--out", str(out)],
                                 capture_output=True, text=True, cwd=ROOT)
             print(ss.stdout.rstrip() or ss.stderr.rstrip())
-    return 0 if all(ok for _, ok, _ in results) else 1
+    return 0 if results and not full and all(ok for _, ok, _ in results) else 1
 
 
 if __name__ == "__main__":

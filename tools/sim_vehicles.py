@@ -57,7 +57,7 @@ class Vehicle:
 #   multirotor. At 100 Hz every message covers its whole interval.
 # - NAV_DLL_ACT 0: no fail-safe for the missing ground station (QGroundControl).
 # - EKF2_GPS_CTRL 7 (PX4's default): GPS on. A Stage B cut sets it to 0 mid-flight
-#   (sim_fly.py --gps-off-at); PX4 keeps parameters between runs, so set it back here.
+#   (sim_fly.py --gps-off-at); set on every run all the same.
 COMMON_PARAMS = {"IMU_INTEG_RATE": 100, "NAV_DLL_ACT": 0, "EKF2_GPS_CTRL": 7}
 
 # Fixed-wing launch, by GDN_FW_LAUNCH:

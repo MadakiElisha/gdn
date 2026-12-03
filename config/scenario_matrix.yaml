@@ -32,7 +32,7 @@ heights:                              # clearance_m per vehicle and level
 
 gnss:                                 # PX4's GPS cut, seconds after reaching cruise height
   early: 60
-  late: 150
+  late: 110                           # a plane's route (as a plane) ends 150 to 170 s in, and PX4 notices a cut 18 to 23 s after it (R2.8b)
 
 start_error_bearing_deg: 45
 

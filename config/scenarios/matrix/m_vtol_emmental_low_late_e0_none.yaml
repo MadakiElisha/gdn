@@ -9,5 +9,5 @@ matrix: {vehicle: standard_vtol, site: ch_emmental, height: low, gnss: late, sta
 vehicle: standard_vtol
 world: ch_emmental
 route: {legs: 2, leg_len_m: 800, clearance_m: 80}
-gnss: {loss: cut, at_s: 150}
+gnss: {loss: cut, at_s: 110}
 limits: {timeout_s: 1800}

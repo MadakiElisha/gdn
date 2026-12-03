@@ -9,5 +9,5 @@ matrix: {vehicle: rc_cessna, site: ch_emmental, height: low, gnss: late, start_e
 vehicle: rc_cessna
 world: ch_emmental
 route: {legs: 2, leg_len_m: 800, clearance_m: 100}
-gnss: {loss: cut, at_s: 150}
+gnss: {loss: cut, at_s: 110}
 limits: {timeout_s: 2400}
