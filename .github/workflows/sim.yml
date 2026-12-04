@@ -1,0 +1,71 @@
+name: sim
+
+# R2.9a: the simulation check on every pull request. The smoke tier (one short flight per
+# vehicle, 3 flights, about 15 minutes with the build) flies in SITL on the self-hosted
+# runner with the GPU (tools/ci_runner.sh sets it up), in the dev image, and is scored
+# against the accepted baseline (tools/sim_smoke.py says how it decides).
+#   - Fails on a failed scenario check, or a gated metric worse than the baseline. A
+#     deliberate change re-accepts the baseline in the same PR.
+#   - "No verdict" (also red) when the machine wasn't fit for a timed run (on battery, a
+#     simulation already running) or the timing was never reliable: fix it and re-run.
+# Only pull requests from this repository's own branches run here; a fork's never does
+# (it would run its code on this machine). With the runner offline (laptop off), the job
+# waits for it, up to GitHub's 24 hours.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: sim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, gdn-sim]
+    timeout-minutes: 150   # the flights take about 15 minutes; a changed docker/ rebuilds the image (about 40)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # clean: false keeps what's ignored between jobs: the container's build (.docker/),
+      # the simulation's worlds and maps (data/), and log/. Tracked files are still reset.
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          clean: false
+
+      # The worlds and maps are generated from downloads (R2.2: make_site.py), so they're
+      # copied once from the dev workspace (GDN_DATA_SEED, set by tools/ci_runner.sh);
+      # files already here are kept. sim_run.sh regenerates a world when its generator changed.
+      - name: Simulation data
+        run: |
+          seed="${GDN_DATA_SEED:-$HOME/gdn_workspace/data}"
+          [ -d "$seed/sim" ] || { echo "no simulation data in $seed (set GDN_DATA_SEED in the runner's .env)"; exit 1; }
+          for d in maps sim terrain; do mkdir -p "data/$d"; cp -a --update=none "$seed/$d/." "data/$d/"; done
+          du -sh data
+
+      - name: Dev image
+        run: |
+          img="$(tools/docker_dev.sh image)"
+          docker image inspect "$img" >/dev/null 2>&1 && echo "have $img" || tools/docker_dev.sh build --progress=plain
+
+      - name: Build, in the dev image
+        run: tools/docker_dev.sh run -- colcon build --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+      - name: Smoke flights, scored against the baseline
+        run: tools/sim_smoke.py --summary "$GITHUB_STEP_SUMMARY" --out "log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}"
+
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-smoke
+          path: |
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/summary.*
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/set/
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/*/*/report.*
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/*/*/metrics.json
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/*/*/result.json
+            log/ci/smoke/run_${{ github.run_id }}_${{ github.run_attempt }}/*/*/check.txt
+          if-no-files-found: ignore

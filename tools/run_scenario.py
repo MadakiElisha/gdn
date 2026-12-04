@@ -21,7 +21,8 @@ For each scenario (tools/scenario.py: the file format):
   5. tools/check_scenario.py: the run did what the scenario asked;
   6. tools/score_run.py (R2.7a): GDN scored against the requirements, metrics.json and a
      short report (report.md, report.png). While the run flies, eskf_node's CPU and
-     memory are sampled once a second into cpu.csv. A score is a measurement, not a
+     memory are sampled once a second into cpu.csv, and the whole machine (CPU busy, clock,
+     temperature, load, on battery) into host.csv (R2.9a). A score is a measurement, not a
      verdict on the scenario: it doesn't change PASSED or FAILED.
   7. with more than one run: tools/score_set.py (R2.7b) pools them per scenario and compares
      them with the accepted baseline (config/baselines/sitl.json), into OUT/set_<UTC time>/.
@@ -86,6 +87,52 @@ def stop(pids):
         time.sleep(3)
 
 
+def _pkg_temp():
+    for z in Path("/sys/class/thermal").glob("thermal_zone*"):
+        try:
+            if (z / "type").read_text().strip() == "x86_pkg_temp":
+                return int((z / "temp").read_text()) / 1000.0
+        except (OSError, ValueError):
+            pass
+    return float("nan")
+
+
+def _on_battery():
+    """1 while a battery is discharging (even with the adapter online: a weak supply, TEST-046)."""
+    for d in Path("/sys/class/power_supply").glob("*"):
+        try:
+            if (d / "type").read_text().strip() == "Battery" and (d / "status").read_text().strip() == "Discharging":
+                return 1
+        except OSError:
+            pass
+    return 0
+
+
+def sample_host(path, stop_evt):
+    """The whole machine, once a second, to host.csv (R2.9a): what else loaded it when a run's timing
+    wasn't reliable. CPU busy (all cores, from /proc/stat, the host's even in the container), the
+    cores' mean clock, the CPU package temperature, the 1-minute load, and whether it ran on
+    battery."""
+    def stat():
+        v = [int(x) for x in Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:]]
+        return sum(v), v[3] + v[4]          # total, idle + iowait
+    last = stat()
+    with open(path, "w") as f:
+        f.write("t,cpu_busy_pct,cpu_mhz,cpu_pkg_c,load1,on_battery\n")
+        while not stop_evt.wait(1.0):
+            try:
+                tot, idle = stat()
+                busy = 100.0 * (1.0 - (idle - last[1]) / max(tot - last[0], 1))
+                last = (tot, idle)
+                mhz = [float(ln.split(":")[1]) for ln in Path("/proc/cpuinfo").read_text().splitlines()
+                       if ln.startswith("cpu MHz")]
+                load1 = float(Path("/proc/loadavg").read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                continue
+            f.write(f"{time.time():.3f},{busy:.1f},{sum(mhz) / max(len(mhz), 1):.0f},{_pkg_temp():.0f},"
+                    f"{load1:.2f},{_on_battery()}\n")
+
+
 def sample_cpu(path, stop_evt, pattern="lib/gdn_fusion/eskf_node"):
     """eskf_node's CPU (share of one core) and resident memory, once a second, to cpu.csv."""
     tick = os.sysconf("SC_CLK_TCK")
@@ -140,6 +187,7 @@ def run_one(path, out_root, gui, drop_bag=False):
     stop_cpu = threading.Event()
     cpu_thread = threading.Thread(target=sample_cpu, args=(run / "cpu.csv", stop_cpu), daemon=True)
     cpu_thread.start()
+    threading.Thread(target=sample_host, args=(run / "host.csv", stop_cpu), daemon=True).start()
     with open(run / "sim_run.log", "w") as log:
         p = subprocess.Popen([str(ROOT / "tools/sim_run.sh")], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True)
