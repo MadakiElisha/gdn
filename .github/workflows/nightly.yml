@@ -10,6 +10,10 @@ name: nightly
 # the label also starts it on a PR that adds this workflow). Same rules as the PR check
 # (tools/sim_smoke.py): only runs that count are scored, and the job fails on a failed
 # scenario check or a gated metric worse than the baseline.
+#
+# Cut short (the runner drops its job when it loses GitHub for too long, and a mains cut can
+# stop it): "Re-run jobs" carries on. The output is named by commit and flown with --resume,
+# so a scenario already settled at this commit isn't flown again.
 on:
   workflow_dispatch:
     inputs:
@@ -42,7 +46,7 @@ jobs:
     env:
       TIER: ${{ inputs.tier || 'nightly' }}
       RETRIES: ${{ inputs.retries || 2 }}
-      OUT: log/ci/${{ inputs.tier || 'nightly' }}/run_${{ github.run_id }}_${{ github.run_attempt }}
+      OUT: log/ci/${{ inputs.tier || 'nightly' }}/${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,7 +72,7 @@ jobs:
       # A mains cut waits up to an hour before the next flight; longer, and the flights so
       # far are scored and reported with no verdict.
       - name: Nightly flights, scored, and the nightly report
-        run: tools/sim_smoke.py --tier "$TIER" --retries "$RETRIES" --power-wait-min 60 --summary "$GITHUB_STEP_SUMMARY" --out "$OUT"
+        run: tools/sim_smoke.py --tier "$TIER" --retries "$RETRIES" --power-wait-min 60 --summary "$GITHUB_STEP_SUMMARY" --out "$OUT" --resume
 
       - name: Reports
         if: always()

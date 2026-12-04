@@ -799,6 +799,7 @@ takes about 4 hours, longer with re-flights.
 ```bash
 # GitHub: Actions > nightly > Run workflow (a branch; nightly or full), or label a PR "nightly"
 tools/sim_smoke.py --tier nightly --power-wait-min 60     # the same by hand, on the host
+tools/sim_smoke.py --tier nightly --out D --resume        # carry on an attempt at D cut short
 python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again from a scored run
 ```
 
@@ -810,6 +811,16 @@ python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again fro
 - **Power:** on battery before a flight, it waits up to an hour for mains
   (`--power-wait-min 60`). After that it stops, and the flights so far are scored and
   reported, with no verdict.
+- **Cut short, carry on:** the runner drops its job when it loses GitHub for too long. On
+  12-04 it restarted twice in five hours on this connection, and the first nightly was
+  cancelled 16 flights in. "Re-run jobs" carries on from there:
+  - the output is named by commit (`log/ci/nightly/<sha>`) and flown with `--resume`;
+  - a scenario already settled at that commit isn't flown again: a run that counted, or a
+    failed check, which stands;
+  - a flight cut short, or one whose timing didn't count, is flown again;
+  - the report says how many scenarios came from an earlier attempt.
+  A cancelled job's flight goes on in its container, and the next attempt's busy check
+  waits for it (up to 15 minutes).
 - **The nightly report** (`tools/nightly_report.py`): `nightly.md` and `nightly.png`, on
   the job's summary page and in the uploaded reports. It answers the roadmap's "done when"
   for R2.9:

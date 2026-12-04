@@ -8,6 +8,7 @@ tier and writes the nightly report (tools/nightly_report.py).
     tools/sim_smoke.py --summary FILE           # also append the report there ($GITHUB_STEP_SUMMARY)
     tools/sim_smoke.py config/scenarios/x.yaml  # these scenarios instead
     tools/sim_smoke.py --tier nightly --power-wait-min 60   # the nightly tier (about 4 h), and its report
+    tools/sim_smoke.py --tier nightly --out D --resume      # carry on an attempt at D that was cut short
     tools/sim_smoke.py --rescore DIR --baseline B --out D   # score a previous check's runs again, no flights
     tools/sim_smoke.py --selfcheck              # its decisions on made-up runs (CI, no simulation)
 
@@ -210,6 +211,24 @@ def classify(run):
     return ("passed" if rtf >= RTF_MIN else "slow"), float(rtf)
 
 
+def earlier(scenario, out, name=None):
+    """--resume: a run of this scenario already in out that settles it (counted, or a failed check), or None.
+    A flight cut short (no result.json, e.g. the job was cancelled under it) or one whose timing didn't count
+    settles nothing: the scenario is flown again."""
+    d = out / (name or scn.load(scenario)["name"])
+    runs = sorted(r for r in d.glob("*") if r.is_dir()) if d.is_dir() else []
+    for state in ("passed", "failed"):
+        for r in reversed(runs):
+            if not (r / "result.json").exists():
+                continue
+            s, info = classify(r)
+            if s == state:
+                return {"scenario": Path(scenario).stem, "file": str(scenario), "state": s, "reused": True,
+                        "attempts": [{"run": str(r), "state": s, "info": info}],
+                        "run": str(r) if s == "passed" else None}
+    return None
+
+
 def run_scenario_with_retries(scenario, out, retries, flyer, log):
     """Fly until a run passes with reliable timing, fails, or the retries are spent."""
     attempts = []
@@ -309,8 +328,10 @@ def score(results, out, baseline=None):
     return doc.get("comparison", []), doc.get("notes", [])
 
 
-def prune(base, keep=10):
-    dirs = sorted(d for d in base.glob("*") if d.is_dir())
+def prune(base, keep=10, spare=None):
+    """Keep the newest few output directories (by time: the nightly's are named by commit), and spare."""
+    dirs = sorted((d for d in base.glob("*") if d.is_dir() and d != spare),
+                  key=lambda d: (d.stat().st_mtime_ns, d.name))
     for d in dirs[:-keep] if len(dirs) > keep else []:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -379,6 +400,18 @@ def selfcheck():
         ck(classify(mkrun("f", scored=False))[0] == "failed", "passed but not scored: failed")
         ck(classify(None)[0] == "failed", "no run directory: failed")
 
+        # --resume: what an attempt cut short left behind.
+        o = t / "out"
+        ck(earlier("a.yaml", o, "a")["run"].endswith("r000"), "resume: a run that counted isn't flown again")
+        ck(earlier("b.yaml", o, "b") is None, "resume: one whose timing didn't count is flown again")
+        ck(earlier("e.yaml", o, "e")["state"] == "failed", "resume: a failed check stands")
+        mkrun("g2", rtf=0.97)
+        (o / "g2" / "r999").mkdir()          # cut short under the cancelled job: no result.json
+        ck(earlier("g2.yaml", o, "g2") is None, "resume: a flight cut short is flown again")
+        mkrun("g2", rtf=0.99)
+        ck(earlier("g2.yaml", o, "g2")["state"] == "passed", "resume: the run that counted, of several")
+        ck(earlier("z.yaml", o, "z") is None, "resume: nothing flown yet")
+
         # Retries: slow ones are flown again, failures aren't.
         def flyer_of(seq):
             it = iter(seq)
@@ -420,6 +453,13 @@ def selfcheck():
         prune(t / "ci", 10)
         left = sorted(p.name for p in (t / "ci").iterdir())
         ck(len(left) == 10 and left[0] == "202612003", "prune keeps the newest 10")
+        old = t / "ci" / "202612003"
+        os.utime(old, ns=(1, 1))
+        (t / "ci" / "0aaa").mkdir()          # named by commit: by time, it's the newest
+        prune(t / "ci", 9, old)
+        left = sorted(p.name for p in (t / "ci").iterdir())
+        ck("0aaa" in left and "202612003" in left and "202612004" not in left and len(left) == 10,
+           "prune goes by time, and spares the directory being resumed")
     print("sim_smoke selfcheck: " + ("PASSED" if ok else "FAILED"))
     return 0 if ok else 1
 
@@ -438,6 +478,8 @@ def main():
     ap.add_argument("--baseline", help="compare with this baseline file (default config/baselines/sitl.json)")
     ap.add_argument("--rescore", help="score these runs again (a previous --out) instead of flying: the verdict only")
     ap.add_argument("--summary", help="append the report to this file too ($GITHUB_STEP_SUMMARY)")
+    ap.add_argument("--resume", action="store_true", help="--out already holds runs of an attempt cut short (the "
+                    "same commit): a scenario with a run that counted, or a failed check, isn't flown again")
     ap.add_argument("--selfcheck", action="store_true")
     a = ap.parse_args()
     if a.selfcheck:
@@ -447,7 +489,7 @@ def main():
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
     base = ROOT / "log/ci" / a.tier
     out = Path(a.out).resolve() if a.out else base / stamp
-    prune(base, KEEP.get(a.tier, 3) - 1)    # CI's own runs: the newest few kept
+    prune(base, KEEP.get(a.tier, 3) - 1, out)    # CI's own runs: the newest few kept, and this one
 
     def finish(code, why, results=(), rows=(), notes=()):
         txt = report(list(results), list(rows), list(notes), code, why, out, a.baseline, a.tier)
@@ -492,6 +534,12 @@ def main():
     results = []
     lost = None
     for k, f in enumerate(files):
+        prev = earlier(f, out) if a.resume else None
+        if prev:
+            log(f"sim_smoke: {Path(f).stem} ({k + 1} of {len(files)}): {prev['state']} in an earlier attempt "
+                f"({Path(prev['attempts'][0]['run']).name}), not flown again")
+            results.append(prev)
+            continue
         log(f"sim_smoke: flying {Path(f).stem} ({k + 1} of {len(files)})")
         try:
             results.append(run_scenario_with_retries(f, out, a.retries, flyer, log))
@@ -502,6 +550,10 @@ def main():
         rows, notes = score(results, out, a.baseline)
     except RuntimeError as e:
         return finish(FAIL, f"the set couldn't be scored: {e}", results)
+    reused = sum(1 for r in results if r.get("reused"))
+    if reused:
+        notes = [f"{reused} of {len(results)} scenarios from an earlier attempt at this commit that was cut short "
+                 "(--resume): their runs, as flown then"] + list(notes)
     if lost:       # the flights so far are scored and reported; a flight with battery seconds was flown again
         return finish(NO_VERDICT, f"on battery before {lost} for over {a.power_wait_min:g} min: stopped there, "
                       f"{len(results)} of {len(files)} scenarios flown. No verdict; run it again on mains power.",
