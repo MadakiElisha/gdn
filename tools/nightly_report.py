@@ -203,7 +203,10 @@ def report(out, doc, summ, commit):
     return "\n".join(L)
 
 
-def plot(out, doc):
+def plot(out, doc, summ=None):
+    """Per vehicle, each scenario's median 5-minute max error against the class's limit. A scenario of
+    the tier without a run that counts (summary.json: failed, or timing never reliable) is drawn as a
+    cross on the axis, so a gap reads as a failure and not as a scenario never flown."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -212,11 +215,19 @@ def plot(out, doc):
                          "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False})
     fig, axs = plt.subplots(1, 3, figsize=(12, 4.2), sharey=True)
     for ax, (v, label) in zip(axs, VEHICLES):
-        names = [k for k in sc if (parse(k) or {}).get("vehicle") == v]
-        key = {nominal_of(sc, v, g): glabel for g, glabel in CUTS}
+        missing = [r["scenario"] for r in (summ or {}).get("scenarios", [])
+                   if not r.get("run") and r["scenario"] not in sc]
+        names = [k for k in list(sc) + missing if (parse(k) or {}).get("vehicle") == v]
+        key = {nominal_of(names, v, g): glabel for g, glabel in CUTS}
         order = [k for k in key if k] + sorted(n for n in names if n not in key)
         lim = None
         for i, k in enumerate(order):
+            if k not in sc:
+                ax.scatter(i, 0.04, marker="x", s=36, color=INK, linewidth=1.6, zorder=3,
+                           transform=ax.get_xaxis_transform(), clip_on=False)
+                ax.text(i, 0.08, "failed", rotation=90, ha="center", va="bottom", fontsize=7, color=INK,
+                        transform=ax.get_xaxis_transform())
+                continue
             w = sc[k]["windows"]["300"]
             lim = w["max_limit_m"]
             col = (BLUE, ORANGE, RED)[list(key).index(k)] if k in key else MUTED
@@ -224,8 +235,7 @@ def plot(out, doc):
                        zorder=3)
         if lim:
             ax.axhline(lim, color=INK2, lw=1, ls="--")
-            ax.text(len(order) - 0.5, lim, f"max limit {lim:.0f} m", ha="right", va="bottom", fontsize=7.5,
-                    color=INK2)
+            ax.text(-0.4, lim, f"max limit {lim:.0f} m", ha="left", va="bottom", fontsize=7.5, color=INK2)
         short = {"GNSS on": "GNSS on", CUTS[1][1]: "cut at 60 s", CUTS[2][1]: "cut at 110 s"}
         names_ = {"set": "fault set", "e150": "start 150 m", "e500": "start 500 m", "high": "high"}
 
@@ -234,6 +244,7 @@ def plot(out, doc):
             return short.get(key.get(k)) or " ".join(rest) or k
         lab = [label_of(k) for k in order]
         ax.set_xticks(range(len(order)), lab, rotation=60, ha="right", fontsize=7)
+        ax.set_xlim(-0.6, len(order) - 0.4)      # a cross isn't in data units, so not autoscaled
         ax.set_yscale("log")
         ax.set_title(label, loc="left", fontsize=9.5, color=INK)
         ax.grid(axis="y", color=GRID, lw=0.6)
@@ -317,7 +328,7 @@ def main():
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
                             text=True).stdout.strip() or "?"
     report(out, doc, summ, commit)
-    plot(out, doc)
+    plot(out, doc, summ)
     print(f"nightly_report: {out / 'nightly.md'}, {out / 'nightly.png'}")
     return 0
 

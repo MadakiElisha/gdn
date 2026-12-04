@@ -1,0 +1,65 @@
+== log/r29b/landing/gdn_20261204_145957
+stopped at None end 190
+land_detected changes: [(0, True, False, False), (11, False, False, False)]
+== log/r29b/landing/gdn_20261204_153408
+stopped at 322 end 522
+t   311 roll    -0.1 pitch   -9.3
+t   320 roll    -0.2 pitch   -2.1
+t   321 roll    -0.2 pitch   19.8
+t   330 roll   -75.8 pitch  -68.3
+t   340 roll   -76.0 pitch  -68.0
+t   341 roll   -76.0 pitch  -68.0
+t   350 roll   -76.3 pitch  -67.9
+t   351 roll   -76.4 pitch  -67.9
+t   360 roll   -76.8 pitch  -67.9
+t   371 roll   -76.8 pitch  -67.9
+t   380 roll   -77.0 pitch  -67.9
+t   381 roll   -76.9 pitch  -67.9
+t   390 roll   -76.9 pitch  -68.0
+t   400 roll   -77.1 pitch  -68.2
+t   401 roll   -77.1 pitch  -68.2
+t   410 roll   -77.2 pitch  -68.2
+t   411 roll   -77.2 pitch  -68.2
+t   420 roll   -78.0 pitch  -68.2
+t   430 roll   -78.1 pitch  -68.2
+t   431 roll   -78.1 pitch  -68.3
+t   440 roll   -78.3 pitch  -68.2
+t   441 roll   -78.2 pitch  -68.1
+t   450 roll   -78.2 pitch  -68.0
+t   460 roll   -77.7 pitch  -68.0
+t   461 roll   -77.6 pitch  -68.0
+t   470 roll   -77.6 pitch  -67.9
+t   471 roll   -77.5 pitch  -67.9
+t   480 roll   -77.1 pitch  -67.9
+t   490 roll   -77.3 pitch  -67.9
+t   491 roll   -77.2 pitch  -67.8
+t   500 roll   -76.8 pitch  -67.8
+t   501 roll   -76.9 pitch  -67.8
+t   510 roll   -76.9 pitch  -67.7
+t   520 roll   -76.9 pitch  -67.7
+t   521 roll   -76.9 pitch  -67.7
+land_detected changes: [(0, True, False, False), (12, False, False, False)]
+
+== m_cessna_emmental_low_none_e0_none/20261204_145924: host.csv and cpu.csv around the landing (s from 'route done, landing' in fly.log, 1796396576.5)
+host  t   +7.1 s  cpu busy  11.6%  pkg 85 C
+host  t   +8.1 s  cpu busy  12.0%  pkg 82 C
+host  t   +9.1 s  cpu busy  11.1%  pkg 75 C
+host  t  +10.1 s  cpu busy  11.7%  pkg 77 C
+host  t  +11.1 s  cpu busy  11.6%  pkg 77 C
+host  t  +12.2 s  cpu busy  10.8%  pkg 68 C
+host  t  +13.2 s  cpu busy   1.7%  pkg 65 C
+host  t  +14.2 s  cpu busy   2.0%  pkg 65 C
+host  t  +15.2 s  cpu busy   1.9%  pkg 67 C
+host  t  +16.2 s  cpu busy   1.7%  pkg 64 C
+host  t  +17.2 s  cpu busy   2.0%  pkg 64 C
+host  t  +18.2 s  cpu busy   1.9%  pkg 64 C
+host  t  +19.2 s  cpu busy   2.0%  pkg 63 C
+eskf  t  +10.2 s  cpu  2.99%
+eskf  t  +11.2 s  cpu  3.99%
+eskf  t  +12.2 s  cpu  2.99%
+eskf  t  +13.2 s  cpu  0.00%
+eskf  t  +14.2 s  cpu  0.00%
+eskf  t  +15.2 s  cpu  0.00%
+eskf  t  +16.2 s  cpu  0.00%
+gdn.log: GDN's state time stays at t=1796396589 (Gazebo time + offset) from then to the end; the run log ends 190 s after it starts (the flight ran 537 s).
+gdn.log lines with that frozen state time: 313

@@ -385,7 +385,7 @@ Source `env.sh` first in every terminal.
 | Score a run again (R2.7a) | `tools/score_run.py RUN_DIR` (dev image): `metrics.json`, `series.npz`, `report.md`, `report.png` |
 | Pool runs and compare with the baseline (R2.7b) | `python3 tools/score_set.py log/set --out log/set` (`set.md`, `set.png`; exit 1 on a gated regression) |
 | The PR's simulation check, as CI runs it (R2.9a) | `tools/sim_smoke.py` (on the host; it starts the dev image itself; mains power) |
-| The nightly tier and its report, as CI runs it (R2.9b) | `tools/sim_smoke.py --tier nightly --power-wait-min 60` (about 4 h, mains power), or Actions > nightly > Run workflow |
+| The nightly tier and its report, as CI runs it (R2.9b) | `tools/sim_smoke.py --tier nightly --power-wait-min 60` (about 4 h, mains power), or Actions > nightly > Run workflow; cut short, `--out D --resume` (CI: Re-run jobs) |
 | Draw a SITL run, GDN against the truth | `python3 tools/plot_sim_run.py GDN_LOG_DIR` (writes `gdn_vs_truth.png` there) |
 | Run-log check, as CI runs it | `tools/log_check.sh` |
 | Check sensor rates from PX4 | `ros2 run gdn_sensors sensor_monitor` |

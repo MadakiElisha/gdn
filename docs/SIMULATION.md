@@ -834,8 +834,12 @@ python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again fro
     OI-018), altitude (OI-014, OI-016), acquisition (R4.1), faults (OI-017) and the
     integrity proxy (R4.4). A weakness no longer seen is marked so.
   - **The baseline comparison,** and any scenario left without a run that counts.
-- **Fly it in the evening:** in the daytime, a third or more of the long flights on this
-  laptop need re-flying (TEST-046).
+- **Timing on this laptop varies by day:** TEST-046 re-flew 14 of 35 daytime flights for
+  timing. TEST-047's daytime nightly re-flew 3 of 39, all after mains dips. Evenings have
+  been the steadiest (TEST-045).
+- **The first nightly (TEST-047): FAILED,** on two Cessna landings (OI-020: a nose-over
+  on touchdown, and a simulation freeze) and one start-error figure from a single run.
+  The "done when" is met.
 
 ## Current result (read this before judging the red line)
 

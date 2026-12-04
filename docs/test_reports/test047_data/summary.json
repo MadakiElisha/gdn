@@ -1,0 +1,508 @@
+{
+ "code": 1,
+ "verdict": "FAILED",
+ "why": "scenario check failed: m_cessna_emmental_low_none_e0_none, m_cessna_neuchatel_low_none_e0_none; worse than the baseline: m_vtol_emmental_low_none_e150_none error at 120 s (start error)",
+ "tier": "nightly",
+ "scenarios": [
+  {
+   "scenario": "m_cessna_emmental_high_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_high_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_high_none_e0_none/20261204_143846",
+     "state": "passed",
+     "info": 0.9964593750587969
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_high_none_e0_none/20261204_143846"
+  },
+  {
+   "scenario": "m_cessna_emmental_low_early_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_early_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_early_e0_none/20261204_144641",
+     "state": "passed",
+     "info": 0.9993236760204305
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_early_e0_none/20261204_144641"
+  },
+  {
+   "scenario": "m_cessna_emmental_low_late_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_late_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_late_e0_none/20261204_145309",
+     "state": "passed",
+     "info": 0.9994486857977608
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_late_e0_none/20261204_145309"
+  },
+  {
+   "scenario": "m_cessna_emmental_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_none_e0_none.yaml",
+   "state": "failed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e0_none/20261204_145924",
+     "state": "failed",
+     "info": "PX4 flew the route and landed: no landing in fly.log"
+    }
+   ],
+   "run": null
+  },
+  {
+   "scenario": "m_cessna_emmental_low_none_e0_set",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_none_e0_set.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e0_set/20261204_151451",
+     "state": "passed",
+     "info": 0.9993575489591778
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e0_set/20261204_151451"
+  },
+  {
+   "scenario": "m_cessna_emmental_low_none_e150_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_none_e150_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e150_none/20261204_152109",
+     "state": "passed",
+     "info": 0.9993537330709761
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e150_none/20261204_152109"
+  },
+  {
+   "scenario": "m_cessna_emmental_low_none_e500_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_emmental_low_none_e500_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e500_none/20261204_152722",
+     "state": "passed",
+     "info": 0.9993713261480749
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_emmental_low_none_e500_none/20261204_152722"
+  },
+  {
+   "scenario": "m_cessna_neuchatel_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_neuchatel_low_none_e0_none.yaml",
+   "state": "failed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_neuchatel_low_none_e0_none/20261204_153336",
+     "state": "failed",
+     "info": "PX4 flew the route and landed: no landing in fly.log"
+    }
+   ],
+   "run": null
+  },
+  {
+   "scenario": "m_cessna_seeland_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_seeland_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_seeland_low_none_e0_none/20261204_154316",
+     "state": "passed",
+     "info": 0.9992777711611482
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_seeland_low_none_e0_none/20261204_154316"
+  },
+  {
+   "scenario": "m_cessna_zermatt_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_zermatt_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_zermatt_low_none_e0_none/20261204_154955",
+     "state": "passed",
+     "info": 0.9992524954806753
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_zermatt_low_none_e0_none/20261204_154955"
+  },
+  {
+   "scenario": "m_cessna_zurich_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_cessna_zurich_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_zurich_low_none_e0_none/20261204_155554",
+     "state": "passed",
+     "info": 0.9993542736533663
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_cessna_zurich_low_none_e0_none/20261204_155554"
+  },
+  {
+   "scenario": "m_vtol_emmental_high_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_high_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_high_none_e0_none/20261204_160237",
+     "state": "passed",
+     "info": 0.9994495047769203
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_high_none_e0_none/20261204_160237"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_early_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_early_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_early_e0_none/20261204_161044",
+     "state": "passed",
+     "info": 0.9992697114185174
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_early_e0_none/20261204_161044"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_late_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_late_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_late_e0_none/20261204_162423",
+     "state": "passed",
+     "info": 0.9993471825308466
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_late_e0_none/20261204_162423"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e0_none/20261204_163059",
+     "state": "passed",
+     "info": 0.9968047452506195
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e0_none/20261204_163059"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_none_e0_set",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_none_e0_set.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e0_set/20261204_163754",
+     "state": "passed",
+     "info": 0.9993480967394222
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e0_set/20261204_163754"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_none_e150_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_none_e150_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e150_none/20261204_164437",
+     "state": "passed",
+     "info": 0.9993587732294836
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e150_none/20261204_164437"
+  },
+  {
+   "scenario": "m_vtol_emmental_low_none_e500_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_emmental_low_none_e500_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e500_none/20261204_165118",
+     "state": "passed",
+     "info": 0.9993364347432784
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_emmental_low_none_e500_none/20261204_165118"
+  },
+  {
+   "scenario": "m_vtol_neuchatel_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_neuchatel_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_neuchatel_low_none_e0_none/20261204_165759",
+     "state": "passed",
+     "info": 0.9993328733972081
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_neuchatel_low_none_e0_none/20261204_165759"
+  },
+  {
+   "scenario": "m_vtol_seeland_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_seeland_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_seeland_low_none_e0_none/20261204_170414",
+     "state": "passed",
+     "info": 0.9994280845401973
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_seeland_low_none_e0_none/20261204_170414"
+  },
+  {
+   "scenario": "m_vtol_zermatt_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_zermatt_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_zermatt_low_none_e0_none/20261204_171029",
+     "state": "passed",
+     "info": 0.9994012191047501
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_zermatt_low_none_e0_none/20261204_171029"
+  },
+  {
+   "scenario": "m_vtol_zurich_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_vtol_zurich_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_zurich_low_none_e0_none/20261204_171628",
+     "state": "passed",
+     "info": 0.9990363150306706
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_vtol_zurich_low_none_e0_none/20261204_171628"
+  },
+  {
+   "scenario": "m_x500_emmental_high_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_high_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_high_none_e0_none/20261204_172302",
+     "state": "passed",
+     "info": 0.9995524243220807
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_high_none_e0_none/20261204_172302"
+  },
+  {
+   "scenario": "m_x500_emmental_low_early_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_early_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_early_e0_none/20261204_173103",
+     "state": "passed",
+     "info": 0.9993696754958737
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_early_e0_none/20261204_173103"
+  },
+  {
+   "scenario": "m_x500_emmental_low_late_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_late_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_late_e0_none/20261204_173424",
+     "state": "passed",
+     "info": 0.9995469728813202
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_late_e0_none/20261204_173424"
+  },
+  {
+   "scenario": "m_x500_emmental_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e0_none/20261204_174058",
+     "state": "passed",
+     "info": 0.9999886069574259
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e0_none/20261204_174058"
+  },
+  {
+   "scenario": "m_x500_emmental_low_none_e0_set",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_none_e0_set.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e0_set/20261204_174845",
+     "state": "passed",
+     "info": 0.9998322294036472
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e0_set/20261204_174845"
+  },
+  {
+   "scenario": "m_x500_emmental_low_none_e150_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_none_e150_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e150_none/20261204_180422",
+     "state": "passed",
+     "info": 0.9988130302938244
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e150_none/20261204_180422"
+  },
+  {
+   "scenario": "m_x500_emmental_low_none_e500_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_emmental_low_none_e500_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e500_none/20261204_181208",
+     "state": "passed",
+     "info": 0.9998581975770705
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_emmental_low_none_e500_none/20261204_181208"
+  },
+  {
+   "scenario": "m_x500_neuchatel_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_neuchatel_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_neuchatel_low_none_e0_none/20261204_181955",
+     "state": "passed",
+     "info": 0.9995212801444028
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_neuchatel_low_none_e0_none/20261204_181955"
+  },
+  {
+   "scenario": "m_x500_seeland_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_seeland_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_seeland_low_none_e0_none/20261204_182629",
+     "state": "passed",
+     "info": 0.9995135960463152
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_seeland_low_none_e0_none/20261204_182629"
+  },
+  {
+   "scenario": "m_x500_zermatt_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_zermatt_low_none_e0_none.yaml",
+   "state": "passed",
+   "reused": true,
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_zermatt_low_none_e0_none/20261204_183302",
+     "state": "passed",
+     "info": 0.9995280042009985
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_zermatt_low_none_e0_none/20261204_183302"
+  },
+  {
+   "scenario": "m_x500_zurich_low_none_e0_none",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/m_x500_zurich_low_none_e0_none.yaml",
+   "state": "passed",
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_zurich_low_none_e0_none/20261204_192305",
+     "state": "passed",
+     "info": 0.9995415081581873
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/m_x500_zurich_low_none_e0_none/20261204_192305"
+  },
+  {
+   "scenario": "smoke_cessna_emmental",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/smoke_cessna_emmental.yaml",
+   "state": "passed",
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_cessna_emmental/20261204_193011",
+     "state": "passed",
+     "info": 0.9981487119444451
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_cessna_emmental/20261204_193011"
+  },
+  {
+   "scenario": "smoke_vtol_emmental",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/smoke_vtol_emmental.yaml",
+   "state": "passed",
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_vtol_emmental/20261204_193440",
+     "state": "passed",
+     "info": 0.99786792311288
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_vtol_emmental/20261204_193440"
+  },
+  {
+   "scenario": "smoke_x500_emmental",
+   "file": "/home/bf-s2/actions-runner/_work/gdn/gdn/config/scenarios/matrix/smoke_x500_emmental.yaml",
+   "state": "passed",
+   "attempts": [
+    {
+     "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_x500_emmental/20261204_193846",
+     "state": "passed",
+     "info": 0.9999856033612814
+    }
+   ],
+   "run": "/home/bf-s2/actions-runner/_work/gdn/gdn/log/ci/nightly/38db12691814be6003327a11f01b406ee8c24a51/smoke_x500_emmental/20261204_193846"
+  }
+ ]
+}
