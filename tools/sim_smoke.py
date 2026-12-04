@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """The simulation check on a pull request (roadmap R2.9a): fly the smoke tier on the
 self-hosted runner, and pass or fail the PR on it. .github/workflows/sim.yml runs it.
+With --tier nightly (R2.9b, .github/workflows/nightly.yml) the same check flies the nightly
+tier and writes the nightly report (tools/nightly_report.py).
 
     tools/sim_smoke.py                          # the smoke tier, into log/ci/smoke/<UTC time>/
     tools/sim_smoke.py --summary FILE           # also append the report there ($GITHUB_STEP_SUMMARY)
     tools/sim_smoke.py config/scenarios/x.yaml  # these scenarios instead
+    tools/sim_smoke.py --tier nightly --power-wait-min 60   # the nightly tier (about 4 h), and its report
+    tools/sim_smoke.py --tier nightly --out D --resume      # carry on an attempt at D that was cut short
     tools/sim_smoke.py --rescore DIR --baseline B --out D   # score a previous check's runs again, no flights
     tools/sim_smoke.py --selfcheck              # its decisions on made-up runs (CI, no simulation)
 
@@ -62,12 +66,18 @@ ROOT = Path(__file__).resolve().parents[1]
 RTF_MIN = 0.98             # tools/score_run.py's RTF_TIMING_MIN: below it, timing is the sim's drift
 MIN_FREE_GB = 10.0         # a flight's bag (up to 2.5 GB) is written before it's dropped, plus the image's build
 CI_DOMAIN = "78"           # ROS_DOMAIN_ID of the flights: not the usual 42 (nor sim_replay.sh's 77)
-KEEP = 10                  # CI output directories kept under log/ci/smoke (each about 150 MB)
+KEEP = {"smoke": 10, "nightly": 3, "full": 3}   # CI output directories kept under log/ci/<tier>
+# (a smoke check about 150 MB, a nightly about 2 GB: the run logs replay, the bags are dropped)
+
 # What tools/sim_run.sh starts (run_scenario.py's SIM_PROCS): if any runs, the machine is busy.
 SIM_PROCS = ("px4_sitl_default/bin/px4", "gz sim", "MicroXRCEAgent", "ros_gz_bridge/parameter_bridge",
              "gdn_fusion/sim_sensors", "tools/sim_fly.py", "gdn_fusion/eskf_node", "tools/run_scenario.py")
 VIEWERS = ("rviz2", "rqt", "livox_view.py", "plotjuggler")
 PASS, FAIL, NO_VERDICT = 0, 1, 3
+
+
+class PowerLost(Exception):
+    """On battery before a flight for longer than --power-wait-min."""
 
 
 # --- the machine --------------------------------------------------------------------------
@@ -201,6 +211,24 @@ def classify(run):
     return ("passed" if rtf >= RTF_MIN else "slow"), float(rtf)
 
 
+def earlier(scenario, out, name=None):
+    """--resume: a run of this scenario already in out that settles it (counted, or a failed check), or None.
+    A flight cut short (no result.json, e.g. the job was cancelled under it) or one whose timing didn't count
+    settles nothing: the scenario is flown again."""
+    d = out / (name or scn.load(scenario)["name"])
+    runs = sorted(r for r in d.glob("*") if r.is_dir()) if d.is_dir() else []
+    for state in ("passed", "failed"):
+        for r in reversed(runs):
+            if not (r / "result.json").exists():
+                continue
+            s, info = classify(r)
+            if s == state:
+                return {"scenario": Path(scenario).stem, "file": str(scenario), "state": s, "reused": True,
+                        "attempts": [{"run": str(r), "state": s, "info": info}],
+                        "run": str(r) if s == "passed" else None}
+    return None
+
+
 def run_scenario_with_retries(scenario, out, retries, flyer, log):
     """Fly until a run passes with reliable timing, fails, or the retries are spent."""
     attempts = []
@@ -247,9 +275,9 @@ def times(r):
     return f"{x:.2g} x" if math.isfinite(x) else f"{r['new_median']:.3g} against {r['base_max']:.3g}"
 
 
-def report(results, rows, notes, code, why, out, baseline=None):
+def report(results, rows, notes, code, why, out, baseline=None, tier="smoke"):
     head = {PASS: "PASSED", FAIL: "FAILED", NO_VERDICT: "NO VERDICT"}[code]
-    L = [f"## Simulation smoke check: {head}", "", why, "",
+    L = [f"## Simulation {tier} check: {head}", "", why, "",
          "| Scenario | Outcome | Attempts | rtf min (30 s) | CEP95 5 min (m) | max 5 min (m) |",
          "|---|---|---|---|---|---|"]
     for r in results:
@@ -300,8 +328,10 @@ def score(results, out, baseline=None):
     return doc.get("comparison", []), doc.get("notes", [])
 
 
-def prune(base, keep=KEEP):
-    dirs = sorted(d for d in base.glob("*") if d.is_dir())
+def prune(base, keep=10, spare=None):
+    """Keep the newest few output directories (by time: the nightly's are named by commit), and spare."""
+    dirs = sorted((d for d in base.glob("*") if d.is_dir() and d != spare),
+                  key=lambda d: (d.stat().st_mtime_ns, d.name))
     for d in dirs[:-keep] if len(dirs) > keep else []:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -370,6 +400,18 @@ def selfcheck():
         ck(classify(mkrun("f", scored=False))[0] == "failed", "passed but not scored: failed")
         ck(classify(None)[0] == "failed", "no run directory: failed")
 
+        # --resume: what an attempt cut short left behind.
+        o = t / "out"
+        ck(earlier("a.yaml", o, "a")["run"].endswith("r000"), "resume: a run that counted isn't flown again")
+        ck(earlier("b.yaml", o, "b") is None, "resume: one whose timing didn't count is flown again")
+        ck(earlier("e.yaml", o, "e")["state"] == "failed", "resume: a failed check stands")
+        mkrun("g2", rtf=0.97)
+        (o / "g2" / "r999").mkdir()          # cut short under the cancelled job: no result.json
+        ck(earlier("g2.yaml", o, "g2") is None, "resume: a flight cut short is flown again")
+        mkrun("g2", rtf=0.99)
+        ck(earlier("g2.yaml", o, "g2")["state"] == "passed", "resume: the run that counted, of several")
+        ck(earlier("z.yaml", o, "z") is None, "resume: nothing flown yet")
+
         # Retries: slow ones are flown again, failures aren't.
         def flyer_of(seq):
             it = iter(seq)
@@ -411,6 +453,13 @@ def selfcheck():
         prune(t / "ci", 10)
         left = sorted(p.name for p in (t / "ci").iterdir())
         ck(len(left) == 10 and left[0] == "202612003", "prune keeps the newest 10")
+        old = t / "ci" / "202612003"
+        os.utime(old, ns=(1, 1))
+        (t / "ci" / "0aaa").mkdir()          # named by commit: by time, it's the newest
+        prune(t / "ci", 9, old)
+        left = sorted(p.name for p in (t / "ci").iterdir())
+        ck("0aaa" in left and "202612003" in left and "202612004" not in left and len(left) == 10,
+           "prune goes by time, and spares the directory being resumed")
     print("sim_smoke selfcheck: " + ("PASSED" if ok else "FAILED"))
     return 0 if ok else 1
 
@@ -418,34 +467,58 @@ def selfcheck():
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("scenarios", nargs="*", help="scenario files (default: the smoke tier)")
-    ap.add_argument("--out", help="output directory (default log/ci/smoke/<UTC time>)")
+    ap.add_argument("scenarios", nargs="*", help="scenario files (default: the --tier)")
+    ap.add_argument("--tier", default="smoke", choices=scn.TIERS, help="the tier to fly (default smoke); other than "
+                    "smoke, the nightly report is written too")
+    ap.add_argument("--out", help="output directory (default log/ci/<tier>/<UTC time>)")
+    ap.add_argument("--power-wait-min", type=float, default=0.0, help="on battery before a flight: wait this long for "
+                    "mains (default 0: stop at once, no verdict)")
     ap.add_argument("--retries", type=int, default=2, help="flights again for a run whose timing wasn't reliable")
     ap.add_argument("--busy-wait-min", type=float, default=15.0, help="wait this long for a running simulation")
     ap.add_argument("--baseline", help="compare with this baseline file (default config/baselines/sitl.json)")
     ap.add_argument("--rescore", help="score these runs again (a previous --out) instead of flying: the verdict only")
     ap.add_argument("--summary", help="append the report to this file too ($GITHUB_STEP_SUMMARY)")
+    ap.add_argument("--resume", action="store_true", help="--out already holds runs of an attempt cut short (the "
+                    "same commit): a scenario with a run that counted, or a failed check, isn't flown again")
     ap.add_argument("--selfcheck", action="store_true")
     a = ap.parse_args()
     if a.selfcheck:
         return selfcheck()
     log = print
-    files = a.scenarios or [str(f) for f in scn.tier_files("smoke")]
+    files = a.scenarios or [str(f) for f in scn.tier_files(a.tier)]
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
-    base = ROOT / "log/ci/smoke"
+    base = ROOT / "log/ci" / a.tier
     out = Path(a.out).resolve() if a.out else base / stamp
-    prune(base, KEEP - 1)    # CI's own runs: the newest few kept
+    prune(base, KEEP.get(a.tier, 3) - 1, out)    # CI's own runs: the newest few kept, and this one
 
     def finish(code, why, results=(), rows=(), notes=()):
-        txt = report(list(results), list(rows), list(notes), code, why, out, a.baseline)
+        txt = report(list(results), list(rows), list(notes), code, why, out, a.baseline, a.tier)
         out.mkdir(parents=True, exist_ok=True)
         (out / "summary.md").write_text(txt)
-        (out / "summary.json").write_text(json.dumps({"code": code, "why": why, "scenarios": list(results)}, indent=1))
+        verdict_word = {PASS: "PASSED", FAIL: "FAILED", NO_VERDICT: "NO VERDICT"}[code]
+        (out / "summary.json").write_text(json.dumps({"code": code, "verdict": verdict_word, "why": why,
+                                                      "tier": a.tier, "scenarios": list(results)}, indent=1))
+        if a.tier != "smoke" and (out / "set" / "set.json").exists():
+            subprocess.run([str(ROOT / "tools/docker_dev.sh"), "run", "--", "python3", "tools/nightly_report.py",
+                            str(out)], cwd=ROOT)
+            if (out / "nightly.md").exists():
+                txt += "\n" + (out / "nightly.md").read_text().replace("![nightly](nightly.png)",
+                                                                       "(figure: nightly.png in the uploaded reports)")
         if a.summary:
             with open(a.summary, "a") as f:
                 f.write(txt)
         print("\n" + txt)
         return code
+
+    def flyer(scenario, o):
+        """Fly, after waiting for mains if the machine is on battery (--power-wait-min)."""
+        deadline = time.time() + 60.0 * a.power_wait_min
+        while on_mains() is False:
+            if time.time() >= deadline:
+                raise PowerLost(Path(scenario).stem)
+            log("sim_smoke: on battery, waiting for mains before the next flight")
+            time.sleep(60)
+        return fly(scenario, o)
 
     if a.rescore:      # no flights: the same decisions on runs already flown (e.g. against another baseline)
         prev = json.loads((Path(a.rescore) / "summary.json").read_text())["scenarios"]
@@ -459,16 +532,32 @@ def main():
     if bad:
         return finish(NO_VERDICT, "The machine isn't fit for a timed run, nothing flown: " + " ".join(bad))
     results = []
-    for f in files:
-        log(f"sim_smoke: flying {Path(f).stem}")
-        results.append(run_scenario_with_retries(f, out, a.retries, fly, log))
-        if on_mains() is False:     # power lost during the flight: its timing can't be trusted
-            return finish(NO_VERDICT, f"the machine went on battery during {Path(f).stem}: no verdict, nothing "
-                          "scored. Run it again on mains power.", results)
+    lost = None
+    for k, f in enumerate(files):
+        prev = earlier(f, out) if a.resume else None
+        if prev:
+            log(f"sim_smoke: {Path(f).stem} ({k + 1} of {len(files)}): {prev['state']} in an earlier attempt "
+                f"({Path(prev['attempts'][0]['run']).name}), not flown again")
+            results.append(prev)
+            continue
+        log(f"sim_smoke: flying {Path(f).stem} ({k + 1} of {len(files)})")
+        try:
+            results.append(run_scenario_with_retries(f, out, a.retries, flyer, log))
+        except PowerLost:
+            lost = Path(f).stem
+            break
     try:
         rows, notes = score(results, out, a.baseline)
     except RuntimeError as e:
         return finish(FAIL, f"the set couldn't be scored: {e}", results)
+    reused = sum(1 for r in results if r.get("reused"))
+    if reused:
+        notes = [f"{reused} of {len(results)} scenarios from an earlier attempt at this commit that was cut short "
+                 "(--resume): their runs, as flown then"] + list(notes)
+    if lost:       # the flights so far are scored and reported; a flight with battery seconds was flown again
+        return finish(NO_VERDICT, f"on battery before {lost} for over {a.power_wait_min:g} min: stopped there, "
+                      f"{len(results)} of {len(files)} scenarios flown. No verdict; run it again on mains power.",
+                      results, rows, notes)
     code, why = verdict(results, rows)
     return finish(code, why, results, rows, notes)
 

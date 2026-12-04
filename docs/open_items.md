@@ -249,6 +249,24 @@ Found by TEST-045 (R2.8b). An x500 in SITL hit a spire and spun at 34 rad/s, up 
   check the state and covariance are finite after each step and, if not, declare the
   solution lost and re-initialise; keep the run log closed cleanly on any exit.
 
+### OI-020: the Cessna's runway landing in SITL isn't reliable (open)
+Found by TEST-047 (R2.9b); two of its nightly's Cessna flights failed their landing check.
+It's the simulation, not GDN: both flew their route, and GDN was scored on both.
+- **A nose-over on touchdown (Neuchâtel):** the plane pitched up 20 degrees and turned
+  over (roll -77, pitch -68). PX4's land detector never fired, so `sim_fly.py` gave up
+  after 300 s. TEST-045 saw the same once (1 of 39 Cessna flights); TEST-047 saw it 1 of
+  24.
+- **The whole simulation stopped, 13 s into a landing (Emmental):** Gazebo's time froze,
+  and the machine went from 11% busy to 2%, with no error in the logs. The real-time
+  factor didn't show it, because it comes from the truth samples, and those stopped too.
+- **Cost:** a failed scenario fails the nightly, so a FAILED verdict can come from the
+  simulator's landing.
+- **Next:**
+  - **The nose-over:** the touchdown (PX4's flare and landing parameters for `rc_cessna`,
+    the runway's friction), and a check that tells "on its back" from "landed".
+  - **The freeze:** a watchdog on the simulation's clock in `run_scenario.py`, so a
+    stalled flight says so instead of ending as a landing failure.
+
 ## Closed
 
 ### OI-007: Gazebo heightmap visuals broken (closed)

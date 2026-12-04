@@ -184,6 +184,11 @@ jobs:
       - name: Simulation check self-check (R2.9a)
         run: python3 tools/sim_smoke.py --selfcheck
 
+      # R2.9b: the nightly report's findings (the mission with GNSS on and cut, each known
+      # weakness against its requirement) on a made-up set.
+      - name: Nightly report self-check (R2.9b)
+        run: python3 tools/nightly_report.py --selfcheck
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh
