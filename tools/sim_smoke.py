@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """The simulation check on a pull request (roadmap R2.9a): fly the smoke tier on the
 self-hosted runner, and pass or fail the PR on it. .github/workflows/sim.yml runs it.
+With --tier nightly (R2.9b, .github/workflows/nightly.yml) the same check flies the nightly
+tier and writes the nightly report (tools/nightly_report.py).
 
     tools/sim_smoke.py                          # the smoke tier, into log/ci/smoke/<UTC time>/
     tools/sim_smoke.py --summary FILE           # also append the report there ($GITHUB_STEP_SUMMARY)
     tools/sim_smoke.py config/scenarios/x.yaml  # these scenarios instead
+    tools/sim_smoke.py --tier nightly --power-wait-min 60   # the nightly tier (about 4 h), and its report
     tools/sim_smoke.py --rescore DIR --baseline B --out D   # score a previous check's runs again, no flights
     tools/sim_smoke.py --selfcheck              # its decisions on made-up runs (CI, no simulation)
 
@@ -62,12 +65,18 @@ ROOT = Path(__file__).resolve().parents[1]
 RTF_MIN = 0.98             # tools/score_run.py's RTF_TIMING_MIN: below it, timing is the sim's drift
 MIN_FREE_GB = 10.0         # a flight's bag (up to 2.5 GB) is written before it's dropped, plus the image's build
 CI_DOMAIN = "78"           # ROS_DOMAIN_ID of the flights: not the usual 42 (nor sim_replay.sh's 77)
-KEEP = 10                  # CI output directories kept under log/ci/smoke (each about 150 MB)
+KEEP = {"smoke": 10, "nightly": 3, "full": 3}   # CI output directories kept under log/ci/<tier>
+# (a smoke check about 150 MB, a nightly about 2 GB: the run logs replay, the bags are dropped)
+
 # What tools/sim_run.sh starts (run_scenario.py's SIM_PROCS): if any runs, the machine is busy.
 SIM_PROCS = ("px4_sitl_default/bin/px4", "gz sim", "MicroXRCEAgent", "ros_gz_bridge/parameter_bridge",
              "gdn_fusion/sim_sensors", "tools/sim_fly.py", "gdn_fusion/eskf_node", "tools/run_scenario.py")
 VIEWERS = ("rviz2", "rqt", "livox_view.py", "plotjuggler")
 PASS, FAIL, NO_VERDICT = 0, 1, 3
+
+
+class PowerLost(Exception):
+    """On battery before a flight for longer than --power-wait-min."""
 
 
 # --- the machine --------------------------------------------------------------------------
@@ -247,9 +256,9 @@ def times(r):
     return f"{x:.2g} x" if math.isfinite(x) else f"{r['new_median']:.3g} against {r['base_max']:.3g}"
 
 
-def report(results, rows, notes, code, why, out, baseline=None):
+def report(results, rows, notes, code, why, out, baseline=None, tier="smoke"):
     head = {PASS: "PASSED", FAIL: "FAILED", NO_VERDICT: "NO VERDICT"}[code]
-    L = [f"## Simulation smoke check: {head}", "", why, "",
+    L = [f"## Simulation {tier} check: {head}", "", why, "",
          "| Scenario | Outcome | Attempts | rtf min (30 s) | CEP95 5 min (m) | max 5 min (m) |",
          "|---|---|---|---|---|---|"]
     for r in results:
@@ -300,7 +309,7 @@ def score(results, out, baseline=None):
     return doc.get("comparison", []), doc.get("notes", [])
 
 
-def prune(base, keep=KEEP):
+def prune(base, keep=10):
     dirs = sorted(d for d in base.glob("*") if d.is_dir())
     for d in dirs[:-keep] if len(dirs) > keep else []:
         shutil.rmtree(d, ignore_errors=True)
@@ -418,8 +427,12 @@ def selfcheck():
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("scenarios", nargs="*", help="scenario files (default: the smoke tier)")
-    ap.add_argument("--out", help="output directory (default log/ci/smoke/<UTC time>)")
+    ap.add_argument("scenarios", nargs="*", help="scenario files (default: the --tier)")
+    ap.add_argument("--tier", default="smoke", choices=scn.TIERS, help="the tier to fly (default smoke); other than "
+                    "smoke, the nightly report is written too")
+    ap.add_argument("--out", help="output directory (default log/ci/<tier>/<UTC time>)")
+    ap.add_argument("--power-wait-min", type=float, default=0.0, help="on battery before a flight: wait this long for "
+                    "mains (default 0: stop at once, no verdict)")
     ap.add_argument("--retries", type=int, default=2, help="flights again for a run whose timing wasn't reliable")
     ap.add_argument("--busy-wait-min", type=float, default=15.0, help="wait this long for a running simulation")
     ap.add_argument("--baseline", help="compare with this baseline file (default config/baselines/sitl.json)")
@@ -430,22 +443,40 @@ def main():
     if a.selfcheck:
         return selfcheck()
     log = print
-    files = a.scenarios or [str(f) for f in scn.tier_files("smoke")]
+    files = a.scenarios or [str(f) for f in scn.tier_files(a.tier)]
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
-    base = ROOT / "log/ci/smoke"
+    base = ROOT / "log/ci" / a.tier
     out = Path(a.out).resolve() if a.out else base / stamp
-    prune(base, KEEP - 1)    # CI's own runs: the newest few kept
+    prune(base, KEEP.get(a.tier, 3) - 1)    # CI's own runs: the newest few kept
 
     def finish(code, why, results=(), rows=(), notes=()):
-        txt = report(list(results), list(rows), list(notes), code, why, out, a.baseline)
+        txt = report(list(results), list(rows), list(notes), code, why, out, a.baseline, a.tier)
         out.mkdir(parents=True, exist_ok=True)
         (out / "summary.md").write_text(txt)
-        (out / "summary.json").write_text(json.dumps({"code": code, "why": why, "scenarios": list(results)}, indent=1))
+        verdict_word = {PASS: "PASSED", FAIL: "FAILED", NO_VERDICT: "NO VERDICT"}[code]
+        (out / "summary.json").write_text(json.dumps({"code": code, "verdict": verdict_word, "why": why,
+                                                      "tier": a.tier, "scenarios": list(results)}, indent=1))
+        if a.tier != "smoke" and (out / "set" / "set.json").exists():
+            subprocess.run([str(ROOT / "tools/docker_dev.sh"), "run", "--", "python3", "tools/nightly_report.py",
+                            str(out)], cwd=ROOT)
+            if (out / "nightly.md").exists():
+                txt += "\n" + (out / "nightly.md").read_text().replace("![nightly](nightly.png)",
+                                                                       "(figure: nightly.png in the uploaded reports)")
         if a.summary:
             with open(a.summary, "a") as f:
                 f.write(txt)
         print("\n" + txt)
         return code
+
+    def flyer(scenario, o):
+        """Fly, after waiting for mains if the machine is on battery (--power-wait-min)."""
+        deadline = time.time() + 60.0 * a.power_wait_min
+        while on_mains() is False:
+            if time.time() >= deadline:
+                raise PowerLost(Path(scenario).stem)
+            log("sim_smoke: on battery, waiting for mains before the next flight")
+            time.sleep(60)
+        return fly(scenario, o)
 
     if a.rescore:      # no flights: the same decisions on runs already flown (e.g. against another baseline)
         prev = json.loads((Path(a.rescore) / "summary.json").read_text())["scenarios"]
@@ -459,16 +490,22 @@ def main():
     if bad:
         return finish(NO_VERDICT, "The machine isn't fit for a timed run, nothing flown: " + " ".join(bad))
     results = []
-    for f in files:
-        log(f"sim_smoke: flying {Path(f).stem}")
-        results.append(run_scenario_with_retries(f, out, a.retries, fly, log))
-        if on_mains() is False:     # power lost during the flight: its timing can't be trusted
-            return finish(NO_VERDICT, f"the machine went on battery during {Path(f).stem}: no verdict, nothing "
-                          "scored. Run it again on mains power.", results)
+    lost = None
+    for k, f in enumerate(files):
+        log(f"sim_smoke: flying {Path(f).stem} ({k + 1} of {len(files)})")
+        try:
+            results.append(run_scenario_with_retries(f, out, a.retries, flyer, log))
+        except PowerLost:
+            lost = Path(f).stem
+            break
     try:
         rows, notes = score(results, out, a.baseline)
     except RuntimeError as e:
         return finish(FAIL, f"the set couldn't be scored: {e}", results)
+    if lost:       # the flights so far are scored and reported; a flight with battery seconds was flown again
+        return finish(NO_VERDICT, f"on battery before {lost} for over {a.power_wait_min:g} min: stopped there, "
+                      f"{len(results)} of {len(files)} scenarios flown. No verdict; run it again on mains power.",
+                      results, rows, notes)
     code, why = verdict(results, rows)
     return finish(code, why, results, rows, notes)
 

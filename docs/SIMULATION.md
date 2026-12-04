@@ -791,6 +791,41 @@ tools/sim_smoke.py                   # the same check by hand, on the host (it s
   - **Navigation figures:** reported on the summary (one run against the baseline's
     three), not gated, for the reasons under the baseline above.
 
+### The nightly, by hand, and its report (R2.9b)
+
+`.github/workflows/nightly.yml` flies the nightly tier (36 flights) on the same runner. It
+takes about 4 hours, longer with re-flights.
+
+```bash
+# GitHub: Actions > nightly > Run workflow (a branch; nightly or full), or label a PR "nightly"
+tools/sim_smoke.py --tier nightly --power-wait-min 60     # the same by hand, on the host
+python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again from a scored run
+```
+
+- **When it runs (agreed):** by hand, no schedule. Also on a pull request labelled
+  `nightly`, for a change worth the four hours before merge. Same-repository PRs only.
+- **The same rules as the PR check** (`sim_smoke.py --tier nightly`):
+  - only runs that count are scored: passed, timing reliable, no second on battery;
+  - the job fails on a failed scenario check or a gated metric worse than the baseline.
+- **Power:** on battery before a flight, it waits up to an hour for mains
+  (`--power-wait-min 60`). After that it stops, and the flights so far are scored and
+  reported, with no verdict.
+- **The nightly report** (`tools/nightly_report.py`): `nightly.md` and `nightly.png`, on
+  the job's summary page and in the uploaded reports. It answers the roadmap's "done when"
+  for R2.9:
+  - **The mission with GNSS on:** each airframe's nominal flight (Emmental, low, no start
+    error, no faults). GDN runs in shadow mode, and each run is scored against the truth.
+  - **The same mission with PX4's GNSS cut** at 60 s and at 110 s. GDN is GNSS-free from
+    the route's start in every scenario, so the cut reaches it only through how PX4 then
+    flies.
+  - **Today's known weaknesses,** each worked out from the run against its requirement
+    and tied to the item that owns it: accuracy (OI-012, OI-009), consistency (OI-013,
+    OI-018), altitude (OI-014, OI-016), acquisition (R4.1), faults (OI-017) and the
+    integrity proxy (R4.4). A weakness no longer seen is marked so.
+  - **The baseline comparison,** and any scenario left without a run that counts.
+- **Fly it in the evening:** in the daytime, a third or more of the long flights on this
+  laptop need re-flying (TEST-046).
+
 ## Current result (read this before judging the red line)
 
 Checked in a headless run without a GPU (the altimeter came from the map at the

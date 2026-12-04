@@ -1,0 +1,87 @@
+name: nightly
+
+# R2.9b: the nightly tier of the scenario matrix (36 flights, about 4 hours, longer with
+# re-flights) on the self-hosted runner with the GPU, scored against the baseline, with the
+# nightly report on the job's summary page (tools/nightly_report.py): every airframe's
+# mission with GNSS on and with PX4's GNSS cut, and today's known weaknesses.
+#
+# Started by hand (agreed): Actions > nightly > Run workflow (a branch, the tier). Or on a
+# pull request, by adding the label "nightly" (for a change worth the 4 hours before merge;
+# the label also starts it on a PR that adds this workflow). Same rules as the PR check
+# (tools/sim_smoke.py): only runs that count are scored, and the job fails on a failed
+# scenario check or a gated metric worse than the baseline.
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Tier: nightly (36 flights, about 4 h) or full (44, pairwise)"
+        type: choice
+        options: [nightly, full]
+        default: nightly
+      retries:
+        description: "Re-flights for a run whose timing isn't reliable"
+        type: number
+        default: 2
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'nightly' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, linux, gdn-sim]
+    timeout-minutes: 900   # 36 flights at about 7 minutes, re-flights, waits for mains power
+    defaults:
+      run:
+        shell: bash
+    env:
+      TIER: ${{ inputs.tier || 'nightly' }}
+      RETRIES: ${{ inputs.retries || 2 }}
+      OUT: log/ci/${{ inputs.tier || 'nightly' }}/run_${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          clean: false
+
+      # As in sim.yml: the worlds and maps once from the dev workspace, the image if
+      # docker/ changed, then the build.
+      - name: Simulation data
+        run: |
+          seed="${GDN_DATA_SEED:-$HOME/gdn_workspace/data}"
+          [ -d "$seed/sim" ] || { echo "no simulation data in $seed (set GDN_DATA_SEED in the runner's .env)"; exit 1; }
+          for d in maps sim terrain; do mkdir -p "data/$d"; cp -a --update=none "$seed/$d/." "data/$d/"; done
+
+      - name: Dev image
+        run: |
+          img="$(tools/docker_dev.sh image)"
+          docker image inspect "$img" >/dev/null 2>&1 && echo "have $img" || tools/docker_dev.sh build --progress=plain
+
+      - name: Build, in the dev image
+        run: tools/docker_dev.sh run -- colcon build --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+      # A mains cut waits up to an hour before the next flight; longer, and the flights so
+      # far are scored and reported with no verdict.
+      - name: Nightly flights, scored, and the nightly report
+        run: tools/sim_smoke.py --tier "$TIER" --retries "$RETRIES" --power-wait-min 60 --summary "$GITHUB_STEP_SUMMARY" --out "$OUT"
+
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-${{ env.TIER }}
+          path: |
+            ${{ env.OUT }}/summary.*
+            ${{ env.OUT }}/nightly.*
+            ${{ env.OUT }}/set/
+            ${{ env.OUT }}/*/*/report.*
+            ${{ env.OUT }}/*/*/metrics.json
+            ${{ env.OUT }}/*/*/result.json
+            ${{ env.OUT }}/*/*/check.txt
+            ${{ env.OUT }}/*/*/host.csv
+          if-no-files-found: ignore
