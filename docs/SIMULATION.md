@@ -720,7 +720,10 @@ effect on GDN's error). Each run's report states its real-time factor.
   measured the drift.
 - **Before a batch:** `powerprofilesctl get` should say `performance` (or `balanced`),
   on the charger.
-- **The check:** each run's `report.md` gives its real-time factor.
+- **The check:** each run's `report.md` gives its real-time factor. Since R2.9a each run
+  also writes `host.csv`, once a second: the whole machine's CPU busy, the cores' clock,
+  the CPU package temperature, the load and whether a battery was discharging. A slow
+  run's cause can then be read off it.
 
 **Disk: `--drop-bags` for long batches.** A run's bag is about 2 GB (1.8 to 2.3 GB on the
 nightly routes), so a nightly pass would fill about 70 GB; R2.8b's first pass filled the
@@ -729,6 +732,64 @@ and been scored. GDN's run log (about 50 MB, it replays), `metrics.json`, `serie
 and the reports stay, and they're all `score_set.py` needs. A failed run keeps its bag.
 Before each flight the runner checks for 6 GB free and stops the batch cleanly if not.
 A passing run without its bag can't be re-scored or re-plotted from the bag; fly it again.
+
+### The simulation check on every PR (R2.9a)
+
+`.github/workflows/sim.yml` flies the smoke tier on every pull request from one of the
+repository's own branches. It runs on a self-hosted runner with the GPU, the dev laptop
+to start with (agreed). It takes about 15 minutes with the build.
+
+```bash
+tools/ci_runner.sh install TOKEN     # once: register this machine (token: Settings > Actions > Runners > New)
+tools/ci_runner.sh stop | start      # e.g. around a long batch of your own
+tools/sim_smoke.py                   # the same check by hand, on the host (it starts the dev image itself)
+```
+
+- **The runner:** `tools/ci_runner.sh` downloads a pinned, checksummed GitHub Actions
+  runner into `~/actions-runner`. It registers it with the label `gdn-sim` and runs it as
+  a systemd user service, so no sudo and this user's Docker access.
+  - **Who can use it:** the job runs only for same-repository PRs (and by hand); a fork's
+    PR never runs on it. Anyone who can push a branch can run code on the machine
+    through a PR, which is the trade-off of a self-hosted runner. Also set GitHub's
+    Settings > Actions > General > "Require approval for all external contributors".
+  - **Laptop off:** with the runner offline, the job waits for it, up to GitHub's 24 hours.
+- **The job:**
+  1. A checkout that keeps ignored files between jobs (`clean: false`): the container's
+     build in `.docker/`, `data/` and `log/`.
+  2. The worlds and maps come from downloads (R2.2), so they're copied once from the dev
+     workspace (`GDN_DATA_SEED` in the runner's `.env`, about 2.3 GB), keeping files
+     already there.
+  3. The dev image, built only if `docker/` changed (about 40 minutes).
+  4. `colcon build` in the image, then `tools/sim_smoke.py`. Its report goes on the job's
+     summary page, and the reports, metrics and set comparison are uploaded.
+- **The machine first** (agreed: no compromise on the timing). `sim_smoke.py` gives no
+  verdict, and flies nothing, when:
+  - the laptop is on battery or in power-saver mode. A battery discharging counts as
+    battery even with the adapter in: in TEST-046 the adapter said online for two hours
+    while a supply too weak for the load let the battery run down. Power is checked again
+    after each flight, and a drop gives no verdict;
+  - a simulation is already running. It waits up to 15 minutes for one to end, since two
+    would cross on the host network and `run_scenario.py` stops leftover processes;
+  - the disk is short, or the image is missing.
+
+  An open viewer is only a warning: the flights use ROS domain 78, not the usual 42.
+- **Which runs count:** a run that passed its scenario check with `rtf_min_30s` 0.98 or
+  more.
+  - **Slow timing:** a passing run with slower timing is flown again, up to twice; its
+    figures would measure the simulation's drift.
+  - **Failed check:** a failed run isn't flown again. A flake once in 39 flights
+    (TEST-045) is rare enough to look at.
+- **The verdict:**
+  - **Pass:** every scenario passed with reliable timing, and no gated metric is worse.
+  - **Fail (a verdict on the change):** a scenario check failed, a run couldn't be scored,
+    or a gated metric (`eskf_node`'s CPU, memory and processing time; error at 120 s from
+    a start error) is WORSE against `config/baselines/sitl.json`. A deliberate change
+    re-accepts the baseline in the same PR: 3 runs per changed scenario, `score_set.py
+    --accept`, with the report that justifies it.
+  - **No verdict (also red):** the machine wasn't fit, or a scenario never flew with
+    reliable timing. Fix it and re-run the job.
+  - **Navigation figures:** reported on the summary (one run against the baseline's
+    three), not gated, for the reasons under the baseline above.
 
 ## Current result (read this before judging the red line)
 

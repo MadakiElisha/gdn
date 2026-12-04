@@ -178,6 +178,12 @@ jobs:
       - name: Set scorer and baseline self-check (R2.7b)
         run: python3 tools/score_set.py --selfcheck
 
+      # R2.9a: the simulation check's decisions (.github/workflows/sim.yml flies it on the
+      # self-hosted runner): which runs count (passed, real-time factor 0.98 or more), which
+      # are flown again, pass, fail or no verdict, the machine's power, on made-up runs.
+      - name: Simulation check self-check (R2.9a)
+        run: python3 tools/sim_smoke.py --selfcheck
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh
