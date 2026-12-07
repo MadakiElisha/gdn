@@ -495,6 +495,86 @@
    }
   ]
  },
+ "ch_emmental_fine": {
+  "glo30": [
+   {
+    "file": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM",
+    "lat": 46,
+    "lon": 7,
+    "sha256": "426e3d1492d94e4f23d444843f852ff5be675da5c4c14e661b5642006864047d",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N46_00_E007_00_DEM/Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"
+   }
+  ],
+  "photo": [
+   {
+    "e_km": 2625,
+    "file": "swissimage-dop10_2024_2625-1199_2_2056.tif",
+    "item": "swissimage-dop10_2024_2625-1199",
+    "n_km": 1199,
+    "sha256": "68e3348ed7d907ca43b8f0519ec2d04857083ab7dc90ef85e54c034a8d657de8",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2625-1199/swissimage-dop10_2024_2625-1199_2_2056.tif"
+   },
+   {
+    "e_km": 2625,
+    "file": "swissimage-dop10_2024_2625-1200_2_2056.tif",
+    "item": "swissimage-dop10_2024_2625-1200",
+    "n_km": 1200,
+    "sha256": "dbe5ed48ac13e9562ea14d4aeebbedb4fb60958a15f04f11ac377c45d1baf3ad",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2625-1200/swissimage-dop10_2024_2625-1200_2_2056.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swissimage-dop10_2024_2626-1199_2_2056.tif",
+    "item": "swissimage-dop10_2024_2626-1199",
+    "n_km": 1199,
+    "sha256": "be42db08f0dbd98e4a215c7c34da476a3906b0587123ac22f3ad3e4700e2947a",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2626-1199/swissimage-dop10_2024_2626-1199_2_2056.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swissimage-dop10_2024_2626-1200_2_2056.tif",
+    "item": "swissimage-dop10_2024_2626-1200",
+    "n_km": 1200,
+    "sha256": "12be87587aac19fa2f9821d6c77803babd0d957be84554dbc17a1f2d238453e9",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2626-1200/swissimage-dop10_2024_2626-1200_2_2056.tif"
+   }
+  ],
+  "surface": [
+   {
+    "e_km": 2625,
+    "file": "swisssurface3d-raster_2023_2625-1199_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2023_2625-1199",
+    "n_km": 1199,
+    "sha256": "595c19e94a7c603ba809079c577933fa8af78bef44ec487eb1603667305f1480",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2023_2625-1199/swisssurface3d-raster_2023_2625-1199_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2625,
+    "file": "swisssurface3d-raster_2023_2625-1200_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2023_2625-1200",
+    "n_km": 1200,
+    "sha256": "280eec69785aad6a1eb5126454c9471fcadd7cfb19434979594373169373ba55",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2023_2625-1200/swisssurface3d-raster_2023_2625-1200_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swisssurface3d-raster_2023_2626-1199_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2023_2626-1199",
+    "n_km": 1199,
+    "sha256": "da7478e3949e6f931d91e560049cf32ce166187c48cad1ab347b2a27969642f8",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2023_2626-1199/swisssurface3d-raster_2023_2626-1199_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swisssurface3d-raster_2023_2626-1200_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2023_2626-1200",
+    "n_km": 1200,
+    "sha256": "cdb06af96748ad33af7632860feffb07feeea66bd4b435914f5d2ba6310ccb10",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2023_2626-1200/swisssurface3d-raster_2023_2626-1200_0.5_2056_5728.tif"
+   }
+  ]
+ },
  "ch_neuchatel": {
   "glo30": [
    {
@@ -908,6 +988,118 @@
     "n_km": 1191,
     "sha256": "913c5f4e6ce566e70be2fceacdae68d9f4b95c9d7d21fd583ac9b83fa29cce9a",
     "url": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2021_2556-1191/swissalti3d_2021_2556-1191_2_2056_5728.tif"
+   }
+  ]
+ },
+ "ch_neuchatel_fine": {
+  "glo30": [
+   {
+    "file": "Copernicus_DSM_COG_10_N46_00_E006_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N46_00_E006_00_DEM",
+    "lat": 46,
+    "lon": 6,
+    "sha256": "43372378d9fdbcba2d8acd6a2b58c8a0d19ba7d2d49e16297bc48d9365f26493",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N46_00_E006_00_DEM/Copernicus_DSM_COG_10_N46_00_E006_00_DEM.tif"
+   }
+  ],
+  "photo": [
+   {
+    "e_km": 2554,
+    "file": "swissimage-dop10_2023_2554-1188_2_2056.tif",
+    "item": "swissimage-dop10_2023_2554-1188",
+    "n_km": 1188,
+    "sha256": "da6209e47f2798f0e237f3173066018bf1f476e540da95000273880f498fd1dd",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2554-1188/swissimage-dop10_2023_2554-1188_2_2056.tif"
+   },
+   {
+    "e_km": 2554,
+    "file": "swissimage-dop10_2023_2554-1189_2_2056.tif",
+    "item": "swissimage-dop10_2023_2554-1189",
+    "n_km": 1189,
+    "sha256": "32bc111cd0da96ee0ea21a486c2d40e56c356cf73aabddfddd1f2a79c7097a2d",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2554-1189/swissimage-dop10_2023_2554-1189_2_2056.tif"
+   },
+   {
+    "e_km": 2554,
+    "file": "swissimage-dop10_2023_2554-1190_2_2056.tif",
+    "item": "swissimage-dop10_2023_2554-1190",
+    "n_km": 1190,
+    "sha256": "f43883b955fd53e56ae16467825d2e59d7d7686e3d6e858504c8062a28db20c4",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2554-1190/swissimage-dop10_2023_2554-1190_2_2056.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swissimage-dop10_2023_2555-1188_2_2056.tif",
+    "item": "swissimage-dop10_2023_2555-1188",
+    "n_km": 1188,
+    "sha256": "e68eeca4592a66b0684fc3422a6b3f1ba006f6a4e1e3de2d5a95d6e7bced7ea6",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2555-1188/swissimage-dop10_2023_2555-1188_2_2056.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swissimage-dop10_2023_2555-1189_2_2056.tif",
+    "item": "swissimage-dop10_2023_2555-1189",
+    "n_km": 1189,
+    "sha256": "c893eedc4481659a8320bb1c7e1cdf9772c6053e56de009630838dabe551225c",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2555-1189/swissimage-dop10_2023_2555-1189_2_2056.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swissimage-dop10_2023_2555-1190_2_2056.tif",
+    "item": "swissimage-dop10_2023_2555-1190",
+    "n_km": 1190,
+    "sha256": "cdbfb7c485014b56d25bf4212d86012ca8490826a6aec3cd7ce1c0c5420d9eaa",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2555-1190/swissimage-dop10_2023_2555-1190_2_2056.tif"
+   }
+  ],
+  "surface": [
+   {
+    "e_km": 2554,
+    "file": "swisssurface3d-raster_2025_2554-1188_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2554-1188",
+    "n_km": 1188,
+    "sha256": "92414150b4acf588ca225fa62989a757f9c2dd240791afbe9e8006f0796e2a6b",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2554-1188/swisssurface3d-raster_2025_2554-1188_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2554,
+    "file": "swisssurface3d-raster_2025_2554-1189_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2554-1189",
+    "n_km": 1189,
+    "sha256": "456fb43afaa9eecd908272e3e4a46dbd932ee54735d00eab065189e675ff9135",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2554-1189/swisssurface3d-raster_2025_2554-1189_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2554,
+    "file": "swisssurface3d-raster_2024_2554-1190_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2554-1190",
+    "n_km": 1190,
+    "sha256": "5fc1478c7ceb2cf1e0aedeefcb0f5bf37af6ba77fe4465d12dc42c8f4bd2275e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2554-1190/swisssurface3d-raster_2024_2554-1190_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swisssurface3d-raster_2025_2555-1188_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2555-1188",
+    "n_km": 1188,
+    "sha256": "df77bf68774e8a117ec99f1224a3183e0cf74903b79a98e9b6b62487386753b1",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2555-1188/swisssurface3d-raster_2025_2555-1188_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swisssurface3d-raster_2025_2555-1189_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2555-1189",
+    "n_km": 1189,
+    "sha256": "06fb3c2a480a7a7734099ec3ede9093df1e7bbe0b11f5edc6377111d4c8c2ec7",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2555-1189/swisssurface3d-raster_2025_2555-1189_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2555,
+    "file": "swisssurface3d-raster_2025_2555-1190_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2555-1190",
+    "n_km": 1190,
+    "sha256": "ed2b468303477490394114c9028325e5dcdd21f585c22d74b251bab5184ee370",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2555-1190/swisssurface3d-raster_2025_2555-1190_0.5_2056_5728.tif"
    }
   ]
  },
@@ -1335,6 +1527,94 @@
    }
   ]
  },
+ "ch_seeland_fine": {
+  "glo30": [
+   {
+    "file": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM",
+    "lat": 46,
+    "lon": 7,
+    "sha256": "426e3d1492d94e4f23d444843f852ff5be675da5c4c14e661b5642006864047d",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N46_00_E007_00_DEM/Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"
+   },
+   {
+    "file": "Copernicus_DSM_COG_10_N47_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N47_00_E007_00_DEM",
+    "lat": 47,
+    "lon": 7,
+    "sha256": "5012dc32581b4aebbe71dec6f22507a2944b5e6b7f8fa301b0876f947976298b",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N47_00_E007_00_DEM/Copernicus_DSM_COG_10_N47_00_E007_00_DEM.tif"
+   }
+  ],
+  "photo": [
+   {
+    "e_km": 2573,
+    "file": "swissimage-dop10_2024_2573-1202_2_2056.tif",
+    "item": "swissimage-dop10_2024_2573-1202",
+    "n_km": 1202,
+    "sha256": "440721725307c7d0043345aeb4d2baaa947e8ed9939d93e6aba639050690976a",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2573-1202/swissimage-dop10_2024_2573-1202_2_2056.tif"
+   },
+   {
+    "e_km": 2573,
+    "file": "swissimage-dop10_2024_2573-1203_2_2056.tif",
+    "item": "swissimage-dop10_2024_2573-1203",
+    "n_km": 1203,
+    "sha256": "5f3a14ff79488396d2bb6b373d4c69ad2684ded29f99053b1587ed1e177c3e24",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2573-1203/swissimage-dop10_2024_2573-1203_2_2056.tif"
+   },
+   {
+    "e_km": 2574,
+    "file": "swissimage-dop10_2024_2574-1202_2_2056.tif",
+    "item": "swissimage-dop10_2024_2574-1202",
+    "n_km": 1202,
+    "sha256": "3d7717afd9e80203d9f102920b313dd983d803011ba0eb7e722fecdc2b28cc40",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2574-1202/swissimage-dop10_2024_2574-1202_2_2056.tif"
+   },
+   {
+    "e_km": 2574,
+    "file": "swissimage-dop10_2024_2574-1203_2_2056.tif",
+    "item": "swissimage-dop10_2024_2574-1203",
+    "n_km": 1203,
+    "sha256": "420eadd610d04f0726bb6ce21f32988f4cb7e145a324b90704d762d04e93284e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2574-1203/swissimage-dop10_2024_2574-1203_2_2056.tif"
+   }
+  ],
+  "surface": [
+   {
+    "e_km": 2573,
+    "file": "swisssurface3d-raster_2025_2573-1202_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2573-1202",
+    "n_km": 1202,
+    "sha256": "9ff57afa4cf2128098160ecbd7395f2723b2a1d79d2b55ba7af7ea7c253ce29a",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2573-1202/swisssurface3d-raster_2025_2573-1202_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2573,
+    "file": "swisssurface3d-raster_2023_2573-1203_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2023_2573-1203",
+    "n_km": 1203,
+    "sha256": "5ba89871696948c63788dbfc02c0b6bbc1d474dd0c5eaf55469849e264770cde",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2023_2573-1203/swisssurface3d-raster_2023_2573-1203_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2574,
+    "file": "swisssurface3d-raster_2025_2574-1202_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2574-1202",
+    "n_km": 1202,
+    "sha256": "868b16b514fff735c1ad3d736f4156fdbd3f62e72d8feb52a1f6349fc5a7252e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2574-1202/swisssurface3d-raster_2025_2574-1202_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2574,
+    "file": "swisssurface3d-raster_2025_2574-1203_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2025_2574-1203",
+    "n_km": 1203,
+    "sha256": "17edc30e18a6ec3c6dea3eb057835c4473773034c3ddf329600a571fda0a057e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2025_2574-1203/swisssurface3d-raster_2025_2574-1203_0.5_2056_5728.tif"
+   }
+  ]
+ },
  "ch_zermatt": {
   "glo30": [
    {
@@ -1759,6 +2039,94 @@
    }
   ]
  },
+ "ch_zermatt_fine": {
+  "glo30": [
+   {
+    "file": "Copernicus_DSM_COG_10_N45_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N45_00_E007_00_DEM",
+    "lat": 45,
+    "lon": 7,
+    "sha256": "638c155dd9a5f0b7ee818146def740093da33cee4606071b2bbf7ce3fa00ab95",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N45_00_E007_00_DEM/Copernicus_DSM_COG_10_N45_00_E007_00_DEM.tif"
+   },
+   {
+    "file": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM",
+    "lat": 46,
+    "lon": 7,
+    "sha256": "426e3d1492d94e4f23d444843f852ff5be675da5c4c14e661b5642006864047d",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N46_00_E007_00_DEM/Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"
+   }
+  ],
+  "photo": [
+   {
+    "e_km": 2625,
+    "file": "swissimage-dop10_2023_2625-1095_2_2056.tif",
+    "item": "swissimage-dop10_2023_2625-1095",
+    "n_km": 1095,
+    "sha256": "fb89b3c4001fb3d8ae9a789a6fc34c8310ab8b15aead6d3fde69f3007007f8bc",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2625-1095/swissimage-dop10_2023_2625-1095_2_2056.tif"
+   },
+   {
+    "e_km": 2625,
+    "file": "swissimage-dop10_2023_2625-1096_2_2056.tif",
+    "item": "swissimage-dop10_2023_2625-1096",
+    "n_km": 1096,
+    "sha256": "0c0dbaf25267896e6b28fdf805fbf22f0d9f7811a19e3746cb2442bcbe9dec3c",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2625-1096/swissimage-dop10_2023_2625-1096_2_2056.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swissimage-dop10_2023_2626-1095_2_2056.tif",
+    "item": "swissimage-dop10_2023_2626-1095",
+    "n_km": 1095,
+    "sha256": "4fe3698836a4ccb1ce57e076d9e94975d8c5a29329282584d349243493cbb44a",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2626-1095/swissimage-dop10_2023_2626-1095_2_2056.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swissimage-dop10_2023_2626-1096_2_2056.tif",
+    "item": "swissimage-dop10_2023_2626-1096",
+    "n_km": 1096,
+    "sha256": "c8fb82a365b20e38afc061c9bd02978662ce78ada024a7b3d6d7ffd47fffd2c9",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2023_2626-1096/swissimage-dop10_2023_2626-1096_2_2056.tif"
+   }
+  ],
+  "surface": [
+   {
+    "e_km": 2625,
+    "file": "swisssurface3d-raster_2021_2625-1095_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2021_2625-1095",
+    "n_km": 1095,
+    "sha256": "71d0b948d063d6f19e468cd04144ada4197dfd53761b58fb16671a485051ea21",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2021_2625-1095/swisssurface3d-raster_2021_2625-1095_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2625,
+    "file": "swisssurface3d-raster_2021_2625-1096_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2021_2625-1096",
+    "n_km": 1096,
+    "sha256": "a68be347e33c9313ff5ee476ece51bfbbbb6d60888980ed6ae8d6562fcdb96cc",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2021_2625-1096/swisssurface3d-raster_2021_2625-1096_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swisssurface3d-raster_2021_2626-1095_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2021_2626-1095",
+    "n_km": 1095,
+    "sha256": "7bcd2d40693f607522fac552a19ac56d9ea97d2e18eb1b0c772bcb3c4c4c2185",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2021_2626-1095/swisssurface3d-raster_2021_2626-1095_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2626,
+    "file": "swisssurface3d-raster_2021_2626-1096_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2021_2626-1096",
+    "n_km": 1096,
+    "sha256": "3fc11279a196376c3b63481c9e476c7f0406413bed012d1556f28c546792c37f",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2021_2626-1096/swisssurface3d-raster_2021_2626-1096_0.5_2056_5728.tif"
+   }
+  ]
+ },
  "ch_zurich": {
   "glo30": [
    {
@@ -2172,6 +2540,118 @@
     "n_km": 1249,
     "sha256": "960ddfa763ab3cbe96bc61a70751d8c2d413f8f64e23f75435c8c2fe3dfb702e",
     "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2684-1249/swisssurface3d-raster_2024_2684-1249_0.5_2056_5728.tif"
+   }
+  ]
+ },
+ "ch_zurich_fine": {
+  "glo30": [
+   {
+    "file": "Copernicus_DSM_COG_10_N47_00_E008_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N47_00_E008_00_DEM",
+    "lat": 47,
+    "lon": 8,
+    "sha256": "4e2917429d65e049a4f1ddee2093f7fc50f11d22d0fd7cee85f5c8334186d7fe",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N47_00_E008_00_DEM/Copernicus_DSM_COG_10_N47_00_E008_00_DEM.tif"
+   }
+  ],
+  "photo": [
+   {
+    "e_km": 2681,
+    "file": "swissimage-dop10_2025_2681-1247_2_2056.tif",
+    "item": "swissimage-dop10_2025_2681-1247",
+    "n_km": 1247,
+    "sha256": "b6dfbeb4f53fb80e12a4dcd68c11afdc320216bb83713d7565c7bd05510d99ab",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2681-1247/swissimage-dop10_2025_2681-1247_2_2056.tif"
+   },
+   {
+    "e_km": 2681,
+    "file": "swissimage-dop10_2025_2681-1248_2_2056.tif",
+    "item": "swissimage-dop10_2025_2681-1248",
+    "n_km": 1248,
+    "sha256": "14d6e7921f5758d8e690f7e4c0b694eb8d30a862c5d2f268017e04a2cffaa58d",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2681-1248/swissimage-dop10_2025_2681-1248_2_2056.tif"
+   },
+   {
+    "e_km": 2682,
+    "file": "swissimage-dop10_2025_2682-1247_2_2056.tif",
+    "item": "swissimage-dop10_2025_2682-1247",
+    "n_km": 1247,
+    "sha256": "b16d0a426b2c6429cf5b7b43a510a5844cfa59b268a8afb0fc0883e32d5de4c1",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2682-1247/swissimage-dop10_2025_2682-1247_2_2056.tif"
+   },
+   {
+    "e_km": 2682,
+    "file": "swissimage-dop10_2025_2682-1248_2_2056.tif",
+    "item": "swissimage-dop10_2025_2682-1248",
+    "n_km": 1248,
+    "sha256": "10f80a7047a663624f5ccdee8c1b0cdb4d3fcd31f032c23e70752d227baf761f",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2682-1248/swissimage-dop10_2025_2682-1248_2_2056.tif"
+   },
+   {
+    "e_km": 2683,
+    "file": "swissimage-dop10_2025_2683-1247_2_2056.tif",
+    "item": "swissimage-dop10_2025_2683-1247",
+    "n_km": 1247,
+    "sha256": "b6752a91269ec95878193c41eda971b8686ff785df51fcba2710666bc00e641e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2683-1247/swissimage-dop10_2025_2683-1247_2_2056.tif"
+   },
+   {
+    "e_km": 2683,
+    "file": "swissimage-dop10_2025_2683-1248_2_2056.tif",
+    "item": "swissimage-dop10_2025_2683-1248",
+    "n_km": 1248,
+    "sha256": "67bae9268bc782a396f1758f8feaee8806640f78e264549666e941c3c391c262",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2683-1248/swissimage-dop10_2025_2683-1248_2_2056.tif"
+   }
+  ],
+  "surface": [
+   {
+    "e_km": 2681,
+    "file": "swisssurface3d-raster_2024_2681-1247_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2681-1247",
+    "n_km": 1247,
+    "sha256": "c46709f85c0506fd472d20a01e09ec18d45ca2ff794fe5bc6d3fdcd4ac201a4e",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2681-1247/swisssurface3d-raster_2024_2681-1247_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2681,
+    "file": "swisssurface3d-raster_2024_2681-1248_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2681-1248",
+    "n_km": 1248,
+    "sha256": "e75030b95f7f4fa63520f710e0e1280b7b6d172521d4d73edec2c23364bf90fe",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2681-1248/swisssurface3d-raster_2024_2681-1248_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2682,
+    "file": "swisssurface3d-raster_2024_2682-1247_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2682-1247",
+    "n_km": 1247,
+    "sha256": "edc605159367eb7c8a8f00ee46f648a4e015af744dfd6ff0a3aef4b3033973bf",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2682-1247/swisssurface3d-raster_2024_2682-1247_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2682,
+    "file": "swisssurface3d-raster_2024_2682-1248_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2682-1248",
+    "n_km": 1248,
+    "sha256": "6a154f13120a8f0f8ea30b222f98eab17638f6926a09efda19a02e308c429607",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2682-1248/swisssurface3d-raster_2024_2682-1248_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2683,
+    "file": "swisssurface3d-raster_2024_2683-1247_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2683-1247",
+    "n_km": 1247,
+    "sha256": "9382c2874eb13a97986c65bd6e532be0ef2a53b4bd8d8f808c4273b72b2a2ee0",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2683-1247/swisssurface3d-raster_2024_2683-1247_0.5_2056_5728.tif"
+   },
+   {
+    "e_km": 2683,
+    "file": "swisssurface3d-raster_2024_2683-1248_0.5_2056_5728.tif",
+    "item": "swisssurface3d-raster_2024_2683-1248",
+    "n_km": 1248,
+    "sha256": "2ea39fa32ab5d1287a89c11ff679a3cf1bd0c086e4bec000eae32d97ecbc0c3c",
+    "url": "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d-raster/swisssurface3d-raster_2024_2683-1248/swisssurface3d-raster_2024_2683-1248_0.5_2056_5728.tif"
    }
   ]
  }
