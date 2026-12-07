@@ -1,0 +1,5 @@
+truth rate 19.2 Hz, imu 200 Hz
+gyro: best lag +0.00 s, rms error per axis [0.001 0.007 0.001]; truth rms [0.005 0.064 0.002]; mean imu-truth [-0.  0.  0.]
+   correlation per axis [0.997 0.993 0.862]
+accel: best lag +0.00 s, rms error per axis [0.237 0.077 0.073]; truth rms [0.748 0.011 9.787]; mean imu-truth [-0.048 -0.077 -0.02 ]
+   correlation per axis [0.102 0.979 0.998]

@@ -1,0 +1,6 @@
+first   60 s: error as aligned max   14.4 m end   14.4 | best rotation  6.99 deg (axis [-0.067  0.206 -0.111]) leaves max   6.5 m end   6.5; scale truth/lio 1.0273
+   path lengths lio 271 m truth 277 m
+first  120 s: error as aligned max   30.0 m end   15.4 | best rotation  4.50 deg (axis [-0.035  0.087 -0.126]) leaves max   9.9 m end   9.8; scale truth/lio 1.0240
+   path lengths lio 633 m truth 643 m
+first  200 s: error as aligned max   77.7 m end   17.3 | best rotation  1.55 deg (axis [-0.018 -0.012 -0.05 ]) leaves max  80.3 m end  16.8; scale truth/lio 1.0317
+   path lengths lio 1127 m truth 1136 m

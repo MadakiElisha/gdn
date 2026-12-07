@@ -1,0 +1,54 @@
+# FAST-LIO2 (R3.1a) on the real Mid-360S, handheld: FAST_LIO's own config/mid360.yaml
+# values (the ROS2 branch pinned in docker/fast_lio/build.sh) where the real unit differs
+# from the simulated payload (fast_lio_mid360s.yaml): the IMU's offset from the lidar's
+# origin, nothing of an airframe in view, the full range. The same build, the same
+# filter and noise settings, so a clean walk here clears the setup of the sim results.
+/**:
+  ros__parameters:
+    feature_extract_enable: false
+    point_filter_num: 3
+    max_iteration: 3
+    filter_size_surf: 0.5
+    filter_size_map: 0.5
+    cube_side_length: 1000.0
+    runtime_pos_log_enable: false
+    map_file_path: ""
+
+    common:
+      lid_topic: "/livox/lidar"
+      imu_topic: "/livox/imu"         # the Mid-360S's own IMU (acceleration in g: FAST-LIO scales by the mean at rest)
+      time_sync_en: false
+      time_offset_lidar_to_imu: 0.0   # one clock in the simulation
+
+    preprocess:
+      lidar_type: 1                   # Livox CustomMsg
+      scan_line: 4
+      blind: 0.5                      # mid360.yaml
+      timestamp_unit: 3               # offset_time in ns
+      scan_rate: 10
+
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 100.0                # mid360.yaml
+      # The real unit's IMU sits 1 to 4 cm from the lidar's origin, axes aligned (mid360.yaml).
+      extrinsic_est_en: false
+      extrinsic_T: [-0.011, -0.02329, 0.04412]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]
+
+    publish:
+      path_en: false
+      effect_map_en: false
+      map_en: false
+      scan_publish_en: true           # /cloud_registered: its point count per scan is what the scorer reads
+      dense_publish_en: false         # the downsampled scan, the points the update used
+      scan_bodyframe_pub_en: false
+
+    pcd_save:
+      pcd_save_en: false
+      interval: -1

@@ -1,0 +1,10 @@
+300 frames between 30.0 and 60.0 s, points per frame median 4972
+deskew, shift -0.10 s: median point-to-plane 0.052 m
+deskew, shift -0.05 s: median point-to-plane 0.049 m
+deskew, shift -0.02 s: median point-to-plane 0.047 m
+deskew, shift +0.00 s: median point-to-plane 0.046 m
+deskew, shift +0.02 s: median point-to-plane 0.051 m
+deskew, shift +0.05 s: median point-to-plane 0.050 m
+deskew, shift +0.10 s: median point-to-plane 0.053 m
+no deskew: 0.053 m
+truth + 0.3 m east: 0.127 m; + 0.3 m up: 0.245 m; yaw 1 deg: 0.080 m

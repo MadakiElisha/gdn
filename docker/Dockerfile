@@ -112,6 +112,14 @@ USER root
 # src/ that could shadow the real driver on the vehicle.
 COPY docker/livox_msgs/ /tmp/livox_msgs/
 RUN bash /tmp/livox_msgs/build.sh /opt/livox_msgs && rm -rf /tmp/livox_msgs
+# FAST-LIO2 (R3.1, agreed): LIO on the simulated Mid-360S, built here and not in src/ because
+# it is GPL-2.0 and GDN's code isn't. It runs as its own node; GDN reads its odometry only.
+# (Its packages here, not in the list above, so adding it didn't rebuild PX4.)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ros-jazzy-pcl-ros ros-jazzy-pcl-conversions libpcl-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/fast_lio/build.sh /tmp/fast_lio_build.sh
+RUN bash /tmp/fast_lio_build.sh /opt/fast_lio && rm -f /tmp/fast_lio_build.sh
 COPY docker/entrypoint.sh /opt/gdn/entrypoint.sh
 RUN chmod 755 /opt/gdn/entrypoint.sh && dpkg-query -W > /opt/gdn/packages.txt
 

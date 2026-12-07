@@ -1,0 +1,2 @@
+log/r31a/flights/x500_emmental_follow15/20261207_115820/lio: 100 scans 100 to 110 s from LIO's start
+  step length LIO median 0.601 m, truth 0.601 m; |difference| median 0.008 m, max 0.049 m

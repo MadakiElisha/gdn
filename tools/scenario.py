@@ -17,6 +17,9 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
       leg_len_m: 800
       spacing_m: 250                  # optional, default 250
       clearance_m: 40                 # optional: height above the terrain envelope (default 60)
+      lookahead_m: 20                 # optional (R3.1): metres of track either side the envelope
+                                      #   takes its highest ground from (default sim_fly's 200);
+                                      #   short follows the terrain, for a low lidar height
       speed_mps: null                 # optional: null = the vehicle's (x500 10, planes 15)
       launch: runway                  # optional, fixed-wing: runway | catapult
     gnss:
@@ -130,11 +133,13 @@ def parse(data, label="scenario", check_names=True):
             raise ScenarioError(f"{label}.world: {data['world']} (known: {', '.join(sorted(_worlds()))})")
     out["vehicle"], out["world"] = data["vehicle"], data["world"]
     r = data["route"]
-    _keys(r, f"{label}.route", ("legs", "leg_len_m", "spacing_m", "clearance_m", "speed_mps", "launch"))
+    _keys(r, f"{label}.route", ("legs", "leg_len_m", "spacing_m", "clearance_m", "lookahead_m", "speed_mps",
+                                "launch"))
     w = f"{label}.route"
     out["route"] = {"legs": _num(r, "legs", w, 1, 40, integer=True), "leg_len_m": _num(r, "leg_len_m", w, 50, 3600),
                     "spacing_m": _num(r, "spacing_m", w, 20, 1000, default=250.0, required=False),
                     "clearance_m": _num(r, "clearance_m", w, 10, 500, default=60.0, required=False),
+                    "lookahead_m": _num(r, "lookahead_m", w, 10, 1000, required=False),
                     "speed_mps": _num(r, "speed_mps", w, 2, 40, required=False, allow_null=True),
                     "launch": r.get("launch", "runway")}
     if out["route"]["launch"] not in ("runway", "catapult"):
@@ -224,6 +229,8 @@ def sim_env(s):
     r = s["route"]
     fly = [f"--legs {r['legs']}", f"--leg-len {r['leg_len_m']:g}", f"--spacing {r['spacing_m']:g}",
            f"--clearance {r['clearance_m']:g}"]
+    if r["lookahead_m"] is not None:
+        fly.append(f"--lookahead {r['lookahead_m']:g}")
     if r["speed_mps"] is not None:
         fly.append(f"--speed {r['speed_mps']:g}")
     env = {"GDN_VEHICLE": s["vehicle"], "GDN_FLY_ARGS": " ".join(fly), "HEADLESS": "1"}
