@@ -53,6 +53,9 @@ for _gdn_livox in "${GDN_LIVOX_WS:-}" /opt/livox_msgs "$HOME/ws_livox/install" "
   fi
 done
 unset _gdn_livox
+# FAST-LIO2 (R3.1): in the dev image only (GPL-2.0, its own node; docker/fast_lio/build.sh).
+# shellcheck disable=SC1091
+[ -f /opt/fast_lio/setup.bash ] && source /opt/fast_lio/setup.bash
 
 # Keep this project's ROS graph separate from other work on the same LAN.
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"

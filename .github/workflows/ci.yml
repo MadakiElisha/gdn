@@ -189,6 +189,11 @@ jobs:
       - name: Nightly report self-check (R2.9b)
         run: python3 tools/nightly_report.py --selfcheck
 
+      # R3.1a: the LIO score (alignment at LIO's first pose, drift over the path and per
+      # 100 m, points per scan) on made-up tracks with known answers.
+      - name: LIO score self-check (R3.1a)
+        run: python3 tools/score_lio.py --selfcheck
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh

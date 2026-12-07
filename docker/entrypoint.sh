@@ -4,6 +4,7 @@
 # shellcheck disable=SC1091
 source /opt/ros/jazzy/setup.bash
 [ -f /opt/livox_msgs/setup.bash ] && source /opt/livox_msgs/setup.bash   # R2.4c: livox_ros_driver2 messages
+[ -f /opt/fast_lio/setup.bash ] && source /opt/fast_lio/setup.bash       # R3.1: FAST-LIO2 (GPL-2.0, its own node)
 if [ -n "${GDN_ROOT:-}" ] && [ -f "$GDN_ROOT/env.sh" ]; then
   cd "$GDN_ROOT" || exit 1
   source "$GDN_ROOT/env.sh" 2>/dev/null
