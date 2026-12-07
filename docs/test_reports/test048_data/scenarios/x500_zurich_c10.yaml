@@ -1,0 +1,9 @@
+schema: 1
+name: x500_zurich_c10
+tier: nightly
+description: "R3.1a positive control: x500 over ch_zurich at 10 m clearance, no GNSS"
+vehicle: x500
+world: ch_zurich
+route: {legs: 2, leg_len_m: 800, clearance_m: 10}
+gnss: {loss: none}
+limits: {timeout_s: 1500}

@@ -841,6 +841,45 @@ python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again fro
   on touchdown, and a simulation freeze) and one start-error figure from a single run.
   The "done when" is met.
 
+## LIO: FAST-LIO2 on the simulated Mid-360S (R3.1)
+
+FAST-LIO2 (hku-mars, `ROS2` branch, pinned in `docker/fast_lio/build.sh`) is built into
+the dev image at `/opt/fast_lio`. It is GPL-2.0. It runs as its own process and GDN will
+only read its `/Odometry` (R3.2); nothing in GDN links it. Whether a deliverable may carry
+a GPL program is the team lead's call.
+
+```bash
+# fly with the bag kept (run_scenario keeps it unless --drop-bags), then replay
+tools/docker_dev.sh run --gpu -- tools/run_scenario.py config/scenarios/matrix/m_x500_zurich_low_none_e0_none.yaml --out log/lio
+tools/docker_dev.sh run -- python3 tools/lio_replay.py log/lio/<scenario>/<run>          # RUN/lio/: metrics.json, report.md, report.png
+tools/docker_dev.sh run -- python3 tools/lio_replay.py RUN --duration 60 --params my.yaml --out log/try   # a quick look
+tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk                     # a real Mid-360S recording: log/real_walk_lio/
+```
+
+- **What the replay does:**
+  - It plays the run's `/livox/lidar` and `/livox/imu` at real time into `fastlio_mapping`
+    (`config/lio/fast_lio_mid360s.yaml`, on its own ROS domain 79).
+  - It records FAST-LIO2's odometry, the points each scan used, and its CPU and memory.
+  - `tools/score_lio.py` scores it against the run's truth: the Mid-360S's true pose,
+    aligned once at LIO's first pose.
+- **A real recording** (a bag folder of `/livox/lidar` and `/livox/imu`) uses
+  `config/lio/fast_lio_mid360s_real.yaml` and has no truth. It's judged by where the
+  estimate ends: put the sensor back where it started.
+- **Low routes:** `route.lookahead_m` (scenario files) shortens the window the route takes
+  its height from (default 200 m), so the route follows the terrain. The matrix's
+  clearances are over that 200 m envelope, not over the ground below.
+- **Result so far (TEST-048): every simulated flight runs away.**
+  - **Out of range.** The upside-down Mid-360S can't see within 38° of straight down, so
+    above about 31 m flat ground is out of its 40 m reach. The matrix's "low" cruises
+    higher than that.
+  - **Heading drift with the ground in range.** Following the terrain at about 23 m,
+    heading drifts 6° in 60 s, likely the worlds' smooth 3.9 m mesh.
+  - **The setup is fine.** The simulated lidar and IMU check out against the truth, and
+    the same build tracks the real Mid-360S (back to 0.17 m after 65 m).
+  - **Next:** R3.1b sweeps height above the ground and tries a finer terrain patch.
+- **FAST-LIO2 fails silently:** its covariance stays at centimetres while it's kilometres
+  off. Only its output rate and the points per scan show it.
+
 ## Current result (read this before judging the red line)
 
 Checked in a headless run without a GPU (the altimeter came from the map at the

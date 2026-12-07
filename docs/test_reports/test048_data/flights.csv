@@ -1,0 +1,7 @@
+scenario,name,flown,run,rtf_min_30s,route_s,path_m,err_h_60s_m,err_h_120s_m,err_h_300s_m,err_h_final_m,lost_share,points_median,few_points_share,empty_scans,output_hz,cpu_pct_mean,rss_mb_max,scenario_passed
+m_x500_seeland_low_none_e0_none,"Seeland, low",matrix low: 20 m over the 200 m envelope,20261207_102250,0.9995,323,2749,198.6,627.9,2208.4,4824,0.963,1524,0.000,1,10.00,14.0,517,True
+m_x500_emmental_low_none_e0_none,"Emmental, low",matrix low: 20 m over the 200 m envelope,20261207_100759,0.9999,393,2575,50.7,3488.9,98757.7,138640,0.641,978,0.026,2359,4.28,9.3,566,True
+m_x500_emmental_high_none_e0_none,"Emmental, high",matrix high: 40 m over the 200 m envelope,20261207_103516,0.9989,401,2515,11151.0,43268.3,296053.0,454725,0.914,672,0.227,3240,2.39,7.7,480,True
+m_x500_zurich_low_none_e0_none,"Zurich, low",matrix low: 20 m over the 200 m envelope,20261207_111739,0.9998,349,2718,459.0,12275.3,177606.3,241013,0.900,384,0.161,1230,6.70,11.2,670,True
+x500_zurich_c10,"Zurich, 10 m",10 m over the 200 m envelope,20261207_113213,0.9998,355,2719,409.4,12318.7,239630.9,356691,0.853,714,0.153,916,7.58,11.5,793,True
+x500_emmental_follow15,"Emmental, following","15 m over a 20 m envelope, 6 m/s",20261207_115820,1.0000,523,2715,22.4,7.2,35141.8,289349,0.659,1499,0.018,233,9.57,16.5,1627,True

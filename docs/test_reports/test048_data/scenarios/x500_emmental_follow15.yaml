@@ -1,0 +1,9 @@
+schema: 1
+name: x500_emmental_follow15
+tier: nightly
+description: "R3.1a positive control: x500 over ch_emmental following the terrain (15 m clearance, 20 m look-ahead, 6 m/s), no GNSS loss"
+vehicle: x500
+world: ch_emmental
+route: {legs: 2, leg_len_m: 800, clearance_m: 15, lookahead_m: 20, speed_mps: 6}
+gnss: {loss: none}
+limits: {timeout_s: 1500}

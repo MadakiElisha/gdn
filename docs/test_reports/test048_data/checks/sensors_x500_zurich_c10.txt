@@ -1,0 +1,22 @@
+real-time factor 1.000 (Gazebo seconds per wall second, from the truth)
+PASS  mid360s_imu: on /livox/imu as sensor_msgs/msg/Imu: 75639 messages, sensor_msgs/msg/Imu
+PASS  mid360s_imu: frame: livox_frame
+PASS  mid360s_imu: rate 194 to 206 Hz: 200.0 Hz
+PASS  mid360s_imu: spacing spread 10 to 20% (measured): 15.0%
+PASS  mid360s_imu: at rest it reads gravity, in g: |a| 9.829 m/s^2 (1.0023 g) over 1786 samples
+PASS  mid360s_imu: accel white noise as its R1.6 model (within 25%): sigma 8.46e-03 7.82e-03 9.80e-03 m/s^2, model 8.58e-03 8.28e-03 1.00e-02
+PASS  mid360s_imu: gyro white noise as its R1.6 model (within 25%): sigma 1.24e-03 9.84e-04 2.09e-03 rad/s, model 1.26e-03 1.01e-03 2.04e-03
+PASS  mid360s_imu: arrival minus stamp 2.0 ms on Gazebo's clock (sensor stamps, latency 1.0 ms, Gazebo samples every 4 ms): median 2.55 ms, 1st percentile 0.24, max 12.63
+PASS  mid360s_imu: messages lost 0.0% (within 1 point): 0.04%
+PASS  mid360s_lidar: on /livox/lidar: 3781 frames
+PASS  mid360s_lidar: frame and lidar_id as the real unit's: ['livox_frame'], [192]
+PASS  mid360s_lidar: 10 Hz frames (real 10.00 Hz, 98.6 to 101.5 ms): 10.000 Hz, 99.5 to 100.5 ms
+PASS  mid360s_lidar: points a frame within the real unit's 19872 to 20160: 19872 to 20064, median 19968
+PASS  mid360s_lidar: stamp = timebase (the first point), points 4.947 us apart, offset_time to about 101 ms, as the real unit: 100%, 4.947 us, 100.0 ms
+PASS  mid360s_lidar: four lines, a quarter each: 25.00% 25.00% 25.00% 25.00%
+PASS  mid360s_lidar: no return as the real driver publishes it (0, 0, 0, reflectivity 0); none nearer than 0.1 m (real 0.129): 75.4% no return (real, in a room: 24.1%), nearest 0.100 m
+PASS  mid360s_lidar: the real unit's scan pattern (azimuth step a group 1.30 deg, lines spread 2.49 deg; frames returning half their points or more): 1.31 deg, 2.36 deg over 120 frames
+PASS  mid360s_lidar: arrival minus stamp in the bag as the real unit's (median 109.1 ms: the frame, the driver, the way to the recorder), within 4 ms, on Gazebo's clock: median 106.9 ms (the frame and the driver: 105), 99.1 to 115.8
+PASS  mid360s_lidar: frames lost 0.0% (real: none): 0.00%
+FAIL  mid360s_lidar: every return on the terrain (|height above it| median under 0.1 m, 95% under 0.5 m): median 0.056 m, 95% 0.753 m over 1693128 returns in flight
+PASS  mid360s_lidar: each point fits the pose at its own offset_time best (moving, against 50 ms before or after, by 20% or more): median |height| 0.095 m at its time, 0.189 m 50 ms before, 0.203 m after, over 433 moving frames

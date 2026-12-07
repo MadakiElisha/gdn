@@ -1,0 +1,55 @@
+# FAST-LIO2 (R3.1) on the simulated Mid-360S: the parameters tools/lio_replay.py starts
+# fastlio_mapping with. From FAST_LIO's own config/mid360.yaml (the ROS2 branch pinned in
+# docker/fast_lio/build.sh), changed where the simulation's payload differs; each change
+# says why. Not tuned yet: R3.1 measures FAST-LIO2 as it comes.
+/**:
+  ros__parameters:
+    feature_extract_enable: false
+    point_filter_num: 3
+    max_iteration: 3
+    filter_size_surf: 0.5
+    filter_size_map: 0.5
+    cube_side_length: 1000.0
+    runtime_pos_log_enable: false
+    map_file_path: ""
+
+    common:
+      lid_topic: "/livox/lidar"
+      imu_topic: "/livox/imu"         # the Mid-360S's own IMU (acceleration in g: FAST-LIO scales by the mean at rest)
+      time_sync_en: false
+      time_offset_lidar_to_imu: 0.0   # one clock in the simulation
+
+    preprocess:
+      lidar_type: 1                   # Livox CustomMsg
+      scan_line: 4
+      blind: 1.0                      # 0.5 in mid360.yaml; the x500's arms reach 0.6 m from the sensor
+      timestamp_unit: 3               # offset_time in ns
+      scan_rate: 10
+
+    mapping:
+      acc_cov: 1.0
+      gyr_cov: 0.5
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 60.0                 # 100 in mid360.yaml; the simulated unit's range is 40 m
+      # The lidar and its IMU are one point and one orientation in the payload
+      # (sim/models/gdn_payload/model.sdf: both at 0 0 -0.05, roll 180): no offset to
+      # estimate. The real unit's IMU is 1 to 4 cm from the lidar's origin (mid360.yaml).
+      extrinsic_est_en: false
+      extrinsic_T: [0.0, 0.0, 0.0]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]
+
+    publish:
+      path_en: false
+      effect_map_en: false
+      map_en: false
+      scan_publish_en: true           # /cloud_registered: its point count per scan is what the scorer reads
+      dense_publish_en: false         # the downsampled scan, the points the update used
+      scan_bodyframe_pub_en: false
+
+    pcd_save:
+      pcd_save_en: false
+      interval: -1
