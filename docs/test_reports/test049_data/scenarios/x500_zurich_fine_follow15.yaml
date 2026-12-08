@@ -1,0 +1,9 @@
+schema: 1
+name: x500_zurich_fine_follow15
+tier: full
+description: "R3.1b: x500 over ch_zurich_fine (1 km of swissSURFACE3D at 0.98 m) following the terrain (15 m clearance, 20 m look-ahead, 6 m/s), no GNSS loss"
+vehicle: x500
+world: ch_zurich_fine
+route: {legs: 2, leg_len_m: 800, clearance_m: 15, lookahead_m: 20, speed_mps: 6}
+gnss: {loss: none}
+limits: {timeout_s: 1800}

@@ -40,7 +40,7 @@ sites:
     truth: surface
   ch_zurich_fine:
     class: built-up, fine (R3.1b)
-    place: Zurich, Kaserne parade ground, 1 km at swissSURFACE3D's own 0.5 m
+    place: Zurich, Kaserne parade ground, 1 km of swissSURFACE3D (0.5 m, averaged to 0.98 m)
     centre: [47.3764, 8.5308]   # as ch_zurich
     truth: surface
     # The other worlds are 4 km on a 3.9 m grid, which rounds buildings and trees into
