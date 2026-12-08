@@ -63,7 +63,7 @@ assumptions, and it has not flown on real hardware yet.
 | Unit tests and Monte Carlo | Working | 31 checks at `-O2` and `-O3`; seeded MC campaigns. |
 | Gazebo world from a real DEM | Working (Zermatt) | `tools/make_sim_world.py` builds the world from the onboard map; a physics drop test checks it against the map. No photo texture yet. |
 | Closed-loop SITL with GDN in the loop | First version (Stage A/B), estimator drifts | PX4 v1.16 flies an x500, a standard VTOL or a fixed-wing (R2.3) over Zermatt or five Swiss sites (R2.2) in Gazebo Harmonic, each carrying the same simulated GDN payload (a radar altimeter, the H30WP, Mid-360S and OAK-D Lite IMUs, a TFmini-S, the OAK-D Lite's stereo cameras and the Mid-360S lidar, published as their real drivers do; R2.4); GDN runs in shadow mode, RViz shows GDN against truth. See `docs/SIMULATION.md`. On this multirotor GDN drifts to kilometres within minutes (OI-012); the fixed-wing replay is fine. Still to come: PX4 flying on GDN, scenario runner. |
-| LIO odometry (Mid-360S) | Planned | FAST-LIO2 or Point-LIO feeding GDN as a velocity / delta-pose measurement. |
+| LIO odometry (Mid-360S) | Measured in SITL (R3.1), not yet fed to GDN | FAST-LIO2 in the dev image, replayed on flights' bags. Below 30 m over buildings, trees or slopes it drifts a median 0.1 to 0.5%; over flat ground or water, or above about 31 m, it breaks and doesn't recover, without its covariance showing it (TEST-048, TEST-049). Next: feeding GDN as a velocity / delta-pose measurement with its own health checks (R3.2, R3.3). |
 | Stereo VIO (OAK-D Lite) | Planned | Global-shutter stereo pair plus IMU, through the same odometry interface as LIO. |
 | TRN acquisition from a large position error | Planned | Point-mass or particle filter that hands over to the ESKF. |
 | Integrity monitoring | Planned | Innovation tests, lost-lock detection, quality flag. |
@@ -176,7 +176,9 @@ interface (`ApplyOdom()`, roadmap R3.2).
 - **LIO** (FAST-LIO2 or Point-LIO on the Mid-360S) works in the dark and in low
   texture. It loses lock above the lidar's useful range (about 30 m above ground when
   pointed down), though. It also slides sideways over flat ground with nothing to
-  anchor it horizontally.
+  anchor it horizontally. Measured in SITL (TEST-049): a median 0.1 to 0.5%
+  drift below 30 m over a surface with structure, and broken in most windows above
+  that or over flat ground.
 - **Stereo VIO on the OAK-D Lite** (OpenVINS, VINS-Fusion, or cuVSLAM on the Orin)
   uses the two global-shutter OV7251 cameras and the onboard IMU. It's good over
   flat textured ground, exactly where LIO is weak. It struggles at night and over
@@ -321,7 +323,7 @@ Everything in `tools/` is run from the repo root after `source env.sh`.
 | Tests and benches | `run_selftest.sh` (unit tests at `-O2` and `-O3`), `quality.sh` (warnings, cppcheck, clang-tidy, sanitizers, formatting; R1.9), `mc_run.sh` (Monte Carlo), `bench.sh` (ROS replay bench with scoring), `bench_viz.sh` (the same with RViz) |
 | Sensor simulators | `trn_sensor_sim.py` (terrain height under the vehicle), `baro_sim.py`, `mag_sim.py`; all fed by PX4 truth from the bag |
 | Scenarios (R2.6) | `scenario.py` (the scenario file format; `--list`, `--check`), `run_scenario.py` (fly scenarios headless: record, tear down, replay, judge), `check_scenario.py` (did a run do what its scenario asked), `sim_wind.py` (a steady wind for one run), `sim_spoof.py` (PX4's GPS through a MAVLink relay that can walk off: GNSS spoofing), `sim_faults.py` (dropouts, stuck values and noise bursts on GDN's inputs), `sim_light.py` (the sun for one run), `score_run.py` (score a run against the requirements: CEP, NEES/NIS, acquisition, integrity (a proxy until R4.4), CPU, latency; a short report per run), `score_set.py` (pool a set of runs per scenario, compare it with the accepted baseline `config/baselines/sitl.json`, `--accept` to change it), `scenario_matrix.py` (expand `config/scenario_matrix.yaml` into tiered scenarios: smoke, nightly, full), `sim_smoke.py` (the PR's simulation check: the smoke tier, timing-checked, gated against the baseline; R2.9a), `ci_runner.sh` (set up this machine as the self-hosted runner that flies it), `nightly_report.py` (the nightly report: every airframe's mission with GNSS on and cut, and today's known weaknesses; R2.9b) |
-| LIO (R3.1) | `lio_replay.py` (replay a run's bag, or a real Mid-360S recording, through FAST-LIO2 in the dev image; GPL-2.0, its own process), `score_lio.py` (score LIO against the truth: drift by time and per 100 m, heading, points a scan, CPU) |
+| LIO (R3.1) | `lio_replay.py` (replay a run's bag, or a real Mid-360S recording, through FAST-LIO2 in the dev image; GPL-2.0, its own process), `score_lio.py` (score LIO against the truth: drift by time and per 100 m, heading, points a scan, CPU), `lio_sweep.py` (the R3.1b sweep: x500 over the fine sites by height, flown one at a time on mains, timing-checked, replayed; carries on where it left off) |
 | Vehicle profiles and flight regime (R2.5) | `vehicle_profile.py` (read and print one), `check_profiles.py` (every simulated airframe against its profile: mounts, topics, frames, noise files), `check_regime.py` (a SITL flight against PX4's regime: ZUPT only on the ground, re-armed after landing) |
 | Run logs (R1.11) | `plot_run_log.py` (draw a run log: error, innovations, every update decision; export CSVs), `log_check.sh` (record a bench run and replay it, as CI does) |
 | Scoring and plots | `replay_scorer.py` (horizontal error against truth), `plot_sim_run.py` (one page per SITL run: GDN's track against the truth over the terrain, every error with GDN's 3 sigma, flight phases, every update decision), `plot_zermatt_track.py` (track over hillshade, error and innovations), `ci_check_mc.py` (fails CI if a Monte Carlo report is worse than its thresholds) |
@@ -388,6 +390,7 @@ Source `env.sh` first in every terminal.
 | The PR's simulation check, as CI runs it (R2.9a) | `tools/sim_smoke.py` (on the host; it starts the dev image itself; mains power) |
 | The nightly tier and its report, as CI runs it (R2.9b) | `tools/sim_smoke.py --tier nightly --power-wait-min 60` (about 4 h, mains power), or Actions > nightly > Run workflow; cut short, `--out D --resume` (CI: Re-run jobs) |
 | Replay a run through FAST-LIO2 and score it (R3.1) | `tools/docker_dev.sh run -- python3 tools/lio_replay.py RUN_DIR` (the run flown with its bag kept; writes `RUN_DIR/lio/`; a real recording's bag folder works too) |
+| The LIO sweep by height and terrain (R3.1b) | `python3 tools/lio_sweep.py --fly log/r31b/sweep` (on the host, mains, about 7 h; `--status` to see what's done) |
 | Draw a SITL run, GDN against the truth | `python3 tools/plot_sim_run.py GDN_LOG_DIR` (writes `gdn_vs_truth.png` there) |
 | Run-log check, as CI runs it | `tools/log_check.sh` |
 | Check sensor rates from PX4 | `ros2 run gdn_sensors sensor_monitor` |

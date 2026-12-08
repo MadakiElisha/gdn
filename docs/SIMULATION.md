@@ -868,17 +868,35 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
 - **Low routes:** `route.lookahead_m` (scenario files) shortens the window the route takes
   its height from (default 200 m), so the route follows the terrain. The matrix's
   clearances are over that 200 m envelope, not over the ground below.
-- **Result so far (TEST-048): every simulated flight runs away.**
-  - **Out of range.** The upside-down Mid-360S can't see within 38° of straight down, so
-    above about 31 m flat ground is out of its 40 m reach. The matrix's "low" cruises
-    higher than that.
-  - **Heading drift with the ground in range.** Following the terrain at about 23 m,
-    heading drifts 6° in 60 s, likely the worlds' smooth 3.9 m mesh.
-  - **The setup is fine.** The simulated lidar and IMU check out against the truth, and
-    the same build tracks the real Mid-360S (back to 0.17 m after 65 m).
-  - **Next:** R3.1b sweeps height above the ground and tries a finer terrain patch.
-- **FAST-LIO2 fails silently:** its covariance stays at centimetres while it's kilometres
-  off. Only its output rate and the points per scan show it.
+- **Fine sites for LIO** (R3.1b): `ch_<site>_fine` in `sim/sites.yaml`, 1 km of
+  swissSURFACE3D (buildings and trees) averaged to 0.98 m on the usual 1025 grid, so the
+  same Gazebo load. The 4 km worlds' 3.9 m mesh is too smooth for LIO (TEST-048); at the
+  full 0.5 m (a 2049 mesh) Gazebo runs at half real time. Use them for LIO and VIO work.
+- **The sweep** (`tools/lio_sweep.py`, on the host): x500 over the five fine sites at 10,
+  20, 30 and 40 m clearance over a 20 m look-ahead (scenarios in `config/lio/sweep/`,
+  outside every tier). It flies what's left one at a time on mains, flies again what
+  doesn't count by `sim_smoke`'s timing rule, replays each through FAST-LIO2, and carries
+  on where it left off:
+
+  ```bash
+  python3 tools/lio_sweep.py --fly log/r31b/sweep          # about 7 h
+  python3 tools/lio_sweep.py --status log/r31b/sweep
+  python3 tools/lio_sweep.py --fly log/r31b/sweep --only zurich
+  ```
+- **Result (TEST-048, TEST-049): FAST-LIO2 holds below 30 m above a surface with
+  structure, and nowhere else.**
+  - Below 30 m over buildings, trees or slopes: a median 0.1 to 0.5% drift per 10 s
+    window, heading within 1° (fine worlds only; the 3.9 m mesh drifts 6° a minute).
+  - Above about 31 m, flat ground is out of the upside-down Mid-360S's reach (40 m,
+    nothing within 38° of straight down), and it breaks more and more often.
+  - Over flat surfaces (water, fields) it slides at any height, even with full scans.
+  - Once lost it never recovers. The route planner's margin takes even 10 m routes to
+    44 to 52 m at times, so every flight got lost.
+  - The setup is fine: the simulated lidar and IMU check out, and the same build tracks
+    the real Mid-360S (back to 0.17 m after 65 m).
+- **FAST-LIO2 fails silently:** its covariance stays at metres or less while it's
+  hundreds of kilometres off, and at almost nothing over water. Only its output rate and
+  the points per scan show it.
 
 ## Current result (read this before judging the red line)
 

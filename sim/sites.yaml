@@ -38,7 +38,48 @@ sites:
     place: Zurich, Kaserne parade ground
     centre: [47.3764, 8.5308]   # open parade ground (Kasernenwiese), 409 m
     truth: surface
+  ch_zurich_fine:
+    class: built-up, fine (R3.1b)
+    place: Zurich, Kaserne parade ground, 1 km of swissSURFACE3D (0.5 m, averaged to 0.98 m)
+    centre: [47.3764, 8.5308]   # as ch_zurich
+    truth: surface
+    # The other worlds are 4 km on a 3.9 m grid, which rounds buildings and trees into
+    # blobs. LIO needs edges (TEST-048), so this one is 1 km on the same 1025 grid: 0.98 m
+    # cells (swissSURFACE3D's 0.5 m averaged 2 x 2), four times finer each way, and the
+    # same 1025 x 1025 terrain mesh, so the same rendering load on Gazebo. At 0.5 m (a
+    # 2001 grid) the mesh is four times larger and Gazebo ran at 0.47 of real time.
+    # Room for the 2 x 800 m route.
+    size_m: 1000
+    grid: 1025
   ch_neuchatel:
     class: coast and open water
     place: Lake Neuchatel, south shore at Estavayer-le-Lac
     centre: [46.8550, 6.8450]
+  ch_zermatt_fine:
+    class: mountain, fine (R3.1b)
+    place: Sunnegga above Zermatt, 1 km, with buildings and trees (swissSURFACE3D)
+    centre: [46.0160, 7.7712]   # as ch_zermatt
+    truth: surface
+    size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
+    grid: 1025
+  ch_emmental_fine:
+    class: rolling hills, fine (R3.1b)
+    place: Emmental hills near Langnau, 1 km, with buildings and trees (swissSURFACE3D)
+    centre: [46.9505, 7.7785]   # as ch_emmental
+    truth: surface
+    size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
+    grid: 1025
+  ch_seeland_fine:
+    class: flat farmland, fine (R3.1b)
+    place: Grosses Moos, Seeland, 1 km, with buildings and trees (swissSURFACE3D)
+    centre: [46.9750, 7.1000]   # as ch_seeland
+    truth: surface
+    size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
+    grid: 1025
+  ch_neuchatel_fine:
+    class: coast and open water, fine (R3.1b)
+    place: Lake Neuchatel at Estavayer-le-Lac, 1 km, with buildings and trees (swissSURFACE3D)
+    centre: [46.8550, 6.8450]   # as ch_neuchatel
+    truth: surface
+    size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
+    grid: 1025

@@ -1,0 +1,65 @@
+lio_sweep: flying lio_emmental_c10 (1 of 20), attempt 1, 20:05
+lio_sweep: lio_emmental_c10: counted (rtf_min_30s 0.999)
+lio_sweep: lio_emmental_c10: lio_replay: 5732 poses, 5732 scans; scored: horizontal error at the end 205553.6 m over 2721 m flown, max 205553.6 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_emmental_c10/20261207_190510/lio/report.md
+lio_sweep: flying lio_emmental_c20 (2 of 20), attempt 1, 20:26
+lio_sweep: lio_emmental_c20: counted (rtf_min_30s 0.997)
+lio_sweep: lio_emmental_c20: lio_replay: 5680 poses, 5680 scans; scored: horizontal error at the end 198871.1 m over 2719 m flown, max 198871.1 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_emmental_c20/20261207_192609/lio/report.md
+lio_sweep: lio_emmental_c10 (1 of 20) done earlier (20261207_190510)
+lio_sweep: lio_emmental_c20 (2 of 20) done earlier (20261207_192609)
+lio_sweep: flying lio_emmental_c30 (3 of 20), attempt 1, 08:45
+lio_sweep: lio_emmental_c30: counted (rtf_min_30s 1.000)
+lio_sweep: lio_emmental_c30: lio_replay: 5399 poses, 5399 scans; scored: horizontal error at the end 146159.0 m over 2715 m flown, max 176566.0 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_emmental_c30/20261208_074537/lio/report.md
+lio_sweep: flying lio_emmental_c40 (4 of 20), attempt 1, 09:06
+lio_sweep: lio_emmental_c40: counted (rtf_min_30s 1.000)
+lio_sweep: lio_emmental_c40: lio_replay: 3302 poses, 3302 scans; scored: horizontal error at the end 723740.5 m over 2713 m flown, max 723740.5 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_emmental_c40/20261208_080631/lio/report.md
+lio_sweep: flying lio_neuchatel_c10 (5 of 20), attempt 1, 09:27
+lio_sweep: lio_neuchatel_c10: counted (rtf_min_30s 1.000)
+lio_sweep: lio_neuchatel_c10: lio_replay: 5311 poses, 5311 scans; scored: horizontal error at the end 1366.8 m over 2722 m flown, max 1367.5 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_neuchatel_c10/20261208_082751/lio/report.md
+lio_sweep: flying lio_neuchatel_c20 (6 of 20), attempt 1, 09:46
+lio_sweep: lio_neuchatel_c20: counted (rtf_min_30s 0.995)
+lio_sweep: lio_neuchatel_c20: lio_replay: 5314 poses, 5314 scans; scored: horizontal error at the end 117841.4 m over 2718 m flown, max 117841.4 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_neuchatel_c20/20261208_084644/lio/report.md
+lio_sweep: flying lio_neuchatel_c30 (7 of 20), attempt 1, 10:05
+lio_sweep: lio_neuchatel_c30: counted (rtf_min_30s 0.993)
+lio_sweep: lio_neuchatel_c30: lio_replay: 5012 poses, 5012 scans; scored: horizontal error at the end 650626.5 m over 2713 m flown, max 650626.5 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_neuchatel_c30/20261208_090544/lio/report.md
+lio_sweep: flying lio_neuchatel_c40 (8 of 20), attempt 1, 10:25
+lio_sweep: lio_neuchatel_c40: counted (rtf_min_30s 0.992)
+lio_sweep: lio_neuchatel_c40: lio_replay: 1568 poses, 1568 scans; scored: horizontal error at the end 414261.6 m over 2708 m flown, max 414261.6 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_neuchatel_c40/20261208_092507/lio/report.md
+lio_sweep: flying lio_seeland_c10 (9 of 20), attempt 1, 10:45
+lio_sweep: lio_seeland_c10: counted (rtf_min_30s 0.999)
+lio_sweep: lio_seeland_c10: lio_replay: 5260 poses, 5260 scans; scored: horizontal error at the end 6536.9 m over 2716 m flown, max 6536.9 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_seeland_c10/20261208_094501/lio/report.md
+lio_sweep: flying lio_seeland_c20 (10 of 20), attempt 1, 11:03
+lio_sweep: lio_seeland_c20: counted (rtf_min_30s 0.996)
+lio_sweep: lio_seeland_c20: lio_replay: 5165 poses, 5165 scans; scored: horizontal error at the end 137527.6 m over 2718 m flown, max 140082.5 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_seeland_c20/20261208_100351/lio/report.md
+lio_sweep: flying lio_seeland_c30 (11 of 20), attempt 1, 11:22
+lio_sweep: lio_seeland_c30: slow (10 s on battery, rtf_min_30s 0.954), flown again
+lio_sweep: flying lio_seeland_c30 (11 of 20), attempt 2, 11:32
+lio_sweep: lio_seeland_c30: counted (rtf_min_30s 0.995)
+lio_sweep: lio_seeland_c30: lio_replay: 5083 poses, 5083 scans; scored: horizontal error at the end 158724.4 m over 2723 m flown, max 158724.4 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_seeland_c30/20261208_103240/lio/report.md
+lio_sweep: flying lio_seeland_c40 (12 of 20), attempt 1, 11:51
+lio_sweep: lio_seeland_c40: counted (rtf_min_30s 0.991)
+lio_sweep: lio_seeland_c40: lio_replay: 1705 poses, 1705 scans; scored: horizontal error at the end 716463.6 m over 2717 m flown, max 716463.6 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_seeland_c40/20261208_105157/lio/report.md
+lio_sweep: flying lio_zermatt_c10 (13 of 20), attempt 1, 12:11
+lio_sweep: lio_zermatt_c10: counted (rtf_min_30s 0.994)
+lio_sweep: lio_zermatt_c10: lio_replay: 5049 poses, 5049 scans; scored: horizontal error at the end 481498.0 m over 2711 m flown, max 481498.0 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zermatt_c10/20261208_111142/lio/report.md
+lio_sweep: flying lio_zermatt_c20 (14 of 20), attempt 1, 12:31
+lio_sweep: lio_zermatt_c20: counted (rtf_min_30s 0.993)
+lio_sweep: lio_zermatt_c20: lio_replay: 5365 poses, 5365 scans; scored: horizontal error at the end 380132.3 m over 2711 m flown, max 380260.4 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zermatt_c20/20261208_113150/lio/report.md
+lio_sweep: flying lio_zermatt_c30 (15 of 20), attempt 1, 12:52
+lio_sweep: lio_zermatt_c30: counted (rtf_min_30s 0.995)
+lio_sweep: lio_zermatt_c30: lio_replay: 4535 poses, 4535 scans; scored: horizontal error at the end 699027.8 m over 2704 m flown, max 699027.8 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zermatt_c30/20261208_115220/lio/report.md
+lio_sweep: flying lio_zermatt_c40 (16 of 20), attempt 1, 13:13
+lio_sweep: lio_zermatt_c40: counted (rtf_min_30s 0.987)
+lio_sweep: lio_zermatt_c40: lio_replay: 1786 poses, 1786 scans; scored: horizontal error at the end 596985.2 m over 2446 m flown, max 596985.2 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zermatt_c40/20261208_121328/lio/report.md
+lio_sweep: flying lio_zurich_c10 (17 of 20), attempt 1, 13:35
+lio_sweep: lio_zurich_c10: counted (rtf_min_30s 0.988)
+lio_sweep: lio_zurich_c10: lio_replay: 5387 poses, 5387 scans; scored: horizontal error at the end 201170.2 m over 2720 m flown, max 201170.2 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zurich_c10/20261208_123505/lio/report.md
+lio_sweep: flying lio_zurich_c20 (18 of 20), attempt 1, 13:55
+lio_sweep: lio_zurich_c20: counted (rtf_min_30s 0.989)
+lio_sweep: lio_zurich_c20: lio_replay: 5335 poses, 5335 scans; scored: horizontal error at the end 95452.8 m over 2721 m flown, max 95452.8 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zurich_c20/20261208_125531/lio/report.md
+lio_sweep: flying lio_zurich_c30 (19 of 20), attempt 1, 14:15
+lio_sweep: lio_zurich_c30: counted (rtf_min_30s 0.993)
+lio_sweep: lio_zurich_c30: lio_replay: 5229 poses, 5229 scans; scored: horizontal error at the end 547524.8 m over 2723 m flown, max 560978.2 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zurich_c30/20261208_131544/lio/report.md
+lio_sweep: flying lio_zurich_c40 (20 of 20), attempt 1, 14:36
+lio_sweep: lio_zurich_c40: counted (rtf_min_30s 0.991)
+lio_sweep: lio_zurich_c40: lio_replay: 2608 poses, 2608 scans; scored: horizontal error at the end 423868.1 m over 2720 m flown, max 423868.1 m; /home/bf-s2/gdn_workspace/log/r31b/sweep/lio_zurich_c40/20261208_133616/lio/report.md
+lio_sweep: 20 of 20 done, 14:57

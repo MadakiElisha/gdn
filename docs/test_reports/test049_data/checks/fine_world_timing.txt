@@ -1,0 +1,9 @@
+TEST-049: the fine world's timing. ch_zurich_fine flown with x500_zurich_fine_follow15, two builds.
+
+run              world grid      terrain mesh         rtf_min_30s   host CPU busy (mean)
+20261207_170848  2001 (0.5 m)   2049 x 2049 = 4.2 M vertices   0.471         10 %
+20261207_175409  1025 (0.98 m)  1025 x 1025 = 1.05 M vertices  0.996         11 %
+
+The 4 km worlds' mesh is also 1025 x 1025. At four times the vertices Gazebo's rendering
+(the GPU lidar) can't keep real time; the CPU isn't the limit. The first run doesn't count
+(timing rule: rtf_min_30s >= 0.98) and isn't used; the second is the report's control flight.
