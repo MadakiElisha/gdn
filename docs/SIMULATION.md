@@ -167,7 +167,7 @@ starts, and logs `CAL_ACC0*`, `CAL_GYRO0*` and `CAL_MAG0*` to `px4.log` (all zer
 **Vehicle profiles (R2.5a).** GDN runs with the flown vehicle's profile,
 `config/vehicles/<vehicle>.yaml` (`GDN_PROFILE` picks another):
 - **What it holds:** the filter settings (a file plus overrides), which aiding GDN uses
-  (AGL, baro, magnetometer, zero-velocity), and every sensor with its driver topic,
+  (AGL, baro, magnetometer, zero-velocity, and odometry from R3.2a, off by default), and every sensor with its driver topic,
   frame, noise model and mount.
 - **Mounts:** the pose of the sensor's frame in the airframe's `base_link` (x forward,
   y left, z up, degrees), placeholders until R6.4.
@@ -897,6 +897,33 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
 - **FAST-LIO2 fails silently:** its covariance stays at metres or less while it's
   hundreds of kilometres off, and at almost nothing over water. Only its output rate and
   the points per scan show it.
+
+### GDN's odometry input (R3.2a)
+
+GDN takes odometry on `/gdn/odom_meas` (`nav_msgs/Odometry`, poses in any fixed frame,
+as FAST-LIO2's `/Odometry` is) when the profile's `aiding.odom` is on. It's off in every
+profile, and a scenario turns it on:
+
+```yaml
+odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 reads 1% fast
+```
+
+- **The runner:** `GDN_ODOM="sim SIGMA SCALE"` in `tools/sim_run.sh`. GDN runs on a copy of
+  the profile with `aiding.odom: true` (`$LOG/profile_odom.yaml`, so the run log carries
+  the profile it ran with), and `/gdn/odom_meas` goes into the bag.
+- **Simulated LIO** (`tools/sim_odom.py`, in the adapter): the lidar's pose from the truth
+  (the payload's pose and the lidar's mount in `gdn_payload`) at 10 Hz, in the frame of its
+  first pose as FAST-LIO2's `camera_init` is, with white noise on the velocity between
+  poses (`sigma_mps` per axis) and a scale error. Its position random-walks as LIO's does.
+  FAST-LIO2 live in the loop comes with R3.2b (`source: lio` is refused until then).
+- **In GDN:** the velocity between consecutive poses in the sensor's frame (at the
+  attitude halfway), turned into the body frame with the profile's mount for the sensor
+  whose `gdn_input` is `odom`, and the lever arm taken out with the gyro
+  (`gdn::NavCore::Odom`, `Eskf::ApplyOdom`). A pose more than `odom_max_dt` after the last
+  one, or out of order, starts again from it. The filter is told `odom_sigma_v` per axis
+  (config, not the message's covariance; TEST-050 for why 1.0 m/s).
+- **Check:** `tools/check_scenario.py` checks GDN ran with `aiding.odom` on, the odometry
+  arrived at 10 Hz and at least 95% of it was applied (and none without it).
 
 ## Current result (read this before judging the red line)
 

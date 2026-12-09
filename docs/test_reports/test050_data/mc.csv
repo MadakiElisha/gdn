@@ -1,0 +1,11 @@
+case,cep50_m,cep95_m,max_m,over3sigma_pct,cep95_300_m,nees_mean,odom_applied,odom_refused,odom_sim_sigma,odom_scale_pct,odom_told,fingerprint,terrain
+neuchatel_terrain,154.1,1244.9,4179.3,37.88,335.2,134.91,,,,,,9c9c7d3933ee,on
+neuchatel_terrain_odom,3.2,8.6,21.7,0.00,7.7,0.50,925000,0,0.150,0.00,1.000,9c9c7d3933ee,on
+neuchatel_terrain_odom_scale,5.8,16.7,36.0,0.08,13.3,2.31,925000,0,0.150,0.50,1.000,9c9c7d3933ee,on
+nomap_none,221.7,1239.8,3162.8,0.00,396.4,0.86,,,,,,9c9c7d3933ee,off
+nomap_odom,3.4,9.1,21.1,0.00,8.6,0.41,925000,0,0.150,0.00,1.000,9c9c7d3933ee,off
+nomap_odom_noisy,4.5,11.4,24.9,0.00,9.8,0.69,925000,0,0.500,0.00,1.000,9c9c7d3933ee,off
+nomap_odom_scale,7.2,23.4,49.3,0.07,15.5,2.46,925000,0,0.150,0.50,1.000,9c9c7d3933ee,off
+zermatt_terrain,7.7,22.5,77.3,0.00,20.2,0.70,,,,,,9c9c7d3933ee,on
+zermatt_terrain_odom,2.3,6.1,16.3,0.00,5.4,0.48,925000,0,0.150,0.00,1.000,9c9c7d3933ee,on
+zermatt_terrain_odom_scale,3.6,9.3,24.4,0.23,8.7,1.73,925000,0,0.150,0.50,1.000,9c9c7d3933ee,on

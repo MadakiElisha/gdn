@@ -10,8 +10,8 @@
 // the simulation.
 //
 // Mounts are the pose of a sensor's frame_id in the airframe's base_link, ROS convention
-// (x forward, y left, z up; roll, pitch, yaw in degrees about the fixed axes). GDN doesn't
-// use them yet (Phase 3's LIO and VIO will); the node checks them and logs them.
+// (x forward, y left, z up; roll, pitch, yaw in degrees about the fixed axes). GDN uses
+// the odometry sensor's (R3.2: OdomMountFrd); the others it checks and logs.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -34,7 +34,8 @@ namespace gdn {
 // Schema 2 (R2.5b) adds the regime rules (regime.<regime>.<aiding>, all required). Schema 1
 // (R2.5a) still reads, with the default rules, so its run logs replay as they ran: they
 // have no regime input, and without one the rules aren't used.
-inline constexpr int kVehicleProfileSchema = 2;
+// Schema 3 (R3.2) adds aiding.odom (required); schemas 1 and 2 read with it off, as they ran.
+inline constexpr int kVehicleProfileSchema = 3;
 
 // Which aiding GDN uses (gdn::NavCore). All on is how GDN ran before profiles.
 //   agl  : height-above-ground updates (terrain). Off: no TRN; the altitude datum (set by
@@ -43,12 +44,16 @@ inline constexpr int kVehicleProfileSchema = 2;
 //   mag  : magnetometer updates in flight. Off: the magnetometer still gives the initial
 //          heading (GDN has no other source of it yet), like mag_fusion "align".
 //   zupt : zero-velocity updates while the IMU says the vehicle is still.
+//   odom : odometry (R3.2): body-frame velocity from the poses of the sensor whose
+//          gdn_input is odom (LIO on the lidar), on /gdn/odom_meas. Off unless a profile
+//          says so: profiles before schema 3, and running without a profile, have none.
 //
 // R2.5b: on top of these switches, the regime rules (RegimeRules, gdn/flight_regime.hpp):
 // an aiding is used when its switch here is on and the current regime's rule allows it.
 // With no regime (no autopilot input) only the switches count.
 struct Aiding {
     bool agl = true, baro = true, mag = true, zupt = true;
+    bool odom = false;
     RegimeRules rules;
 };
 
@@ -138,8 +143,8 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
         const std::string& k = kv.key;
         const std::string& v = kv.value;
         if (k == "schema") {
-            if (v != "1" && v != std::to_string(kVehicleProfileSchema)) {
-                *err = Cat(where, ": schema ", v, ", this build reads schemas 1 and ",
+            if (v != "1" && v != "2" && v != std::to_string(kVehicleProfileSchema)) {
+                *err = Cat(where, ": schema ", v, ", this build reads schemas 1 to ",
                            std::to_string(kVehicleProfileSchema));
                 return false;
             }
@@ -175,8 +180,10 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
                 p.aiding.mag = on;
             else if (a == "zupt")
                 p.aiding.zupt = on;
+            else if (a == "odom")
+                p.aiding.odom = on;
             else {
-                *err = where + ": unknown aiding (known: agl, baro, mag, zupt)";
+                *err = where + ": unknown aiding (known: agl, baro, mag, zupt, odom)";
                 return false;
             }
             aid_seen.insert(a);
@@ -248,6 +255,14 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
             *err = label + ": missing aiding." + a;
             return false;
         }
+    if (schema >= 3 && !aid_seen.count("odom")) {
+        *err = label + ": missing aiding.odom";
+        return false;
+    }
+    if (schema < 3 && aid_seen.count("odom")) {
+        *err = label + ": aiding.odom needs schema 3";
+        return false;
+    }
     if (schema == 1 && !regime_seen.empty()) {
         *err = label + ": regime rules need schema 2";
         return false;
@@ -294,8 +309,8 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
             *err = at("kind") + ": kind must be one of imu, lidar, camera, range, radar_altimeter, baro, mag";
             return false;
         }
-        if (!OneOf(s.gdn_input, {"imu", "agl", "baro", "mag", "none"})) {
-            *err = at("gdn_input") + ": gdn_input must be one of imu, agl, baro, mag, none";
+        if (!OneOf(s.gdn_input, {"imu", "agl", "baro", "mag", "odom", "none"})) {
+            *err = at("gdn_input") + ": gdn_input must be one of imu, agl, baro, mag, odom, none";
             return false;
         }
         if (!OneOf(s.mount_source, {"placeholder", "measured"})) {
@@ -315,7 +330,7 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
     }
     // Each GDN input from exactly one sensor; an aiding switched on needs its sensor.
     const std::pair<const char*, bool> inputs[] = {
-        {"imu", true}, {"agl", p.aiding.agl}, {"baro", p.aiding.baro}, {"mag", p.aiding.mag}};
+        {"imu", true}, {"agl", p.aiding.agl}, {"baro", p.aiding.baro}, {"mag", p.aiding.mag}, {"odom", p.aiding.odom}};
     for (const auto& [inp, needed] : inputs) {
         const auto& ids = by_input[inp];
         if (ids.size() > 1) {
@@ -370,9 +385,17 @@ inline bool ApplyProfileFilter(const VehicleProfile& p, FilterConfig* fc, std::s
     return true;
 }
 
+// The sensor feeding the odometry input (gdn_input odom), or nullptr.
+inline const VehicleSensor* OdomSensor(const VehicleProfile& p) {
+    for (const VehicleSensor& s : p.sensors)
+        if (s.gdn_input == "odom") return &s;
+    return nullptr;
+}
+
 inline std::string DescribeAiding(const Aiding& a) {
     std::string s;
-    const std::pair<const char*, bool> all[] = {{"agl", a.agl}, {"baro", a.baro}, {"mag", a.mag}, {"zupt", a.zupt}};
+    const std::pair<const char*, bool> all[] = {
+        {"agl", a.agl}, {"baro", a.baro}, {"mag", a.mag}, {"zupt", a.zupt}, {"odom", a.odom}};
     for (const auto& [n, on] : all) s += std::string(s.empty() ? "" : ", ") + n + (on ? " on" : " off");
     return s;
 }

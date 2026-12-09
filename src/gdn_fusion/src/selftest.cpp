@@ -168,7 +168,7 @@ static void TestFilterConfig() {
     CHECK(refused(edited("r_agl", "r_agl: -100"), "r_agl must be > 0") &&
               refused(edited("mag_fusion", "mag_fusion: magic"), "mag_fusion must be"),
           "config: TEST-028 an out-of-range value is an error");
-    CHECK(refused(edited("schema", "schema: 2"), "schema"),
+    CHECK(refused(edited("schema", "schema: 3"), "schema"),
           "config: TEST-028 a file of another schema version is refused");
 
     // What the MC writes with --dump-config loads back to the same numbers, bit for bit.
@@ -796,6 +796,353 @@ static void TestStartError() {
     CHECK(std::abs(co->eskf().pos().x()) < 1e-9 && std::abs(co->eskf().pos().y()) < 1e-9 && none_event &&
               std::abs(std::sqrt(cs->eskf().P()(0, 0)) - 10.0) < 1e-9,
           "scenario: TEST-040 none asked: no move and no event; a 5 m error is told sigma 10 m (the floor)");
+}
+
+// TEST-050 (R3.2): odometry. The config and profile schemas that carry it, the update's
+// measurement model against finite differences, the lever arm, and NavCore's use of
+// consecutive poses: a synthetic flight with odometry as its only aiding in flight.
+static VehicleSensor OdomTestSensor() {  // a lidar mounted upside down, turned 30 deg, off centre
+    VehicleSensor s;
+    s.id = "lidar";
+    s.gdn_input = "odom";
+    s.xyz[0] = 0.1;
+    s.xyz[1] = 0.05;
+    s.xyz[2] = -0.11;
+    s.rpy_deg[0] = 180.0;
+    s.rpy_deg[2] = 30.0;
+    return s;
+}
+
+// Parked 8 s, then along the heading at up to 6 m/s, with two turns, until t_end (s from
+// the start). Heading psi0 = 0.3 rad; the magnetometer, read while parked, says psi0 plus
+// mag_off_deg, which is where the filter's heading starts. Odometry at 10 Hz (if
+// with_odom): the pose of OdomTestSensor() in a frame turned by frame_yaw and moved by
+// frame_t, its position walking off by sigma_v per axis per second (white velocity noise),
+// stamped from 1.8e9 s as ROS time is. gap: no odometry from 30 to 31.5 s. accel_bias: an
+// accelerometer bias the filter doesn't know (body, m/s^2). Returns the true position,
+// velocity and heading at the end through the pointers.
+static void FeedOdomRun(NavCore* c, bool with_odom, double frame_yaw, const Eigen::Vector3d& frame_t, double sigma_v,
+                        double mag_off_deg, bool gap, Eigen::Vector3d* p_end, Eigen::Vector3d* v_end, double* psi_end,
+                        double t_end = 70.0, const Eigen::Vector3d& accel_bias = Eigen::Vector3d::Zero()) {
+    using V3 = Eigen::Vector3d;
+    using M3 = Eigen::Matrix3d;
+    std::mt19937_64 rng(50), rng_odom(51);  // the odometry's noise from its own stream (and distribution:
+    std::normal_distribution<double> n(0.0, 1.0), n_odom(0.0, 1.0);  // one keeps a cached draw)
+    const FilterConfig& fc = DefaultConfig();
+    const V3 m_ref(fc.eskf.mag_ref_north, fc.eskf.mag_ref_east, fc.eskf.mag_ref_down);
+    M3 r_bs;
+    V3 lever;
+    OdomMountFrd(OdomTestSensor(), &r_bs, &lever);
+    c->SetOdomMount(r_bs, lever);
+    const M3 r_a = Eigen::AngleAxisd(frame_yaw, V3::UnitZ()).toRotationMatrix() *
+                   Eigen::AngleAxisd(0.2, V3::UnitX()).toRotationMatrix();  // and tilted: any frame
+    const double dt = 0.01, psi0 = 0.3;
+    double psi = psi0, speed = 0.0;
+    V3 p = V3::Zero(), walk = V3::Zero();
+    for (int i = 0; i * dt < t_end; ++i) {
+        const double tt = i * dt;
+        const double sdot = (tt >= 8.0 && tt < 11.0) ? 2.0 : 0.0;
+        const double psidot = (tt >= 15.0 && tt < 25.0) ? 0.15 : (tt >= 35.0 && tt < 45.0) ? -0.15 : 0.0;
+        const V3 dir(std::cos(psi), std::sin(psi), 0.0), side(-std::sin(psi), std::cos(psi), 0.0);
+        const V3 a_n = sdot * dir + speed * psidot * side;
+        const M3 r_wb = Eigen::AngleAxisd(psi, V3::UnitZ()).toRotationMatrix();
+        const V3 f_b = r_wb.transpose() * (a_n - V3(0.0, 0.0, Eskf::kG));
+        const V3 w_b(0.0, 0.0, psidot);
+        speed += sdot * dt;
+        psi += psidot * dt;
+        p += speed * V3(std::cos(psi), std::sin(psi), 0.0) * dt;
+        const std::uint64_t t_us = 1000000 + static_cast<std::uint64_t>(i) * 10000;
+        // The bias turns on after alignment (alignment would take it as tilt).
+        const V3 ba = tt >= 7.0 ? accel_bias : V3::Zero();
+        c->Imu(t_us, f_b + ba + 0.01 * V3(n(rng), n(rng), n(rng)), w_b + 1e-4 * V3(n(rng), n(rng), n(rng)), 10000);
+        if (i % 10 == 5 && tt < 7.0) {
+            const M3 r_mag = Eigen::AngleAxisd(psi + mag_off_deg * Eskf::kDeg, V3::UnitZ()).toRotationMatrix();
+            c->Mag(r_mag.transpose() * m_ref);
+        }
+        if (with_odom && i % 10 == 3 && !(gap && tt >= 30.0 && tt < 31.5)) {
+            const M3 r_wb2 = Eigen::AngleAxisd(psi, V3::UnitZ()).toRotationMatrix();
+            walk += sigma_v * 0.1 * V3(n_odom(rng_odom), n_odom(rng_odom), n_odom(rng_odom));
+            const V3 p_o = r_a.transpose() * (p + r_wb2 * lever - frame_t) + walk;
+            const Eigen::Quaterniond q_o(r_a.transpose() * r_wb2 * r_bs);
+            c->Odom(1.8e9 + tt, p_o, q_o);
+        }
+    }
+    *p_end = p;
+    *v_end = speed * V3(std::cos(psi), std::sin(psi), 0.0);
+    *psi_end = psi;
+}
+
+static double YawOf(const Eigen::Quaterniond& q) {
+    const Eigen::Vector3d f = q * Eigen::Vector3d::UnitX();
+    return std::atan2(f.y(), f.x());
+}
+
+static void TestOdometry() {
+    using V3 = Eigen::Vector3d;
+    using M3 = Eigen::Matrix3d;
+    std::string err;
+    // --- The filter config: schema 2 adds odom_*; schema 1 (every run log before R3.2)
+    // still reads, with the fingerprint it had.
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(DataPath(kDefaultFilterConfig));
+        for (std::string l; std::getline(f, l);)
+            if (l.rfind("odom_", 0) != 0) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 1" : l);
+    }
+    const std::string tp = "/tmp/gdn_selftest_filter_v1.yaml";
+    {
+        std::ofstream f(tp);
+        for (const auto& l : lines) f << l << "\n";
+    }
+    FilterConfig v1, back, bad;
+    const bool v1_ok = LoadFilterConfig(tp, &v1, &err);
+    { std::ofstream(tp + ".dump") << DumpFilterConfig(v1); }
+    const bool dumped = LoadFilterConfig(tp + ".dump", &back, &err) && back.schema == 1 &&
+                        FilterFingerprint(back) == FilterFingerprint(v1);
+    { std::ofstream(tp + ".bad") << DumpFilterConfig(v1) << "odom_sigma_v: 0.15\n"; }
+    const bool refused = !LoadFilterConfig(tp + ".bad", &bad, &err) && err.find("needs schema 2") != std::string::npos;
+    std::printf("      schema 1 (no odom_*): fingerprint %s, the default's before R3.2 9025345f59ba; now %s\n",
+                v1_ok ? FilterFingerprint(v1).c_str() : "-", FilterFingerprint(DefaultConfig()).c_str());
+    CHECK(v1_ok && v1.schema == 1 && FilterFingerprint(v1) == "9025345f59ba" && dumped && refused &&
+              DefaultConfig().schema == 2,
+          "odom: TEST-050 config schema 1 reads without odom_* and fingerprints as before R3.2 (run logs replay); "
+          "dumps back; an odom_ key in it is refused");
+
+    // --- Profiles: schema 3's aiding.odom.
+    std::string rules;
+    for (const char* r : {"ground", "hover", "transition", "cruise"})
+        for (const char* a : {"agl", "baro", "mag"})
+            rules += std::string("regime.") + r + "." + a + ": " +
+                     (std::string(r) == "ground" && std::string(a) == "agl" ? "false" : "true") + "\n";
+    rules += "regime.ground.zupt: true\n";
+    const std::string lidar =
+        "sensor.lidar.kind: lidar\nsensor.lidar.topic: /livox/lidar\nsensor.lidar.frame_id: livox_frame\n"
+        "sensor.lidar.mount_xyz_m: 0 0 -0.11\nsensor.lidar.mount_rpy_deg: 180 0 0\n"
+        "sensor.lidar.mount_source: placeholder\nsensor.lidar.gdn_input: odom\n";
+    const std::string good3 =
+        ReplaceOnce(kProfileGood, "schema: 1", "schema: 3") + rules + "aiding.odom: true\n" + lidar;
+    VehicleProfile p3, p1, pb;
+    const bool r3 = ParseVehicleProfile(good3, "t", &p3, &err);
+    const bool r1 = ParseVehicleProfile(kProfileGood, "t", &p1, &err);
+    const auto refuses = [&](const std::string& text, const char* expect) {
+        std::string e;
+        const bool no = !ParseVehicleProfile(text, "t", &pb, &e) && e.find(expect) != std::string::npos;
+        if (!no) std::printf("      expected '%s', got: %s\n", expect, e.empty() ? "read" : e.c_str());
+        return no;
+    };
+    const bool missing = refuses(ReplaceOnce(good3, "aiding.odom: true\n", ""), "missing aiding.odom");
+    const bool old = refuses(ReplaceOnce(good3, "schema: 3", "schema: 2"), "aiding.odom needs schema 3");
+    const bool nosensor = refuses(ReplaceOnce(good3, "sensor.lidar.gdn_input: odom", "sensor.lidar.gdn_input: none"),
+                                  "aiding.odom is true");
+    CHECK(r3 && p3.aiding.odom && OdomSensor(p3) != nullptr && OdomSensor(p3)->id == "lidar" && r1 && !p1.aiding.odom &&
+              OdomSensor(p1) == nullptr && missing && old && nosensor && !Aiding{}.odom,
+          "odom: TEST-050 profile schema 3 reads aiding.odom and the odom sensor; missing, in schema 2, or with no "
+          "sensor refused; schema 1 and no profile: off");
+    // The x500's lidar: upside down in FLU is the body's FRD axes, 0.11 m below the IMU.
+    VehicleProfile x500;
+    M3 r_bs;
+    V3 lever;
+    const bool xl = LoadVehicleProfile(DataPath("config/vehicles/x500.yaml"), &x500, &err) && OdomSensor(x500);
+    if (xl) OdomMountFrd(*OdomSensor(x500), &r_bs, &lever);
+    CHECK(xl && !x500.aiding.odom && OdomSensor(x500)->id == "mid360s_lidar" &&
+              (r_bs - M3::Identity()).norm() < 1e-12 && (lever - V3(0.0, 0.0, 0.11)).norm() < 1e-12,
+          "odom: TEST-050 x500 profile: odometry from mid360s_lidar, off; its mount in FRD is the body's axes, "
+          "0.11 m down");
+
+    // --- The measurement model: innovation and its covariance against a finite-difference
+    // Jacobian of v = R^T v_n + (w - b_g) x lever, in a general state (tilted, turning,
+    // moving on all axes, gyro bias, correlated P). A gate of ~0 refuses the update, so
+    // what was formed is recorded and nothing changes.
+    {
+        EskfConfig cfg = Cfg();
+        cfg.odom_gate_chi2 = 1e-30;
+        Eskf e(cfg);
+        const M3 r0 =
+            (Eigen::AngleAxisd(-3.0 * Eskf::kDeg, V3::UnitY()) * Eigen::AngleAxisd(5.0 * Eskf::kDeg, V3::UnitX()))
+                .toRotationMatrix();
+        const V3 w_static(0.001, -0.002, 0.0015);
+        for (int i = 0; i < 2000 && !e.aligned(); ++i) e.FeedStatic(r0.transpose() * V3(0.0, 0.0, -Eskf::kG), w_static);
+        e.TransferAlignYaw(0.7);
+        for (int i = 0; i < 200; ++i)
+            e.Propagate(e.RestSpecificForce() + V3(1.0, 0.5, -0.3), w_static + V3(0.05, 0.02, 0.1), 0.01);
+        const V3 r_l(0.1, 0.05, 0.11), w_m(0.3, -0.2, 0.5), z(1.0, -2.0, 0.5);
+        const V3 pos0 = e.pos();
+        e.ApplyOdom(z, r_l, w_m);
+        const Eskf::UpdateInfo u = e.last_update();
+        const auto h = [&](const Eigen::Quaterniond& q, const V3& v, const V3& bg) {
+            return V3(q.toRotationMatrix().transpose() * v + (w_m - bg).cross(r_l));
+        };
+        const V3 y_test = z - h(e.q(), e.vel(), e.gyro_bias());
+        Eigen::Matrix<double, 3, 19> hn = Eigen::Matrix<double, 3, 19>::Zero();
+        const double eps = 1e-6;
+        for (int j = 0; j < 19; ++j) {
+            V3 dv = V3::Zero(), dth = V3::Zero(), dbg = V3::Zero();
+            if (j >= 3 && j < 6) dv(j - 3) = eps;
+            if (j >= 6 && j < 9) dth(j - 6) = eps;
+            if (j >= 12 && j < 15) dbg(j - 12) = eps;
+            if (dv.isZero() && dth.isZero() && dbg.isZero()) continue;
+            const auto qp = [&](double sgn) {
+                return Eigen::Quaterniond(e.q() * Eigen::Quaterniond(Eigen::AngleAxisd(
+                                                      eps, sgn * (dth.isZero() ? V3::UnitX() : dth.normalized()))));
+            };
+            const Eigen::Quaterniond q_plus = dth.isZero() ? e.q() : qp(1.0), q_minus = dth.isZero() ? e.q() : qp(-1.0);
+            hn.col(j) = (h(q_plus, e.vel() + dv, e.gyro_bias() + dbg) - h(q_minus, e.vel() - dv, e.gyro_bias() - dbg)) /
+                        (2.0 * eps);
+        }
+        const M3 s_num = hn * e.P() * hn.transpose() + cfg.odom_sigma_v * cfg.odom_sigma_v * M3::Identity();
+        const double nis_num = y_test.dot(s_num.ldlt().solve(y_test));
+        double ds = 0.0, dy = 0.0;
+        for (int i = 0; i < 3; ++i) {
+            ds = std::max(ds, std::abs(u.s[i] - s_num(i, i)) / s_num(i, i));
+            dy = std::max(dy, std::abs(u.y[i] - y_test(i)));
+        }
+        std::printf("      innovation %.2e off, S diagonal %.1e relative, NIS %.6g vs %.6g by finite differences\n", dy,
+                    ds, u.nis, nis_num);
+        CHECK(u.sensor == Eskf::Sensor::kOdom && u.dim == 3 && u.reason == Eskf::Reason::kInnovGate && dy < 1e-12 &&
+                  ds < 1e-6 && std::abs(u.nis - nis_num) / nis_num < 1e-6 && e.pos() == pos0,
+              "odom: TEST-050 innovation and its covariance as a finite-difference Jacobian of "
+              "R^T v + (w - b_g) x lever gives them (velocity, attitude, gyro bias); a refused update changes nothing");
+    }
+
+    // --- The lever arm: spinning in place at 1 rad/s, the lidar 0.5 m out moves at 0.5 m/s.
+    {
+        const auto spin = [&](const V3& lever_told, double* v_end, int* applied) {
+            Eskf e(Cfg());
+            for (int i = 0; i < 2000 && !e.aligned(); ++i) e.FeedStatic(V3(0.0, 0.0, -Eskf::kG), V3::Zero());
+            e.TransferAlignYaw(0.0);
+            const V3 w(0.0, 0.0, 1.0), r_l(0.5, 0.0, 0.11);
+            *applied = 0;
+            for (int i = 0; i < 1000; ++i) {
+                e.Propagate(V3(0.0, 0.0, -Eskf::kG), w, 0.01);
+                if (i % 10 == 9) *applied += e.ApplyOdom(w.cross(r_l), lever_told, w) == Eskf::UpdResult::kApplied;
+            }
+            *v_end = e.vel().norm();
+        };
+        double v_right = 0.0, v_wrong = 0.0;
+        int n_right = 0, n_wrong = 0;
+        spin(V3(0.5, 0.0, 0.11), &v_right, &n_right);
+        spin(V3::Zero(), &v_wrong, &n_wrong);
+        std::printf(
+            "      spinning in place: lever known |v| %.3f m/s (%d of 100 applied); lever ignored |v| %.3f m/s "
+            "(%d applied)\n",
+            v_right, n_right, v_wrong, n_wrong);
+        CHECK(v_right < 0.02 && n_right == 100 && (v_wrong > 0.2 || n_wrong < 50),
+              "odom: TEST-050 lever arm: spinning in place, the lidar's 0.5 m/s is put down to the rotation, not to "
+              "the vehicle moving");
+    }
+
+    // --- NavCore: a flight with odometry as the only aiding in flight (no altimeter, no
+    // baro, the magnetometer for the initial heading only, 10 deg off).
+    const std::string mp = "/tmp/gdn_selftest_odom_map.bin";
+    WritePlaneMap(mp, 0.0, 500.0);
+    MapDb map;
+    map.Load(mp);
+    Aiding aid = MakeAiding(false, false, false, true);
+    aid.odom = true;
+    // The mechanics, not the tuning: odometry as noisy as the filter is told (0.15 m/s,
+    // FAST-LIO2's scatter over structure in TEST-049), white, so NIS can be checked.
+    FilterConfig def = DefaultConfig();
+    def.eskf.odom_sigma_v = 0.15;
+    struct NisSink : RecordingSink {
+        std::vector<double> nis;
+        int restarts = 0;
+        void Update(std::uint64_t seq, double t, const Eskf::UpdateInfo& u) override {
+            RecordingSink::Update(seq, t, u);
+            if (u.sensor == Eskf::Sensor::kOdom && u.reason == Eskf::Reason::kApplied) nis.push_back(u.nis);
+        }
+    };
+    const double sv = def.eskf.odom_sigma_v;
+    V3 p_t, v_t;
+    double psi_t = 0.0;
+    // An accelerometer bias the filter doesn't know: odometry holds the velocity, so the
+    // position; the IMU alone runs off quadratically.
+    const V3 ba(0.05, -0.04, 0.0);
+    NisSink with;
+    NavCore cw(def, map, TrnModel::kAgl, &with, aid);
+    FeedOdomRun(&cw, true, 1.2, V3(1000.0, -300.0, 50.0), sv, 0.0, true, &p_t, &v_t, &psi_t, 70.0, ba);
+    NisSink without;
+    Aiding no_odom = aid;
+    no_odom.odom = false;
+    NavCore co(def, map, TrnModel::kAgl, &without, no_odom);
+    FeedOdomRun(&co, true, 1.2, V3(1000.0, -300.0, 50.0), sv, 0.0, true, &p_t, &v_t, &psi_t, 70.0, ba);
+    const double ew = (cw.eskf().pos() - p_t).head<2>().norm(), eo = (co.eskf().pos() - p_t).head<2>().norm();
+    const double vw = (cw.eskf().vel() - v_t).norm(), vo = (co.eskf().vel() - v_t).norm();
+    double nis_mean = 0.0;
+    for (double x : with.nis) nis_mean += x / static_cast<double>(std::max<size_t>(with.nis.size(), 1));
+    bool restart_event = false;
+    for (const std::string& ev : with.events)
+        restart_event = restart_event || ev.find("restarted") != std::string::npos;
+    std::printf(
+        "      70 s, %.0f m flown, accel bias 0.05 m/s^2 unknown: with odometry %.2f m and %.3f m/s off, "
+        "%zu updates, mean NIS %.2f (3 expected), accel bias found (%.3f, %.3f); without %.1f m and %.2f m/s off\n",
+        p_t.norm(), ew, vw, with.nis.size(), nis_mean, cw.eskf().accel_bias().x(), cw.eskf().accel_bias().y(), eo, vo);
+    CHECK(ew < 3.0 && vw < 0.15 && eo > 50.0 && vo > 2.0 &&
+              (cw.eskf().accel_bias().head<2>() - ba.head<2>()).norm() < 0.02,
+          "odom: TEST-050 odometry alone in flight holds velocity and position, and finds an unknown accel bias; "
+          "the IMU alone runs off");
+    CHECK(with.nis.size() > 500 && nis_mean > 2.0 && nis_mean < 4.5 && restart_event && cw.odom_restarts() == 1,
+          "odom: TEST-050 NIS as the noise says (mean near 3 with noise at odom_sigma_v); a 1.5 s gap restarts the "
+          "difference once");
+    // Heading 10 deg off at the start: body velocity can't see it (turning the whole flight
+    // about the vertical changes nothing the IMU or the odometry measure), and the update
+    // mustn't move it either; the heading's sigma grows instead.
+    NisSink hk;
+    NavCore ch(def, map, TrnModel::kAgl, &hk, aid);
+    FeedOdomRun(&ch, true, 1.2, V3::Zero(), sv, 10.0, false, &p_t, &v_t, &psi_t, 70.0);
+    const double yh = std::remainder(YawOf(ch.eskf().q()) - psi_t, 2 * M_PI) / Eskf::kDeg;
+    const double sig_yaw = std::sqrt(ch.eskf().P()(8, 8)) / Eskf::kDeg;
+    std::printf(
+        "      heading 10 deg off at the start: %.2f deg off after 70 s and the turns, sigma %.1f deg "
+        "(5 after alignment)\n",
+        yh, sig_yaw);
+    CHECK(std::abs(yh - 10.0) < 0.5 && sig_yaw > 5.0,
+          "odom: TEST-050 odometry neither corrects nor disturbs heading (unobservable from body velocity); its "
+          "sigma grows");
+    // Where the odometry's frame is doesn't matter (no noise, so the two can be compared).
+    NisSink fa, fb;
+    NavCore ca(def, map, TrnModel::kAgl, &fa, aid), cb(def, map, TrnModel::kAgl, &fb, aid);
+    FeedOdomRun(&ca, true, 0.0, V3::Zero(), 0.0, 10.0, false, &p_t, &v_t, &psi_t, 40.0);
+    FeedOdomRun(&cb, true, 2.5, V3(-5e4, 7e4, 300.0), 0.0, 10.0, false, &p_t, &v_t, &psi_t, 40.0);
+    const double dframe = (ca.eskf().pos() - cb.eskf().pos()).norm() + (ca.eskf().vel() - cb.eskf().vel()).norm() +
+                          ca.eskf().q().angularDistance(cb.eskf().q());
+    std::printf("      odometry frame turned 143 deg and moved 86 km: states differ by %.1e\n", dframe);
+    CHECK(fa.nis.size() > 300 && dframe < 1e-6,
+          "odom: TEST-050 the odometry's own frame (turned, tilted, 86 km away) doesn't matter: only motion is used");
+    // aiding.odom off: every pose 'not used', and the filter runs as with no odometry at all.
+    NisSink off_with, off_without;
+    Aiding off = aid;
+    off.odom = false;
+    NavCore c1(def, map, TrnModel::kAgl, &off_with, off), c2(def, map, TrnModel::kAgl, &off_without, off);
+    FeedOdomRun(&c1, true, 1.2, V3::Zero(), sv, 10.0, false, &p_t, &v_t, &psi_t, 30.0);
+    FeedOdomRun(&c2, false, 1.2, V3::Zero(), sv, 10.0, false, &p_t, &v_t, &psi_t, 30.0);
+    int not_used = 0, other = 0;
+    for (const auto& [seq, u] : off_with.updates)
+        if (u.sensor == Eskf::Sensor::kOdom) (u.reason == Eskf::Reason::kNotUsed ? not_used : other)++;
+    CHECK(not_used > 200 && other == 0 && off_with.states.back() == off_without.states.back(),
+          "odom: TEST-050 aiding.odom off: every pose logged 'not used', and the state is the run's without odometry");
+    // Gaps, stamps going backwards and bad poses only restart the difference.
+    {
+        NisSink k;
+        NavCore c(def, map, TrnModel::kAgl, &k, aid);
+        const Eigen::Quaterniond q = Eigen::Quaterniond::Identity();
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        c.Odom(100.0, V3::Zero(), q);     // first: init
+        c.Odom(100.1, V3(0.5, 0, 0), q);  // differenced (not aligned yet)
+        c.Odom(100.9, V3(1.0, 0, 0), q);  // 0.8 s gap: restart
+        c.Odom(100.8, V3(1.0, 0, 0), q);  // backwards: restart
+        c.Odom(100.9, V3(nan, 0, 0), q);  // bad: refused, nothing kept
+        c.Odom(101.0, V3(1.5, 0, 0), q);  // init again
+        c.Odom(101.1, V3(2.0, 0, 0), q);  // differenced
+        std::vector<Eskf::Reason> rs;
+        for (const auto& [seq, u] : k.updates)
+            if (u.sensor == Eskf::Sensor::kOdom) rs.push_back(u.reason);
+        using R = Eskf::Reason;
+        const std::vector<R> want = {R::kInit,     R::kNotAligned, R::kInit,      R::kInit,
+                                     R::kBadInput, R::kInit,       R::kNotAligned};
+        CHECK(rs == want && c.odom_restarts() == 3,
+              "odom: TEST-050 first pose, a gap over odom_max_dt, a stamp going backwards and a NaN pose each start "
+              "the difference again; nothing is differenced across them");
+    }
 }
 
 int main() {
@@ -1970,6 +2317,12 @@ int main() {
         TestStartError();
     } catch (const std::exception& e) {
         std::printf("FAIL  scenario: TEST-040 threw: %s\n", e.what());
+        g_fail++;
+    }
+    try {
+        TestOdometry();
+    } catch (const std::exception& e) {
+        std::printf("FAIL  odom: TEST-050 threw: %s\n", e.what());
         g_fail++;
     }
 std::printf(g_fail == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", g_fail);

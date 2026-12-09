@@ -12,7 +12,7 @@
 # barometer and magnetometer sit at its origin. The payload's are where Gazebo has them
 # (sim/models/gdn_payload, mounted 0.03 m under base_link by sim/models/standard_vtol_gdn):
 # placeholders until R6.4 measures the real ones.
-schema: 2
+schema: 3
 name: standard_vtol
 description: PX4 standard VTOL (quadplane) with the GDN payload (simulated, R2.3)
 kind: vtol
@@ -28,6 +28,10 @@ aiding.agl: true
 aiding.baro: true
 aiding.mag: true
 aiding.zupt: true
+# Odometry (R3.2): body velocity from LIO on the lidar (sensor mid360s_lidar, gdn_input
+# odom), on /gdn/odom_meas. Off until R3.3 can tell when LIO has failed (TEST-049: it
+# fails silently); a scenario's odometry block turns it on for one run.
+aiding.odom: false
 
 # Rules per flight regime (R2.5b), on top of aiding.*. The regime comes from PX4 (its land
 # detector and status, gdn/flight_regime.hpp): ground (landed or disarmed), hover (flying
@@ -118,9 +122,9 @@ sensor.mid360s_lidar.frame_id: livox_frame
 sensor.mid360s_lidar.mount_xyz_m: 0 0 -0.08
 sensor.mid360s_lidar.mount_rpy_deg: 180 0 0
 sensor.mid360s_lidar.mount_source: placeholder
-sensor.mid360s_lidar.gdn_input: none
+sensor.mid360s_lidar.gdn_input: odom
 sensor.mid360s_lidar.sim: gdn_mid360s_lidar
-sensor.mid360s_lidar.note: upside down, so it sees the ground (R2.4c); LIO is Phase 3
+sensor.mid360s_lidar.note: upside down, so it sees the ground (R2.4c); its LIO odometry (pose of livox_frame) is GDN's odom input on /gdn/odom_meas (R3.2)
 
 sensor.oakd_imu.kind: imu
 sensor.oakd_imu.topic: /oak/imu/data

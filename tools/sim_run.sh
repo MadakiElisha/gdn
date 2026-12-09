@@ -28,6 +28,9 @@
 #                                         # relays PX4's IMU to GDN through the adapter)
 #   GDN_LIGHTING="8 250 0.3" tools/sim_run.sh   # R2.6b: the sun's elevation, azimuth (deg)
 #                                         # and intensity (x the world's; tools/sim_light.py)
+#   GDN_ODOM="sim 0.1 0" tools/sim_run.sh # R3.2a: GDN takes odometry (aiding.odom on, in a copy
+#                                         # of the profile in $LOG): simulated LIO from the truth
+#                                         # (tools/sim_odom.py), noise m/s per axis, scale error
 #   tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml   # R2.6a: a whole scenario
 #   GDN_SIM_CPU=1 tools/sim_run.sh        # no GPU: leave out the OAK-D Lite's cameras and
 #                                         # the Mid-360S lidar, which Gazebo can't render
@@ -89,6 +92,19 @@ python3 tools/sim_vehicles.py world "$VEHICLE" "$WDIR" "$RUN_WORLD" "$LAUNCH" ||
 # settings, aiding and sensors. GDN_PROFILE picks another.
 PROFILE="${GDN_PROFILE:-config/vehicles/$VEHICLE.yaml}"
 [ -f "$ROOT/$PROFILE" ] || [ -f "$PROFILE" ] || die "no vehicle profile $PROFILE (config/vehicles/, R2.5a)"
+# R3.2a: GDN_ODOM="sim SIGMA SCALE", odometry: simulated LIO from the adapter, and GDN on a
+# copy of the profile with aiding.odom on (so the run log carries the profile it ran with).
+ADAPTER_ODOM=()
+if [ -n "${GDN_ODOM:-}" ]; then
+  read -r OD_SRC OD_SIGMA OD_SCALE <<< "$GDN_ODOM"
+  [ "$OD_SRC" = sim ] || die "GDN_ODOM: source '$OD_SRC': only sim so far (FAST-LIO2 live comes with R3.2b)"
+  [ -n "${OD_SIGMA:-}" ] && [ -n "${OD_SCALE:-}" ] || die "GDN_ODOM: \"sim SIGMA SCALE\" (e.g. \"sim 0.1 0\")"
+  grep -q '^aiding.odom: ' "$PROFILE" || die "GDN_ODOM: $PROFILE has no aiding.odom (profile schema 3, R3.2)"
+  sed 's/^aiding\.odom: .*/aiding.odom: true/' "$PROFILE" > "$LOG/profile_odom.yaml"
+  PROFILE="$LOG/profile_odom.yaml"
+  ADAPTER_ODOM=(-p odom_sim:=true -p odom_sigma_mps:="$OD_SIGMA" -p odom_scale:="$OD_SCALE")
+  echo "sim_run: odometry: simulated LIO, $OD_SIGMA m/s per axis, scale error $OD_SCALE; GDN on $PROFILE"
+fi
 printf "vehicle=%s\nworld=%s\nworld_dir=%s\nsite=%s\nlaunch=%s\nprofile=%s\n" "$VEHICLE" "$WORLD" "$WDIR" "$SITE" \
   "$LAUNCH" "$PROFILE" > "$LOG/run_info.txt"
 # GDN's own map: on a site, GLO-30, in the world's frame (origin at the pad); otherwise
@@ -374,7 +390,7 @@ done
 ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:="$LOG/bridge.yaml" > "$LOG/bridge.log" 2>&1 & PIDS+=($!)
 ros2 run gdn_fusion sim_sensors --ros-args --params-file "$ROOT/config/sim/sensors.yaml" "${SIM_SENSOR_ARGS[@]}" \
   > "$LOG/sensors.log" 2>&1 & PIDS+=($!)
-python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p gz_model:="$MODEL_INSTANCE" "${ADAPTER_FAULTS[@]}" ${GDN_SIM_ADAPTER_ARGS:-} \
+python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p gz_model:="$MODEL_INSTANCE" "${ADAPTER_FAULTS[@]}" "${ADAPTER_ODOM[@]}" ${GDN_SIM_ADAPTER_ARGS:-} \
   > "$LOG/adapter.log" 2>&1 & PIDS+=($!)
 
 # GDN in shadow mode. The mag reference is the field Gazebo's magnetometer actually
@@ -421,7 +437,7 @@ if [ -n "${GDN_BAG_IMAGES:-}" ]; then
 fi
 ros2 bag record -s mcap -o "$LOG/sitl_bag" --qos-profile-overrides-path "$ROOT/tools/bag_qos.yaml" \
   /fmu/out/sensor_combined /fmu/out/vehicle_attitude /fmu/out/vehicle_local_position \
-  /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas \
+  /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas /gdn/odom_meas \
   /gdn/sim/truth_odom /gdn/sim/agl_scan /imu/data /livox/imu /oak/imu/data /tfmini/range \
   /oak/left/camera_info /oak/right/camera_info /gdn/sim/raw/imu_h30wp /livox/lidar \
   /gdn/sim/route_start /gdn/sim/fault /gdn/sim/spoof_offset /gdn/sim/image_brightness /gdn/sim/scene_light \

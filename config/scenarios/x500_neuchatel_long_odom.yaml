@@ -1,0 +1,19 @@
+# TEST-050 (R3.2a): as x500_neuchatel_long, and GDN takes odometry: simulated LIO
+# (tools/sim_odom.py: the lidar's pose from the truth at 10 Hz, 0.1 m/s per axis, about
+# FAST-LIO2's over Zurich in TEST-049). About 14 minutes.
+schema: 1
+name: x500_neuchatel_long_odom
+description: as x500_neuchatel_long, with simulated LIO odometry (0.1 m/s per axis) into GDN
+vehicle: x500
+world: ch_neuchatel
+route:
+  legs: 5
+  leg_len_m: 1000
+  clearance_m: 40
+gnss:
+  loss: none
+odometry:
+  source: sim
+  sigma_mps: 0.1
+limits:
+  timeout_s: 2000

@@ -10,6 +10,10 @@
 // The file is flat "key: value" (gdn/kv_file.hpp). Every key in ConfigFields() is
 // required, plus "schema" and "name"; "source" is optional. Anything else is an error,
 // so a typo can't fall back to a value nobody chose.
+//
+// Schema 2 (R3.2) adds the odometry keys (odom_*). Schema 1 still reads, without them, and
+// fingerprints as it always did, so run logs from before R3.2 replay as they ran: they
+// have no odometry input, and their profiles have aiding.odom off.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -26,9 +30,10 @@
 namespace gdn {
 
 inline constexpr const char* kDefaultFilterConfig = "config/filter/default.yaml";
-inline constexpr int kFilterConfigSchema = 1;
+inline constexpr int kFilterConfigSchema = 2;
 
 struct FilterConfig {
+    int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values
     std::string name, source;
     EskfConfig eskf;
     GroundConfig ground;
@@ -39,6 +44,7 @@ struct FilterConfig {
     double gap_att_floor_deg = kUnset;   //   ... plus this
     double gap_vel_accel = kUnset;       // IMU hole: velocity widened by this x hole
     std::string mag_fusion;              // auto | heading | full | align
+    double odom_max_dt = kUnset;         // R3.2: odometry poses further apart than this, s, aren't differenced
 };
 
 struct ConfigField {
@@ -46,6 +52,9 @@ struct ConfigField {
     const char* key;
     std::variant<double*, int*, std::string*> ptr;
     Rule rule;
+    int since = 1;  // the schema that added it
+
+    bool In(const FilterConfig& c) const { return since <= c.schema; }
 };
 
 // The table every reader and writer goes through, in file order.
@@ -103,6 +112,9 @@ inline std::vector<ConfigField> ConfigFields(FilterConfig* c) {
         {"mag_ref_north", &e.mag_ref_north, F::kAny},
         {"mag_ref_east", &e.mag_ref_east, F::kAny},
         {"mag_ref_down", &e.mag_ref_down, F::kAny},
+        {"odom_sigma_v", &e.odom_sigma_v, F::kPositive, 2},
+        {"odom_gate_chi2", &e.odom_gate_chi2, F::kPositive, 2},
+        {"odom_max_dt", &c->odom_max_dt, F::kPositive, 2},
         {"clamp_dv", &e.clamp_dv, F::kPositive},
         {"clamp_dtheta_deg", &e.clamp_dtheta_deg, F::kPositive},
         {"clamp_dva", &e.clamp_dva, F::kPositive},
@@ -135,6 +147,7 @@ inline std::string FieldText(const ConfigField& f) {
 
 inline bool ValidateFilterConfig(const FilterConfig& c, std::string* err) {
     for (const ConfigField& f : ConfigFields(c)) {
+        if (!f.In(c)) continue;
         const std::string k = f.key;
         double v = 0.0;
         if (const auto* p = std::get_if<double*>(&f.ptr)) {
@@ -212,11 +225,12 @@ inline bool FilterConfigFromKeyValues(const std::vector<KeyValue>& kvs, const st
         const std::string where = path + ":" + std::to_string(kv.line) + ": ";
         seen.insert(kv.key);
         if (kv.key == "schema") {
-            if (kv.value != std::to_string(kFilterConfigSchema)) {
-                *err =
-                    where + "schema " + kv.value + ", this build reads schema " + std::to_string(kFilterConfigSchema);
+            if (kv.value != "1" && kv.value != std::to_string(kFilterConfigSchema)) {
+                *err = where + "schema " + kv.value + ", this build reads schemas 1 and " +
+                       std::to_string(kFilterConfigSchema);
                 return false;
             }
+            c.schema = std::atoi(kv.value.c_str());
         } else if (kv.key == "name") {
             c.name = kv.value;
         } else if (kv.key == "source") {
@@ -227,7 +241,14 @@ inline bool FilterConfigFromKeyValues(const std::vector<KeyValue>& kvs, const st
         }
     }
     std::vector<std::string> need = {"schema", "name"};
-    for (const ConfigField& f : ConfigFields(c)) need.emplace_back(f.key);
+    for (const ConfigField& f : ConfigFields(c)) {
+        if (f.In(c)) {
+            need.emplace_back(f.key);
+        } else if (seen.count(f.key)) {
+            *err = path + ": " + f.key + " needs schema " + std::to_string(f.since);
+            return false;
+        }
+    }
     for (const std::string& k : need)
         if (!seen.count(k)) {
             *err = path;
@@ -246,6 +267,7 @@ inline bool FilterConfigFromKeyValues(const std::vector<KeyValue>& kvs, const st
 inline std::string CanonicalFilterText(const FilterConfig& c) {
     std::string s;
     for (const ConfigField& f : ConfigFields(c)) {
+        if (!f.In(c)) continue;
         s += f.key;
         s += "=";
         s += FieldText(f);
@@ -272,6 +294,7 @@ inline std::string FilterOverrides(const FilterConfig& base, const FilterConfig&
     const auto fb = ConfigFields(base), fn = ConfigFields(now);
     std::string s;
     for (size_t i = 0; i < fn.size(); ++i) {
+        if (!fn[i].In(now)) continue;
         const std::string v = FieldText(fn[i]);
         if (v == FieldText(fb[i])) continue;
         if (!s.empty()) s += ", ";
@@ -286,10 +309,11 @@ inline std::string DumpFilterConfig(const FilterConfig& c, const std::string& no
     s += note.empty() ? "" : " (" + note + ")";
     s += "; fingerprint " + FilterFingerprint(c) + ".\n";
     s += "# Every value exactly as run. Comments and units: config/filter/default.yaml.\n";
-    s += "schema: " + std::to_string(kFilterConfigSchema) + "\n";
+    s += "schema: " + std::to_string(c.schema) + "\n";
     s += "name: " + c.name + "\n";
     if (!c.source.empty()) s += "source: " + c.source + "\n";
-    for (const ConfigField& f : ConfigFields(c)) s += std::string(f.key) + ": " + FieldText(f) + "\n";
+    for (const ConfigField& f : ConfigFields(c))
+        if (f.In(c)) s += std::string(f.key) + ": " + FieldText(f) + "\n";
     return s;
 }
 

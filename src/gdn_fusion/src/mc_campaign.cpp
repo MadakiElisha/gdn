@@ -146,6 +146,14 @@ int main(int argc_all, char** argv_all) {
     //                  --q-*, --r-* and --mag options are shorthands for the same.
     //   --dump-config=FILE  write the values run (after overrides) as a config file that
     //                  --config reads back, bit for bit.
+    //   --odom=SIGMA   R3.2: simulated odometry (LIO) at 10 Hz from heading alignment on:
+    //                  the true body-frame velocity plus white noise SIGMA m/s per axis,
+    //                  through Eskf::ApplyOdom (noise in the filter: config odom_sigma_v).
+    //                  Synthetic flights only (level, body x along the track, as the
+    //                  simulated magnetometer assumes).
+    //   --odom-scale=S  R3.2: with --odom, a scale error per flight, 1 sigma (0.005 is 0.5 %).
+    //   --terrain=off  R3.2: no AGL or TRN updates (the altitude datum is still set at the
+    //                  first fix, so the barometer works): what the other aiding does alone.
     // Relative paths resolve against $GDN_ROOT (exported by env.sh).
     std::vector<char*> pos_args;
     std::string model = "ideal", startup = "truth", ground_mode = "imu", trace_path, db_arg;
@@ -156,6 +164,8 @@ int main(int argc_all, char** argv_all) {
     std::vector<double> gnss_free;
     int seed0 = 0;
     double hard_iron = 0.15;
+    double odom_sigma = -1.0, odom_scale = 0.0;  // R3.2
+    bool terrain = true;
     // R1.10: the filter configuration, the same file the node loads.
     std::string config_arg = gdn::kDefaultFilterConfig, dump_config;
     for (int a = 1; a < argc_all; ++a)
@@ -189,6 +199,14 @@ int main(int argc_all, char** argv_all) {
         else if (s.rfind("--window=", 0) == 0) { std::sscanf(s.c_str() + 9, "%lf,%lf", &w0, &w1); window_set = true; }
         else if (s.rfind("--start-error=", 0) == 0) { start_err = std::atof(s.c_str() + 14); start_set = true; }
         else if (s.rfind("--gnss-loss=", 0) == 0) gnss_loss = std::atof(s.c_str() + 12);
+        else if (s.rfind("--odom=", 0) == 0)
+            odom_sigma = std::atof(s.c_str() + 7);
+        else if (s.rfind("--odom-scale=", 0) == 0)
+            odom_scale = std::atof(s.c_str() + 13);
+        else if (s == "--terrain=off")
+            terrain = false;
+        else if (s == "--terrain=on")
+            terrain = true;
         else if (s.rfind("--gnss-free=", 0) == 0) {
             std::stringstream ss(s.substr(12)); std::string tok;
             while (std::getline(ss, tok, ',')) if (!tok.empty()) gnss_free.push_back(std::atof(tok.c_str()));
@@ -259,6 +277,17 @@ int main(int argc_all, char** argv_all) {
             std::printf("ERROR: --imu: %s\n", err.c_str()); return 1;
         }
     }
+    if (odom_sigma >= 0 && !have_truth_imu) {
+        std::printf(
+            "ERROR: --odom needs a synthetic flight (imu_truth.csv in %s): the simulated odometry\n"
+            "  takes the body frame as level and along the track, which a recorded flight isn't.\n",
+            csv_dir.c_str());
+        return 1;
+    }
+    if (odom_scale > 0 && odom_sigma < 0) {
+        std::printf("ERROR: --odom-scale needs --odom\n");
+        return 1;
+    }
     if (use_imu_model && !have_truth_imu) {
         std::printf("ERROR: --imu=%s needs an error-free IMU (imu_truth.csv) in %s. A recorded flight's\n"
                     "  IMU already carries the real sensor's errors: use --imu=recorded.\n",
@@ -296,6 +325,12 @@ int main(int argc_all, char** argv_all) {
     else
         std::printf("imu: recorded (imu.csv as logged, plus a per-flight offset of 0.05 m/s^2 and 0.02 deg/s)\n");
     std::printf("filter: %s\n", gdn::DescribeFilterConfig(fc, config_arg, &fc_file).c_str());
+    if (odom_sigma >= 0)
+        std::printf(
+            "odometry (R3.2): simulated body velocity at 10 Hz, white %.3f m/s per axis, scale error %.2f%% "
+            "per flight (1 sigma); the filter's odom_sigma_v %.3f m/s\n",
+            odom_sigma, 100.0 * odom_scale, cfg.odom_sigma_v);
+    if (!terrain) std::printf("terrain: off (no AGL or TRN updates)\n");
 
     Table imu, lpos;
     if (!imu.Load(csv_dir + (use_imu_model ? "/imu_truth.csv" : "/imu.csv")) || !lpos.Load(csv_dir + "/lpos.csv")) {
@@ -386,6 +421,7 @@ int main(int argc_all, char** argv_all) {
         trace << "seed,t,x,y,tx,ty,err,sigma,nees\n";
     }
     int pass_seeds = 0;
+    long n_odom_applied = 0, n_odom_refused = 0;  // R3.2
 
     for (int seed = seed0; seed < seed0 + nseeds; ++seed) {
         std::mt19937_64 rng(0x47444eULL + static_cast<uint64_t>(seed));
@@ -432,6 +468,11 @@ int main(int argc_all, char** argv_all) {
         const double start_dir = std::uniform_real_distribution<double>(0.0, 2.0 * M_PI)(rng_start);
         bool start_applied = false, handed_over = false;
         int last_g = -1;
+        // R3.2: odometry, own stream.
+        std::mt19937_64 rng_odom(0x4f444fULL + static_cast<uint64_t>(seed));
+        std::normal_distribution<double> d_o(0, 1);
+        const double odom_k = 1.0 + odom_scale * d_o(rng_odom);
+        int last_ko = -1;
         double e_acq = -1.0, max_after_acq = 0.0;
         std::vector<double> gf_max(gnss_free.size(), 0.0);
         std::vector<gdn::ConsistencyStats> gf_c(gnss_free.size());
@@ -525,6 +566,22 @@ int main(int argc_all, char** argv_all) {
                 }
             }
 
+            // R3.2: odometry at 10 Hz, the true body velocity (level, body x along the track,
+            // as the synthetic flights fly) with a scale error and white noise.
+            if (odom_sigma >= 0 && yaw_done) {
+                const int ko = static_cast<int>(std::floor(t * 10.0));
+                if (ko != last_ko) {
+                    last_ko = ko;
+                    const double yaw_t = spd > 0.5 ? std::atan2(lvy[j], lvx[j]) : yaw_park;
+                    const Eigen::Vector3d v_b =
+                        Eigen::AngleAxisd(yaw_t, Eigen::Vector3d::UnitZ()).toRotationMatrix().transpose() *
+                        Eigen::Vector3d(lvx[j], lvy[j], 0.0);
+                    const Eigen::Vector3d noise(d_o(rng_odom), d_o(rng_odom), d_o(rng_odom));
+                    const auto r = eskf.ApplyOdom(odom_k * v_b + odom_sigma * noise, Eigen::Vector3d::Zero(), w_m);
+                    (r == gdn::Eskf::UpdResult::kApplied ? n_odom_applied : n_odom_refused)++;
+                }
+            }
+
             // Barometer at 10 Hz (agl model only; ideal and naive have no baro state).
             const int k10 = static_cast<int>(std::floor(t * 10.0));
             if (model == "agl" && eskf.datum_set() && k10 != last_k10)
@@ -543,7 +600,7 @@ int main(int argc_all, char** argv_all) {
                 gdn::Eskf::UpdResult res;
                 double meas = meas_ideal;
                 if (model == "ideal") {
-                    res = eskf.ApplyTrn(meas, mq, &innov, &S);
+                    res = terrain ? eskf.ApplyTrn(meas, mq, &innov, &S) : gdn::Eskf::UpdResult::kSlopeGate;
                 } else {
                     // Measured height above ground (rangefinder / radar altimeter).
                     const double agl = (H_true - lz[j]) - wq.h + d_a5(rng2) - d_a2(rng2);
@@ -556,7 +613,10 @@ int main(int argc_all, char** argv_all) {
                         eskf.SetAltitudeDatum(mq.h + agl + eskf.pos().z(), fc.datum_sigma_m);
                         eskf.InitBaroBias(baro, fc.baro_init_sigma_m);
                     }
-                    if (model == "naive") {
+                    if (!terrain) {  // R3.2: the datum is set, nothing else
+                        meas = agl;
+                        res = gdn::Eskf::UpdResult::kSlopeGate;
+                    } else if (model == "naive") {
                         // terrain = (datum - (baro - offset)) - agl, no bias state
                         meas = (eskf.altitude_datum() - (baro - b_cal)) - agl;
                         res = eskf.ApplyTrn(meas, mq, &innov, &S);
@@ -660,6 +720,8 @@ int main(int argc_all, char** argv_all) {
     std::printf("consistency by seed: passing %d: over 3 sigma %.2f%%, NEES median %.2f | failing %d: over 3 sigma %.2f%%, NEES median %.2f\n",
                 pass_seeds, cons_pass.over3sigma_pct(), cons_pass.nees_median(),
                 nseeds - pass_seeds, cons_fail.over3sigma_pct(), cons_fail.nees_median());
+    if (odom_sigma >= 0)
+        std::printf("odometry: %ld updates applied, %ld refused (gate or not ready)\n", n_odom_applied, n_odom_refused);
     if (!vpool.empty())
         std::printf("vertical: altitude error p50 %.1f m  p95 %.1f m  max %.1f m\n",
                     Percentile(vpool, 50), Percentile(vpool, 95), Percentile(vpool, 100));

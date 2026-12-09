@@ -43,6 +43,7 @@ This is the technical reference for the estimator. For the project overview see 
 | sub | `/gdn/agl_meas` | `std_msgs/Float64` | height above ground, tilt-corrected, m (`trn_model:=agl`, default) |
 | sub | `/gdn/trn_meas` | `std_msgs/Float64` | terrain elevation under the vehicle, m (`trn_model:=ideal`, legacy) |
 | sub | `/gdn/baro_meas` | `std_msgs/Float64` | barometric altitude, NED z, m |
+| sub | `/gdn/odom_meas` | `nav_msgs/Odometry` | odometry poses (a LIO's, any fixed frame), used when the profile's `aiding.odom` is on (R3.2a) |
 | pub | `/gdn/odom` | `nav_msgs/Odometry` | fused state, frame `map` |
 | pub | `/gdn/sigma` | `std_msgs/Float64` | horizontal position 1-sigma, m (1 Hz) |
 
@@ -77,7 +78,7 @@ Every node run writes one MCAP file (`log/gdn_runs/gdn_<UTC time>/`, parameters
 | Topic | Type | What |
 |---|---|---|
 | `/gdn/log/run_info` | `gdn_msgs/RunInfo` | first message: the config's values, name and fingerprint, overrides, map path and fingerprint, origin, `trn_model`, the build's `git describe` |
-| the input topics | as received | `sensor_combined`, `mag_meas`, `agl_meas`, `baro_meas`, `trn_meas`, PX4's `vehicle_status` and `vehicle_land_detected` (the flight regime, R2.5b), and PX4's local position and attitude (reference only) |
+| the input topics | as received | `sensor_combined`, `mag_meas`, `agl_meas`, `baro_meas`, `trn_meas`, PX4's `vehicle_status` and `vehicle_land_detected` (the flight regime, R2.5b), `odom_meas` (odometry, R3.2a), and PX4's local position and attitude (reference only) |
 | `/gdn/log/state` | `gdn_msgs/NavState` | the state after every input: position, velocity, attitude, biases, covariance diagonal, flags |
 | `/gdn/log/update` | `gdn_msgs/NavUpdate` | every measurement and ZUPT: sensor, decision (applied, gated, or skipped and why), innovation, its predicted variance, NIS, whether a gain limit acted |
 | `/gdn/log/vehicle_profile` | `gdn_msgs/VehicleProfileInfo` | second message, when the node had a vehicle profile (R2.5a): its name, path, fingerprint and text |
@@ -172,6 +173,22 @@ core; the node drops IMU gaps above 0.25 s. Covariance: P ← ΦPΦᵀ + Qc·h, 
    are zeroed before the update, so the covariance matches what was applied.
 7. **Barometer** (`ApplyBaro`): H has 1 at δp_z and δb_baro, so it observes the sum
    z + bias.
+8. **Odometry** (`ApplyOdom`, R3.2a, TEST-050): body-frame velocity, when the profile's
+   `aiding.odom` is on. `NavCore::Odom` makes it from consecutive poses of a LIO
+   (`/gdn/odom_meas`, `nav_msgs/Odometry` in any fixed frame): the velocity between them
+   in the sensor frame at the attitude halfway, turned to the body frame with the
+   profile's mount. The model is v_meas = Rᵀv + (ω − b_g) × lever, so
+   H = [0, Rᵀ, [Rᵀv]×, 0, [lever]×, 0, 0]. No new states.
+   - **Heading isn't observed:** body velocity and the IMU look the same at every
+     heading. A full gain would still move heading (and the vertical gyro bias) through
+     their correlation with velocity, and with nothing to hold it the error grew
+     (TEST-050: 10° became 18°). So the gain is projected off both, and off what they
+     correlate with: K ← K − P E (EᵀPE)⁻¹ EᵀK, with E the body-down direction in the
+     attitude and gyro-bias blocks. Heading stays the mag's.
+   - The baro and mag bias rows are zeroed, gain limits and Joseph form as TRN.
+     3-dof NIS gate `odom_gate_chi2`. The filter is told `odom_sigma_v` per axis from
+     the config, not the message's covariance (FAST-LIO2's says nothing useful, TEST-049).
+     1.0 m/s, well over a good LIO's 0.1, so that a 1% scale error stays consistent.
 
 **Configuration** (R1.10, TEST-028). Every tuning value is in one file,
 `config/filter/default.yaml`, with what each one is for and where its value came from.
@@ -199,7 +216,9 @@ Groups in the file: TRN (`r_trn`, gates), altimeter (`r_agl`, gates, `datum_sigm
 barometer, IMU process noise, static alignment, starting covariance (`p0_*`,
 `yaw_sigma_*`), on-ground detection and ZUPT (`ground_*`, `zupt_sigma_v`), magnetometer
 (`mag_fusion`, noise, `mag_auto_*`, the reference field `mag_ref_*`), gain limits
-(`clamp_*`) and IMU holes (`gap_*`, node only). Other vehicles or sites get their own
+(`clamp_*`), IMU holes (`gap_*`, node only) and odometry (`odom_*`, R3.2a). Schema 2 added
+the odometry keys; a schema 1 file still reads, with the same fingerprint, so older run logs
+replay. Other vehicles or sites get their own
 file in `config/filter/`; the selftest loads every file there.
 
 **Numerical hygiene:** every covariance write passes `Repair()`: an LLT check, and on

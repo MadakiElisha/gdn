@@ -9,6 +9,7 @@
 //                                           origin, version
 //   input topics        as received         /fmu/out/sensor_combined, /gdn/mag_meas,
 //                                           /gdn/agl_meas, /gdn/baro_meas, /gdn/trn_meas,
+//                                           /gdn/odom_meas (R3.2),
 //                                           and the PX4 reference (local position, attitude)
 //   /gdn/log/state      gdn_msgs/NavState   after every input (seq = input number)
 //   /gdn/log/update     gdn_msgs/NavUpdate  every measurement and ZUPT, skipped ones too
@@ -19,6 +20,7 @@
 #include <gdn_msgs/msg/run_info.hpp>
 #include <gdn_msgs/msg/start_error.hpp>
 #include <gdn_msgs/msg/vehicle_profile_info.hpp>
+#include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rosbag2_cpp/writer.hpp>
 #include <rosbag2_storage/storage_options.hpp>
@@ -40,14 +42,29 @@ inline constexpr const char* kTopicUpdate = "/gdn/log/update";
 inline constexpr const char* kTopicEvent = "/gdn/log/event";
 inline constexpr const char* kTopicProfile = "/gdn/log/vehicle_profile";  // R2.5a, after RunInfo
 inline constexpr const char* kTopicStartError = "/gdn/log/start_error";   // R2.6a, after RunInfo (and the profile)
+inline constexpr const char* kTopicOdomIn = "/gdn/odom_meas";  // R3.2: the odometry input (nav_msgs/Odometry)
 
 // The message constants and the core's enums must agree.
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_TRN == static_cast<std::uint8_t>(Eskf::Sensor::kTrn));
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_GNSS == static_cast<std::uint8_t>(Eskf::Sensor::kGnss));
+static_assert(gdn_msgs::msg::NavUpdate::SENSOR_ODOM == static_cast<std::uint8_t>(Eskf::Sensor::kOdom));
 static_assert(gdn_msgs::msg::NavUpdate::APPLIED == static_cast<std::uint8_t>(Eskf::Reason::kApplied));
 static_assert(gdn_msgs::msg::NavUpdate::INNOV_GATE == static_cast<std::uint8_t>(Eskf::Reason::kInnovGate));
 static_assert(gdn_msgs::msg::NavUpdate::NOT_USED == static_cast<std::uint8_t>(Eskf::Reason::kNotUsed));
 static_assert(gdn_msgs::msg::NavEvent::ERROR == static_cast<std::uint8_t>(EventLevel::kError));
+
+// R3.2: what NavCore::Odom takes from an odometry message, the same in the node and the
+// replay: the header stamp (s) and the pose.
+inline double OdomStamp(const nav_msgs::msg::Odometry& m) {
+    return static_cast<double>(m.header.stamp.sec) + 1e-9 * static_cast<double>(m.header.stamp.nanosec);
+}
+inline Eigen::Vector3d OdomPosition(const nav_msgs::msg::Odometry& m) {
+    return {m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.position.z};
+}
+inline Eigen::Quaterniond OdomOrientation(const nav_msgs::msg::Odometry& m) {
+    const auto& o = m.pose.pose.orientation;
+    return {o.w, o.x, o.y, o.z};
+}
 
 // 64-bit FNV-1a of a file's bytes, 16 hex digits ("" if it can't be read).
 inline std::string FileFingerprint(const std::string& path) {
