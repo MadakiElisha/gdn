@@ -207,6 +207,16 @@ public:
                                                trn_model == "ideal" ? gdn::TrnModel::kIdeal : gdn::TrnModel::kAgl,
                                                sink_.get(), have_profile_ ? profile_.aiding : gdn::Aiding{});
         core_->SetStartError(start_n_, start_e_);
+        // R3.2: the odometry sensor's mount, from the profile (its gdn_input odom sensor).
+        if (const gdn::VehicleSensor* os = have_profile_ ? gdn::OdomSensor(profile_) : nullptr) {
+            Eigen::Matrix3d r_bs;
+            Eigen::Vector3d lever;
+            gdn::OdomMountFrd(*os, &r_bs, &lever);
+            core_->SetOdomMount(r_bs, lever);
+            RCLCPP_INFO(get_logger(), "odometry: %s on %s (%s), lever %.3f %.3f %.3f m FRD; aiding.odom %s",
+                        os->id.c_str(), gdn::kTopicOdomIn, os->frame_id.c_str(), lever.x(), lever.y(), lever.z(),
+                        profile_.aiding.odom ? "on" : "off");
+        }
         if (start_n_ != 0.0 || start_e_ != 0.0)
             RCLCPP_WARN(get_logger(), "start error asked: %.1f m north, %.1f m east, applied once heading is aligned",
                         start_n_, start_e_);
@@ -231,6 +241,9 @@ public:
             "/gdn/agl_meas", 10, std::bind(&EskfNode::AglCb, this, std::placeholders::_1));
         baro_sub_ = create_subscription<std_msgs::msg::Float64>(
             "/gdn/baro_meas", qos, std::bind(&EskfNode::BaroCb, this, std::placeholders::_1));
+        // R3.2: odometry in (LIO's nav_msgs/Odometry); used where the profile has aiding.odom.
+        odom_in_sub_ = create_subscription<nav_msgs::msg::Odometry>(
+            gdn::kTopicOdomIn, qos, std::bind(&EskfNode::OdomInCb, this, std::placeholders::_1));
         odom_pub_ = create_publisher<nav_msgs::msg::Odometry>("/gdn/odom", 10);
         sig_pub_ = create_publisher<std_msgs::msg::Float64>("/gdn/sigma", 10);
         sig_timer_ = create_wall_timer(std::chrono::seconds(1), [this]() {
@@ -349,6 +362,11 @@ private:
         }
     }
 
+    void OdomInCb(const nav_msgs::msg::Odometry::ConstSharedPtr& msg) {
+        LogInput(*msg, gdn::kTopicOdomIn);
+        core_->Odom(gdn::OdomStamp(*msg), gdn::OdomPosition(*msg), gdn::OdomOrientation(*msg));
+    }
+
     void BaroCb(const std_msgs::msg::Float64::ConstSharedPtr& msg) {
         LogInput(*msg, "/gdn/baro_meas");
         last_baro_time_ = now();
@@ -364,6 +382,7 @@ private:
     rclcpp::Subscription<px4_msgs::msg::VehicleStatus>::SharedPtr status_sub_;
     rclcpp::Subscription<px4_msgs::msg::VehicleLandDetected>::SharedPtr land_sub_;
     rclcpp::Subscription<geometry_msgs::msg::Vector3>::SharedPtr mag_sub_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_in_sub_;
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr sig_pub_;
     rclcpp::TimerBase::SharedPtr sig_timer_, dbg_timer_;

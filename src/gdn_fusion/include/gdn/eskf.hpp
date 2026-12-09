@@ -63,6 +63,8 @@ struct EskfConfig {
     double p0_gyro_bias_sigma_deg = kUnset;   // deg/s
     double yaw_sigma_transfer_deg = kUnset;   // deg, heading after TransferAlignYaw
     double yaw_sigma_mag_align_deg = kUnset;  // deg, heading after AlignYawFromMag
+    double odom_sigma_v = kUnset;             // m/s per axis, odometry body velocity (R3.2)
+    double odom_gate_chi2 = kUnset;           // odometry gate on the 3-dof Mahalanobis distance squared
 };
 
 class Eskf {
@@ -77,7 +79,7 @@ public:
 
     // R1.11: what the last update did, for the run log. Every Apply* fills it, with the
     // exact reason when nothing was applied (UpdResult lumps several into kSlopeGate).
-    enum class Sensor : std::uint8_t { kNone, kTrn, kAgl, kBaro, kMag3, kMagHeading, kZupt, kGnss };
+    enum class Sensor : std::uint8_t { kNone, kTrn, kAgl, kBaro, kMag3, kMagHeading, kZupt, kGnss, kOdom };
     enum class Reason : std::uint8_t {
         kApplied,     // the update was applied
         kNotAligned,  // no static alignment yet
@@ -628,6 +630,103 @@ public:
     }
     int gnss_updates() const { return n_gnss_; }
 
+    // R3.2: odometry as a body-frame velocity. v_meas is the velocity of the odometry
+    // sensor's origin (the lidar, for LIO) in body FRD axes, made from two consecutive
+    // odometry poses (NavCore::Odom). Being motion between two of the sensor's own poses,
+    // it carries none of the drift of LIO's own frame (TEST-049: position and heading in
+    // that frame run away; the motion between scans doesn't). lever: the sensor's origin
+    // from the IMU in body FRD, m; w_m: the latest gyro reading, rad/s.
+    //   v_meas = R^T v + (w_m - b_g) x lever + noise
+    // With q_true = q Exp(dtheta): R_true^T v = R^T v + [R^T v]x dtheta, and the lever
+    // term moves with the gyro bias as [lever]x db_g. So velocity, tilt, the accel bias
+    // (through the velocity it integrates) and the gyro bias are observed; position only
+    // through the velocity it integrates, and heading not at all (below). Noise:
+    // odom_sigma_v per axis from the filter config (FAST-LIO2's own
+    // covariance says nothing, TEST-049). Gate: odom_gate_chi2 on the 3-dof NIS. Baro and
+    // mag biases get zero gain rows (velocity says nothing about either).
+    UpdResult ApplyOdom(const V3& v_meas, const V3& lever, const V3& w_m) {
+        if (!aligned_ || !yaw_aligned_ || !v_meas.allFinite()) {
+            Note(Sensor::kOdom, !aligned_       ? Reason::kNotAligned
+                                : !yaw_aligned_ ? Reason::kNoHeading
+                                                : Reason::kBadInput);
+            return UpdResult::kSlopeGate;
+        }
+        const Eigen::Matrix3d Rt = q_.toRotationMatrix().transpose();
+        const V3 v_body = Rt * vel_;
+        const V3 omega = w_m - bg_;
+        Eigen::Matrix<double, 3, 19> H = Eigen::Matrix<double, 3, 19>::Zero();
+        H.block<3, 3>(0, 3) = Rt;
+        H.block<3, 3>(0, 6) = Skew(v_body);
+        H.block<3, 3>(0, 12) = Skew(lever);
+        const V3 y = v_meas - (v_body + omega.cross(lever));
+        const double r = cfg_.odom_sigma_v * cfg_.odom_sigma_v;
+        const Eigen::Matrix3d R = r * Eigen::Matrix3d::Identity();
+        const Eigen::Matrix3d S = H * P_ * H.transpose() + R;
+        const Eigen::LDLT<Eigen::Matrix3d> Sl(S);
+        const double d2 = y.dot(Sl.solve(y));
+        Note3(Sensor::kOdom, y, S, d2);
+        if (Sl.info() != Eigen::Success || !std::isfinite(d2) || S.diagonal().minCoeff() <= 0) {
+            upd_.reason = Reason::kNumeric;
+            n_rej_++;
+            n_rej_odom_++;
+            return UpdResult::kInnovGate;
+        }
+        if (d2 > cfg_.odom_gate_chi2) {
+            upd_.reason = Reason::kInnovGate;
+            n_rej_++;
+            n_rej_odom_++;
+            return UpdResult::kInnovGate;
+        }
+        Eigen::Matrix<double, 19, 3> K = P_ * H.transpose() * S.inverse();
+        // Heading: turning the whole flight about the vertical changes neither the IMU's
+        // readings nor a body-frame velocity, so this update says nothing about heading,
+        // nor about the gyro bias about the vertical (only heading would show it).
+        // Linearised at a noisy estimate, the full gain still moves them: 10 deg of
+        // heading error became 18 in 60 s of a synthetic flight with odometry its only
+        // aiding (TEST-050), as ZUPT walked heading 8 deg (TEST-018). Removing only their
+        // gain rows (ApplyZupt's projection) isn't enough here: the position is still
+        // corrected through its correlation with heading, as if heading had been, and
+        // noise pushed it metres off. So the update loses both directions together with
+        // everything correlated with them: with E the two (heading = attitude along the
+        // body-frame vertical u = R^T e_down, and gyro bias along u),
+        //   K <- K - P E (E' P E)^-1 E' K,
+        // after which E' K = 0. The Joseph update below is valid for any gain, so P stays
+        // consistent with what was applied. TEST-050: heading held to 0.1 deg, position
+        // 0.8 m after 300 m, odometry the only aiding in flight.
+        {
+            Eigen::Matrix<double, 19, 2> E = Eigen::Matrix<double, 19, 2>::Zero();
+            const V3 u = q_.conjugate() * V3::UnitZ();
+            E.block<3, 1>(6, 0) = u;
+            E.block<3, 1>(12, 1) = u;
+            const Eigen::Matrix<double, 19, 2> PE = P_ * E;
+            const Eigen::LDLT<Eigen::Matrix2d> EPE(E.transpose() * PE);
+            if (EPE.info() == Eigen::Success && EPE.isPositive()) K -= PE * EPE.solve(E.transpose() * K);
+        }
+        K.row(15).setZero();
+        K.block<3, 3>(16, 0).setZero();
+        LimitGainNoted<3>(K, y, false);
+        x_ += K * y;
+        const M19 IKH = M19::Identity() - K * H;
+        P_ = Repair(IKH * P_ * IKH.transpose() + K * R * K.transpose());
+        pos_ += x_.segment<3>(0);
+        vel_ += x_.segment<3>(3);
+        const double da = x_.segment<3>(6).norm();
+        if (da > 1e-9)
+            q_ = (q_ * Eigen::Quaterniond(Eigen::AngleAxisd(da, x_.segment<3>(6).normalized()))).normalized();
+        ba_ += x_.segment<3>(9);
+        bg_ += x_.segment<3>(12);
+        M19 J = M19::Identity();
+        J.block<3, 3>(6, 6) = Eigen::Matrix3d::Identity() - Skew(x_.segment<3>(6));
+        P_ = Repair(J * P_ * J.transpose());
+        x_.setZero();
+        n_upd_++;
+        n_odom_++;
+        return UpdResult::kApplied;
+    }
+    int odom_updates() const { return n_odom_; }
+
+    int rej_odom() const { return n_rej_odom_; }
+
     // Start the horizontal position somewhere else, with a stated 1-sigma per axis (R1.7
     // start-error scenarios; later, an operator-entered or acquisition fix, R4.1). The
     // position block is decorrelated from everything else; no other state changes.
@@ -804,6 +903,7 @@ private:
     int n_clamp_ = 0;
     int n_mag_full_ = 0, n_mag_head_ = 0;
     int n_gnss_ = 0;
+    int n_odom_ = 0, n_rej_odom_ = 0;
     double mag_dnorm_ = 0.0, mag_ddip_ = 0.0;
     int mag_clean_run_ = 0;
     bool mag_disturbed_ = false;

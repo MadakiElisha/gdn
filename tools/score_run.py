@@ -240,7 +240,7 @@ def read_run(run):
             "state": np.array(st), "updates": upd, "imu_lat": np.array(imu_lat), "cpu": cpu}
 
 
-SENSOR_NAMES = {1: "TRN", 2: "AGL", 3: "baro", 4: "mag (3-axis)", 5: "mag heading", 6: "ZUPT", 7: "GNSS"}
+SENSOR_NAMES = {1: "TRN", 2: "AGL", 3: "baro", 4: "mag (3-axis)", 5: "mag heading", 6: "ZUPT", 7: "GNSS", 8: "odometry"}
 
 
 def score(d):

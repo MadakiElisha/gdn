@@ -70,13 +70,14 @@ public:
 
     // aid: which aiding to use (R2.5a, the vehicle profile's); all on by default, as before.
     NavCore(const FilterConfig& fc, const MapDb& map, TrnModel model, NavSink* sink = nullptr, const Aiding& aid = {})
-        : fc_(fc), map_(map), model_(model), aid_(aid), sink_(sink), eskf_(fc.eskf), ground_(fc.ground) {}
+        : fc_(fc), map_(map), model_(model), sink_(sink), eskf_(fc.eskf), ground_(fc.ground), aid_(aid) {}
 
     // IMU sample: PX4 timestamp (us), specific force (m/s^2), rate (rad/s), and the time
     // the sample's mean covers (sensor_combined gyro_integral_dt, us). Returns true when
     // the filter was propagated (the node publishes odometry then).
     bool Imu(std::uint64_t t_us, const V3& a_m, const V3& w_m, std::uint32_t integral_us) {
         bool propagated = false;
+        last_w_ = w_m;  // R3.2: the odometry lever arm's rate
         if (!eskf_.aligned()) {
             if (eskf_.FeedStatic(a_m, w_m)) {
                 char b[160];
@@ -284,6 +285,63 @@ public:
         Done(false);
     }
 
+    // R3.2: the odometry sensor's mount (OdomMountFrd): rotation from the sensor's frame to
+    // body FRD, and its origin from the IMU in body FRD, m. Set before the first input.
+    void SetOdomMount(const Eigen::Matrix3d& r_body_sensor, const V3& lever_body) {
+        r_bs_ = r_body_sensor;
+        lever_ = lever_body;
+    }
+
+    // R3.2: one odometry pose (nav_msgs/Odometry as received, e.g. FAST-LIO2's): its stamp
+    // (s), and the sensor frame's position and orientation in the odometry's own frame.
+    // That frame is wherever the odometry started and drifts with it (TEST-049), so only
+    // the motion between two consecutive poses is used: the sensor's velocity in its own
+    // axes, v_s = R_mid^T (p_k - p_k-1) / dt (R_mid halfway between the two attitudes),
+    // turned into body axes with the mount and applied as Eskf::ApplyOdom. The first pose,
+    // and the first after a gap of more than odom_max_dt (or a stamp going backwards),
+    // only start the next difference.
+    void Odom(double stamp_s, const V3& p, const Eigen::Quaterniond& q) {
+        if (!aid_.odom) {
+            Skip(Sensor::kOdom, Reason::kNotUsed);
+            Done(false);
+            return;
+        }
+        const double dt = stamp_s - odom_t_;
+        if (!have_odom_ || !(dt > 0.0) || dt > fc_.odom_max_dt || !p.allFinite() || !q.coeffs().allFinite()) {
+            if (have_odom_) {
+                ++n_odom_restart_;
+                char b[160];
+                std::snprintf(b, sizeof b, "odometry: %.3f s since its last pose, restarted from this one (count %d)",
+                              dt, n_odom_restart_);
+                Emit(EventLevel::kWarn, b, n_odom_restart_ % 20 == 1);
+            } else {
+                char b[120];
+                std::snprintf(b, sizeof b, "odometry: first pose at t=%.1f", t_cur_);
+                Emit(EventLevel::kInfo, b, true);
+            }
+            const bool ok = p.allFinite() && q.coeffs().allFinite();
+            have_odom_ = ok;
+            if (ok) {
+                odom_t_ = stamp_s;
+                odom_p_ = p;
+                odom_q_ = q.normalized();
+            }
+            Skip(Sensor::kOdom, ok ? Reason::kInit : Reason::kBadInput);
+            Done(false);
+            return;
+        }
+        const Eigen::Quaterniond qn = q.normalized();
+        const Eigen::Quaterniond q_mid = odom_q_.slerp(0.5, qn);
+        const V3 v_sensor = q_mid.conjugate() * ((p - odom_p_) / dt);
+        odom_t_ = stamp_s;
+        odom_p_ = p;
+        odom_q_ = qn;
+        eskf_.ApplyOdom(r_bs_ * v_sensor, lever_, last_w_);
+        Record(eskf_.last_update());
+        Done(false);
+    }
+    int odom_restarts() const { return n_odom_restart_; }
+
     // R2.6a: a start error (a scenario's; R1.7's in the Monte Carlo): once heading is
     // aligned, the position estimate moves this far from where GDN starts, and the filter is
     // told sigma = max(distance, 10 m) per axis, as mc_campaign --start-error. Set before
@@ -381,10 +439,12 @@ private:
         if (sink_) sink_->Event(seq_, t_cur_, level, text, console);
     }
 
+    // Member order keeps the padding down (clang-tidy's Padding check): the 16-byte-aligned
+    // quaternion first, the aiding switches last.
+    Eigen::Quaterniond odom_q_ = Eigen::Quaterniond::Identity();  // R3.2: the last odometry pose
     FilterConfig fc_;
     const MapDb& map_;
     TrnModel model_;
-    Aiding aid_;
     NavSink* sink_;
     Eskf eskf_;
     GroundMonitor ground_;
@@ -399,6 +459,30 @@ private:
     std::uint8_t arming_ = 0, vehicle_type_ = 0;
     bool in_transition_ = false, landed_ = false, have_status_ = false, have_land_ = false;
     double last_baro_ = 0.0;
+    // R3.2: odometry.
+    V3 last_w_ = V3::Zero();
+    Eigen::Matrix3d r_bs_ = Eigen::Matrix3d::Identity();
+    V3 lever_ = V3::Zero();
+    double odom_t_ = 0.0;
+    V3 odom_p_ = V3::Zero();
+    int n_odom_restart_ = 0;
+    bool have_odom_ = false;
+    Aiding aid_;
 };
+
+// R3.2: a profile sensor's mount as NavCore::SetOdomMount wants it. The profile gives the
+// pose of the sensor's frame in base_link, ROS convention (x forward, y left, z up; roll,
+// pitch, yaw about the fixed x, y, z axes); GDN's body frame is FRD (PX4's), the same
+// origin with y and z flipped.
+inline void OdomMountFrd(const VehicleSensor& s, Eigen::Matrix3d* r_body_sensor, Eigen::Vector3d* lever_body) {
+    const double k = M_PI / 180.0;
+    const Eigen::Matrix3d r_flu = (Eigen::AngleAxisd(s.rpy_deg[2] * k, Eigen::Vector3d::UnitZ()) *
+                                   Eigen::AngleAxisd(s.rpy_deg[1] * k, Eigen::Vector3d::UnitY()) *
+                                   Eigen::AngleAxisd(s.rpy_deg[0] * k, Eigen::Vector3d::UnitX()))
+                                      .toRotationMatrix();
+    const Eigen::Matrix3d f = Eigen::Vector3d(1.0, -1.0, -1.0).asDiagonal();  // FLU <-> FRD
+    *r_body_sensor = f * r_flu;
+    *lever_body = f * Eigen::Vector3d(s.xyz[0], s.xyz[1], s.xyz[2]);
+}
 
 }  // namespace gdn

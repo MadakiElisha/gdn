@@ -9,6 +9,9 @@ configuration is ('#' comments, a key given twice is an error, unknown keys are 
   filter_config                       the filter settings file (config/filter/...)
   filter.<key>: value                 optional overrides of that file
   aiding.agl / .baro / .mag / .zupt   true | false: which aiding GDN uses
+  aiding.odom                         (schema 3, R3.2) true | false: odometry, body velocity
+                                      from the poses of the sensor whose gdn_input is odom
+                                      (LIO on the lidar). Schemas 1 and 2 read with it off.
   regime.<regime>.agl / .baro / .mag  true | false, for ground, hover, transition and cruise
   regime.ground.zupt                  (schema 2, R2.5b): what each flight regime from PX4
                                       allows on top of aiding.*; zero-velocity updates only
@@ -23,7 +26,8 @@ configuration is ('#' comments, a key given twice is an error, unknown keys are 
                   x forward, y left, z up; roll, pitch, yaw about fixed x, y, z, as in
                   SDF and URDF): the extrinsics
       mount_source  placeholder | measured (R6.4 measures them)
-      gdn_input   imu | agl | baro | mag | none: which GDN input it feeds
+      gdn_input   imu | agl | baro | mag | odom | none: which GDN input it feeds (odom:
+                  its odometry, LIO for the lidar, on /gdn/odom_meas)
       noise       optional: the sensor's noise model file (config/imu/...)
       sim         optional: the Gazebo sensor it is in simulation (a payload sensor's
                   name, or autopilot:<PX4 model sensor>)
@@ -39,8 +43,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = "2"
-SCHEMAS = ("1", "2")
+SCHEMA = "3"
+SCHEMAS = ("1", "2", "3")
 REGIMES = ("ground", "hover", "transition", "cruise")
 DEFAULT_RULES = {"ground": {"agl": False, "baro": True, "mag": True, "zupt": True},
                  "hover": {"agl": True, "baro": True, "mag": True},
@@ -48,8 +52,9 @@ DEFAULT_RULES = {"ground": {"agl": False, "baro": True, "mag": True, "zupt": Tru
                  "cruise": {"agl": True, "baro": True, "mag": True}}
 KINDS = ("multirotor", "vtol", "fixedwing")
 SENSOR_KINDS = ("imu", "lidar", "camera", "range", "radar_altimeter", "baro", "mag")
-GDN_INPUTS = ("imu", "agl", "baro", "mag", "none")
-AIDING = ("agl", "baro", "mag", "zupt")
+GDN_INPUTS = ("imu", "agl", "baro", "mag", "odom", "none")
+AIDING = ("agl", "baro", "mag", "zupt", "odom")
+AIDING_SINCE = {"odom": "3"}          # an aiding added by a later schema; off before it
 TOP_REQUIRED = ("schema", "name", "kind", "px4_airframe", "sim_model", "filter_config")
 TOP_OPTIONAL = ("description", "note")
 SENSOR_REQUIRED = ("kind", "topic", "frame_id", "mount_xyz_m", "mount_rpy_deg", "mount_source", "gdn_input")
@@ -146,7 +151,7 @@ def parse(text, label="profile", root=ROOT):
         raise ProfileError(f"{label}:{line['schema']}: schema {top['schema']}, this reads schemas {', '.join(SCHEMAS)}")
     if top["schema"] == "1" and rules_seen:
         raise ProfileError(f"{label}: regime rules need schema 2")
-    if top["schema"] == "2":
+    if top["schema"] in ("2", "3"):
         for r in REGIMES:
             for a in ("agl", "baro", "mag") + (("zupt",) if r == "ground" else ()):
                 if f"{r}.{a}" not in rules_seen:
@@ -154,7 +159,12 @@ def parse(text, label="profile", root=ROOT):
     if top["kind"] not in KINDS:
         raise ProfileError(f"{label}:{line['kind']}: kind must be one of {', '.join(KINDS)}")
     for a in AIDING:
-        if a not in aid:
+        since = AIDING_SINCE.get(a, "1")
+        if int(top["schema"]) < int(since):
+            if a in aid:
+                raise ProfileError(f"{label}:{line['aiding.' + a]}: aiding.{a} needs schema {since}")
+            aid[a] = False
+        elif a not in aid:
             raise ProfileError(f"{label}: missing aiding.{a}")
     fc = root / top["filter_config"]
     if not fc.exists():
@@ -184,7 +194,7 @@ def parse(text, label="profile", root=ROOT):
             raise ProfileError(f"{w['noise']}: no such file {s['noise']}")
         out_s[sid] = s
     # Each GDN input from exactly one sensor; an aiding switched on needs its sensor.
-    for inp in ("imu", "agl", "baro", "mag"):
+    for inp in ("imu", "agl", "baro", "mag", "odom"):
         n = [sid for sid, s in out_s.items() if s["gdn_input"] == inp]
         if len(n) > 1:
             raise ProfileError(f"{label}: gdn_input {inp} from more than one sensor ({', '.join(n)})")

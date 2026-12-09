@@ -37,11 +37,16 @@ Lighting (R2.6b): every second, the light the OAK-D Lite's left camera sees, on
 its mean as a fraction of full scale), and the mean brightness (0-255) of the image it
 sends after its auto-exposure (sim_sensors), on /gdn/sim/image_brightness.
 
+Odometry (R3.2a, tools/sim_odom.py): with odom_sim:=true, simulated LIO on /gdn/odom_meas
+(nav_msgs/Odometry, 10 Hz): the lidar frame's pose in a frame of its own, as FAST-LIO2's,
+drifting with white velocity noise odom_sigma_mps per axis and a scale error odom_scale.
+
 Parameters: world_info (data/sim/<world>/world_info.txt), agl_source (auto|lidar|truth),
 agl_rate_hz (2), baro_bias_m (0), baro_drift_m_per_min (0), max_tilt_deg (35),
 gz_model (the vehicle's Gazebo name, for the window's follow camera; default the
 world's x500), gz_follow (true), gz_follow_offset (-1.8,0,0.7), faults (""),
-imu_relay (false), fault_seed (0).
+imu_relay (false), fault_seed (0), odom_sim (false), odom_sigma_mps (0.1), odom_scale (0),
+odom_seed (0).
 """
 import math
 import os
@@ -53,6 +58,7 @@ from pathlib import Path
 
 import numpy as np
 import rclpy
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, qos_profile_sensor_data
 from geometry_msgs.msg import PointStamped, PoseStamped, TransformStamped, Vector3
@@ -66,6 +72,7 @@ from tf2_ros import TransformBroadcaster
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gdn_paths import ROOT, load_map  # noqa: E402
 import sim_faults  # noqa: E402
+import sim_odom  # noqa: E402
 
 
 def pressure_altitude(p_pa):
@@ -135,6 +142,21 @@ class SimAdapter(Node):
             reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=1))
         self.pub_light = self.create_publisher(Float64, "/gdn/sim/scene_light", 10)
         self.last_bright = self.last_light = 0.0
+        # R3.2a: simulated LIO, the payload's lidar (its pose in the payload, from the SDF).
+        self.odom = None
+        if self.declare_parameter("odom_sim", False).value:
+            import check_profiles
+            sdf = check_profiles.strip_comments((ROOT / "sim/models/gdn_payload/model.sdf").read_text())
+            T_ps = check_profiles.payload_sensors(sdf)["gdn_mid360s_lidar"][1]
+            # Either type: "-p odom_scale:=0" arrives as an integer (TEST-050's first run).
+            dyn = ParameterDescriptor(dynamic_typing=True)
+            sigma = float(self.declare_parameter("odom_sigma_mps", 0.1, dyn).value)
+            scale = float(self.declare_parameter("odom_scale", 0.0, dyn).value)
+            self.odom = sim_odom.SimOdometry(T_ps, sigma, scale, seed=int(self.declare_parameter("odom_seed", 0).value))
+            self.pub_odom = self.create_publisher(Odometry, "/gdn/odom_meas", 10)
+            self.n_odom = 0
+            self.get_logger().info(f"simulated LIO on /gdn/odom_meas: livox_frame, 10 Hz, noise {sigma:g} m/s per "
+                                   f"axis, scale error {100 * scale:g} %")
         if imu_relay:
             self.pub_imu = self.create_publisher(SensorCombined, "/gdn/sim/imu_relay", qos_profile_sensor_data)
             self.create_subscription(SensorCombined, "/fmu/out/sensor_combined", self.on_imu, qos_profile_sensor_data)
@@ -310,6 +332,8 @@ class SimAdapter(Node):
         self.truth = (p.y, p.x, p.z)
         o = msg.pose.pose.orientation
         self.q_truth = (o.w, o.x, o.y, o.z)
+        if self.odom is not None:
+            self.publish_odom(msg)
         t = self.now_s()
         if t - self.last_tf >= 0.05:                        # the "drone" frame for RViz, 20 Hz
             self.last_tf = t
@@ -338,6 +362,24 @@ class SimAdapter(Node):
             self.tpath.poses.append(ps)
             self.tpath.header.stamp = pt.header.stamp
             self.pub_tpath.publish(self.tpath)
+
+    def publish_odom(self, truth):
+        """R3.2a: simulated LIO from the truth, stamped with the truth's (Gazebo) time."""
+        st = truth.header.stamp
+        p, o = truth.pose.pose.position, truth.pose.pose.orientation
+        r = self.odom.update(st.sec + 1e-9 * st.nanosec, np.array([p.x, p.y, p.z]),
+                             sim_odom.quat_to_rot(o.w, o.x, o.y, o.z))
+        if r is None:
+            return
+        m = Odometry()
+        m.header.stamp = st
+        m.header.frame_id = "lio_init"
+        m.child_frame_id = "livox_frame"
+        (m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.position.z) = (float(v) for v in r[0])
+        q = m.pose.pose.orientation
+        q.w, q.x, q.y, q.z = (float(v) for v in r[1])
+        self.pub_odom.publish(m)
+        self.n_odom += 1
 
     def gz_follow(self):
         """Point Gazebo's window camera at the drone and keep it there (its "Follow"),
@@ -381,6 +423,9 @@ class SimAdapter(Node):
 
     def report(self):
         msg = f"rates over 10 s: radar {self.n_scan / 10:.0f} Hz, mag {self.n_mag / 10:.0f} Hz, baro {self.n_baro / 10:.0f} Hz"
+        if self.odom is not None:
+            msg += f", odometry {self.n_odom / 10:.0f} Hz"
+            self.n_odom = 0
         if self.resid:
             r = np.array(self.resid)
             msg += (f"; radar AGL minus map-predicted AGL: mean {r.mean():+.2f} m, rms {np.sqrt((r ** 2).mean()):.2f} m, "

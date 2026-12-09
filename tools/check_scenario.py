@@ -26,6 +26,9 @@ for the bag and GDN's run log (the dev image).
     light the OAK-D Lite sees (Gazebo's raw linear image, before its auto-exposure)
     answers it: darker by at least half the asked change against the x500's over
     Emmental in the world's own light (TEST-041);
+  - odometry (R3.2a): GDN ran on a profile with aiding.odom on, its run log holds the
+    odometry at 10 Hz (within 10%) over the route, and at least 95% of the odometry
+    updates there were applied; without odometry, none arrived and none was applied;
   - start error: once GDN's heading was aligned its position was the asked distance (1 m)
     and bearing (2 deg) from the truth; without one, within 5 m;
   - wind: the run's world and server config carry it, and the vehicle leaned or crabbed
@@ -68,6 +71,10 @@ FAULT_TOPICS = {"agl": "/gdn/agl_meas", "baro": "/gdn/baro_meas", "mag": "/gdn/m
 # (darker), or at least that much brighter for k > 1. The image the camera sends is held
 # near mid-grey by its auto-exposure (sim_sensors), so it isn't the measure.
 LIGHT_REF = {("x500", "ch_emmental"): 0.2025}
+# R3.2a: the simulated LIO's rate (tools/sim_odom.py, 10 Hz), and the share of its updates
+# on the route the filter must apply.
+ODOM_HZ, ODOM_HZ_TOL, ODOM_APPLIED_MIN = 10.0, 0.10, 0.95
+SENSOR_ODOM, APPLIED, INIT = 8, 0, 10
 
 
 def ck(ok, what, detail=""):
@@ -392,6 +399,35 @@ def check_faults(sc, run, runlog, t_route0):
     return ok
 
 
+def check_odometry(sc, run, info, runlog, t_route0, t_route1):
+    import check_sim_sensors as cs
+    got = cs.read_bag(runlog, ["/gdn/odom_meas", "/gdn/log/update"])[1]
+    meas = [t for t, _ in got["/gdn/odom_meas"]]
+    upd = [(t, m.reason) for t, m in got["/gdn/log/update"] if m.sensor == SENSOR_ODOM]
+    od = sc["odometry"]
+    if not od:
+        return ck(not meas and not any(r == APPLIED for _, r in upd), "no odometry arrived or was applied (none asked)",
+                  f"{len(meas)} messages, {sum(r == APPLIED for _, r in upd)} applied" if meas or upd else "")
+    ok = True
+    prof = Path(info.get("profile", ""))
+    prof = prof if prof.is_absolute() else ROOT / prof
+    on = prof.exists() and re.search(r"^aiding\.odom:\s*true\b", prof.read_text(), re.M) is not None
+    ok &= ck(on, "GDN ran with odometry on (aiding.odom: true in its profile)", str(prof))
+    if t_route0 is None or t_route1 is None:
+        return ck(False, "the route's start and end found (odometry is judged over the route)")
+    span = t_route1 - t_route0
+    n = sum(t_route0 <= t <= t_route1 for t in meas)
+    hz = n / span if span > 0 else 0.0
+    ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"odometry in GDN's inputs at {ODOM_HZ:g} Hz on the route",
+             f"{n} messages in {span:.0f} s, {hz:.2f} Hz")
+    on_route = [r for t, r in upd if t_route0 <= t <= t_route1 and r != INIT]
+    applied = sum(r == APPLIED for r in on_route)
+    frac = applied / len(on_route) if on_route else 0.0
+    ok &= ck(frac >= ODOM_APPLIED_MIN, f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied",
+             f"{applied} of {len(on_route)} ({100 * frac:.1f}%), {sum(r == INIT for _, r in upd)} restarts")
+    return ok
+
+
 def check_lighting(sc, run):
     import check_sim_sensors as cs
     import sim_light
@@ -545,9 +581,10 @@ def check_run(run, sc):
                      f"{CALM_MAX_DEG[group]:g} deg)", f"{deg:.2f} deg")
         else:
             note(f"no-wind {what.split(' (')[0]} not judged: the route wasn't flown whole (legs that cancel)")
-    # Faults and lighting (R2.6b).
+    # Faults and lighting (R2.6b), odometry (R3.2a).
     if runlog is not None:
         ok &= check_faults(sc, run, runlog, route_start_time(run))
+        ok &= check_odometry(sc, run, info, runlog, t_route0, t_route1)
     ok &= check_lighting(sc, run)
     # Recording and teardown, from the runner.
     if res is not None:

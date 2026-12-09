@@ -292,6 +292,18 @@ def selfcheck():
     ok &= bad(good2.replace("regime.cruise.mag: true\n", ""), "missing regime.cruise.mag", "a missing regime rule")
     ok &= bad(GOOD + "regime.hover.agl: true\n", "need schema 2", "regime rules in a schema 1 profile")
     ok &= bad(good2.replace("regime.hover.agl", "regime.taxi.agl"), "unknown regime", "an unknown regime")
+    # Schema 3 (R3.2): aiding.odom, required, and a sensor with gdn_input odom to feed it.
+    lidar = ("sensor.lidar.kind: lidar\nsensor.lidar.topic: /livox/lidar\nsensor.lidar.frame_id: livox_frame\n"
+             "sensor.lidar.mount_xyz_m: 0 0 -0.11\nsensor.lidar.mount_rpy_deg: 180 0 0\n"
+             "sensor.lidar.mount_source: placeholder\nsensor.lidar.gdn_input: odom\n")
+    good3 = good2.replace("schema: 2", "schema: 3") + "aiding.odom: true\n" + lidar
+    p3 = vp.parse(good3, "t")
+    ok &= ck(p3["aiding"]["odom"] and p3["sensors"]["lidar"]["gdn_input"] == "odom" and not p["aiding"]["odom"]
+             and not p2["aiding"]["odom"], "selfcheck: schema 3 reads aiding.odom; schemas 1 and 2 read with it off")
+    ok &= bad(good3.replace("aiding.odom: true\n", ""), "missing aiding.odom", "schema 3 without aiding.odom")
+    ok &= bad(good2 + "aiding.odom: false\n", "needs schema 3", "aiding.odom in a schema 2 profile")
+    ok &= bad(good3.replace("sensor.lidar.gdn_input: odom", "sensor.lidar.gdn_input: none"), "aiding.odom is true",
+              "odometry aiding with no odometry sensor")
     # Fingerprint: comments, order and spacing don't count; a value does.
     lines = GOOD.splitlines()
     shuffled = "# a comment\n" + "\n".join(reversed(lines)).replace(": ", ":   ") + "\n"

@@ -13,9 +13,12 @@
 #
 # Units are the code's: SI, angles in radians unless the key ends in _deg. Variances are
 # marked ^2; "sigma" values are 1 sigma.
-schema: 1
+#
+# Schema 2 (R3.2) added the odometry keys (odom_*); a schema 1 file (a run log from before
+# R3.2) still reads without them, with the fingerprint it had.
+schema: 2
 name: default
-source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4)
+source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050)
 
 # --- TRN: terrain height measured directly (the "ideal" measurement model) ------------
 r_trn: 400                 # m^2
@@ -108,6 +111,25 @@ mag_auto_hold: 0           # updates
 mag_ref_north: 21.5        # uT
 mag_ref_east: 1.3          # uT
 mag_ref_down: 42.3         # uT
+
+# --- Odometry (R3.2) -------------------------------------------------------------------
+# Body-frame velocity of the odometry sensor, made from two consecutive LIO poses
+# (gdn/nav_core.hpp: NavCore::Odom), used only where the vehicle profile has aiding.odom.
+# The message's own covariance is ignored: FAST-LIO2's stayed at metres while it was
+# hundreds of km off (TEST-049).
+# odom_sigma_v is white noise in the filter, but LIO's error isn't only white. Against the
+# truth in TEST-049's healthy windows over terrain with structure, FAST-LIO2's 10 Hz body
+# velocity scattered 0.04 to 0.24 m/s per axis, and was off on average by up to 0.06 m/s
+# over a flight (1 % of 6 m/s). Told 0.15 m/s, the filter can't hold such a bias: in the
+# Monte Carlo (TEST-050, 30 m/s, 10 min without GNSS) a 0.5 % scale error put 4 to 15 %
+# of errors outside 3 sigma. It needs about 6 to 7 times the bias in m/s: 1.0 kept a 0.5 %
+# scale error at 30 m/s (0.15 m/s) inside 3 sigma with and without terrain, and was as
+# accurate or better (CEP95 9.5 vs 12.1 m over Zermatt); with no bias it cost 0.7 m of
+# CEP95 (9.8 vs 9.1 m) with odometry the only aiding. At the x500's 6 to 10 m/s it covers
+# a scale error of about 1.5 to 2.5 %. R3.2b measures the real FAST-LIO2's.
+odom_sigma_v: 1.0          # m/s per axis
+odom_gate_chi2: 16.3       # 3-dof NIS gate (chi-square 99.9 %)
+odom_max_dt: 0.5           # s: poses further apart (dropped scans) restart the difference; FAST-LIO2 gives 10 Hz
 
 # --- Gain limits per update (R1.4) ---------------------------------------------------
 # A block's gain is scaled down until its correction fits the limit (the covariance

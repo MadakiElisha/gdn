@@ -170,6 +170,12 @@ beside the point below, on higher or lower ground.
   noise, no tilt error) against as flown, and compare GDN's drift. Runs vary a lot (the
   same x500 route scored 33 m and 4 km over the whole run on two flights in TEST-034),
   so it needs several.
+- **TEST-050 (R3.2a) ran the test above over Zermatt, and it's the cause there.** The x500
+  at 40 m with odometry: the radar against the true map went from 1 to 3 m RMS to 12 to
+  27 m at 180 to 235 s into the route, GDN's altimeter innovations to 30 to 100 m, and it
+  was thrown (13.9 km) in one of two runs; both runs without odometry were thrown at the
+  same place (15 and 197 km). With `agl_source:=truth` both runs with odometry held (15 m
+  CEP95, 1 to 3 m at the end). Velocity aiding doesn't cure this; the fix below does.
 - **Fix:** predict the measurement along the beam (attitude and map) in GDN's TRN
   update, instead of converting it to a height straight below. A real radar altimeter's
   wide beam returns the nearest ground rather than a point; that model is R8.4's. R8.2

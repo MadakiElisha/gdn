@@ -1,0 +1,18 @@
+imu: h30wp (WHEELTEC H30WP (Yesense), 2.25 h bench log 2026-11-09 by tools/h30wp_log.py, first 15 min dropped; the room warmed after the AC went off (TEST-024), 2.0 h static) on imu_truth.csv
+filter: default (config/filter/default.yaml), fingerprint c56c3d9312d0; overrides odom_sigma_v=0.15
+odometry (R3.2): simulated body velocity at 10 Hz, white 0.150 m/s per axis, scale error 0.00% per flight (1 sigma); the filter's odom_sigma_v 0.150 m/s
+scenario: GNSS (simulated, 5 Hz, 1.5 m and 0.1 m/s per axis) until t=150 s, then lost; the filter keeps its covariance (handover). Scored from the loss.
+maps: world zermatt.bin, onboard zermatt.bin (same map: no map error)
+MC campaign: 40 seeds, model agl, startup node (IMU ground, mag auto), baro drift 0.0 m, window 150-750 s, pooled n=48040
+airborne latch: 40/40 seeds, t median 30.52 s
+CEP50: 2.2 m  CEP95: 6.4 m  MAX: 16.5 m  in-spec(<100 m): 100.0%
+per-seed RMS: median 3.2 m  p95 4.3 m  worst 5.0 m  passing(<100 m): 40/40
+consistency: NEES mean 1.24 median 0.85 (consistent: 2, 1.39), outside 3-sigma ellipse 0.1% (1.1%)
+consistency: error > 3 x published sigma 0.00% (REQ-INT-001: at most 1%)
+consistency: NIS mean 0.30 median 0.13 (consistent: 1, 0.45), NIS > 9 0.0% (0.27%), n=48040
+consistency by seed: passing 40: over 3 sigma 0.00%, NEES median 0.85 | failing 0: over 3 sigma 0.00%, NEES median 0.00
+odometry: 369704 updates applied, 296 refused (gate or not ready)
+vertical: altitude error p50 0.3 m  p95 1.0 m  max 2.3 m
+handover at t=150 s: filter sigma median 0.25 m, error median 0.23 m (p95 0.36 m)
+GNSS-free 300 s: CEP50 1.7 m  CEP95 5.5 m  max 12.3 m  over 3 sigma 0.00%  flights never over 100 m: 40/40
+GNSS-free 600 s: CEP50 2.2 m  CEP95 6.4 m  max 16.5 m  over 3 sigma 0.00%  flights never over 100 m: 40/40

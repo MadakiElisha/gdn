@@ -157,14 +157,17 @@ jobs:
       # stuck values, noise bursts and a spoof's offset (TEST-041). The fault logic itself
       # too (tools/sim_faults.py). R2.8: the generated matrix scenarios match
       # config/scenario_matrix.yaml and every pair of levels flies (TEST-044), and the
-      # pairwise cover on made-up factors. The runs need the simulation.
-      - name: Scenario files and scenario check self-check (R2.6a, R2.6b)
+      # pairwise cover on made-up factors. R3.2a: the simulated LIO's odometry (velocity
+      # from consecutive poses back to the truth's, its noise and scale error as asked).
+      # The runs need the simulation.
+      - name: Scenario files and scenario check self-check (R2.6a, R2.6b, R3.2a)
         run: |
           python3 tools/scenario.py --check
           python3 tools/scenario_matrix.py --selfcheck
           python3 tools/scenario_matrix.py --check
           python3 tools/check_scenario.py --selfcheck
           python3 tools/sim_faults.py --selfcheck
+          python3 tools/sim_odom.py --selfcheck
 
       # R2.7a: the run scorer's metrics on made-up data with known answers: CEP50/95 of a
       # circular Gaussian, NEES and NIS of honest errors, the score windows, time to

@@ -1,0 +1,16 @@
+# TEST-050 (R3.2a): the baseline for x500_neuchatel_long_odom. GDN on terrain, AGL, baro and
+# magnetometer, no GNSS (GDN never takes it in SITL; PX4 keeps its own, so the whole route is
+# flown). About 10 minutes of route, 14 in all.
+schema: 1
+name: x500_neuchatel_long
+description: x500 over ch_neuchatel, 5 x 1000 m at 40 m clearance, no odometry (TEST-050's baseline)
+vehicle: x500
+world: ch_neuchatel
+route:
+  legs: 5
+  leg_len_m: 1000
+  clearance_m: 40
+gnss:
+  loss: none
+limits:
+  timeout_s: 2000

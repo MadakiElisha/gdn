@@ -266,6 +266,12 @@ int main(int argc, char** argv) {
     gdn::NavCore core(fc, map, info.trn_model == "ideal" ? gdn::TrnModel::kIdeal : gdn::TrnModel::kAgl, &sink,
                       have_profile ? profile.aiding : gdn::Aiding{});
     if (have_start_error) core.SetStartError(start_error.north_m, start_error.east_m);
+    if (const gdn::VehicleSensor* os = have_profile ? gdn::OdomSensor(profile) : nullptr) {  // R3.2
+        Eigen::Matrix3d r_bs;
+        Eigen::Vector3d lever;
+        gdn::OdomMountFrd(*os, &r_bs, &lever);
+        core.SetOdomMount(r_bs, lever);
+    }
 
     std::uint64_t n_in = 0, n_state = 0, n_upd = 0, n_ev = 0;
     std::string diff;  // the first difference
@@ -298,6 +304,11 @@ int main(int argc, char** argv) {
                 core.Baro(v.data);
             else
                 core.Trn(v.data);
+            ++n_in;
+        } else if (topic == gdn::kTopicOdomIn) {  // R3.2
+            const auto o = Decode<nav_msgs::msg::Odometry>(*m);
+            if (out_sink) writer.Write(o, topic, clock_ns);
+            core.Odom(gdn::OdomStamp(o), gdn::OdomPosition(o), gdn::OdomOrientation(o));
             ++n_in;
         } else if (topic == "/fmu/out/vehicle_local_position") {
             if (out_sink) writer.Write(Decode<px4_msgs::msg::VehicleLocalPosition>(*m), topic, clock_ns);

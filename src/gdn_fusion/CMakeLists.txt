@@ -53,7 +53,7 @@ add_dependencies(eskf_node gdn_version)
 
 # Offline replay of a run log through the same core (R1.11).
 add_executable(gdn_replay src/gdn_replay.cpp)
-ament_target_dependencies(gdn_replay rclcpp px4_msgs std_msgs geometry_msgs gdn_msgs rosbag2_cpp)
+ament_target_dependencies(gdn_replay rclcpp px4_msgs std_msgs nav_msgs geometry_msgs gdn_msgs rosbag2_cpp)
 target_link_libraries(gdn_replay Eigen3::Eigen)
 target_include_directories(gdn_replay PRIVATE include)
 
