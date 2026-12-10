@@ -898,24 +898,31 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
   hundreds of kilometres off, and at almost nothing over water. Only its output rate and
   the points per scan show it.
 
-### GDN's odometry input (R3.2a)
+### GDN's odometry input (R3.2a, R3.2b)
 
 GDN takes odometry on `/gdn/odom_meas` (`nav_msgs/Odometry`, poses in any fixed frame,
 as FAST-LIO2's `/Odometry` is) when the profile's `aiding.odom` is on. It's off in every
-profile, and a scenario turns it on:
+profile, and a scenario turns it on, from simulated LIO or from FAST-LIO2 live:
 
 ```yaml
 odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 reads 1% fast
+odometry: {source: lio}                               # FAST-LIO2 live on the Mid-360S (R3.2b)
 ```
 
-- **The runner:** `GDN_ODOM="sim SIGMA SCALE"` in `tools/sim_run.sh`. GDN runs on a copy of
-  the profile with `aiding.odom: true` (`$LOG/profile_odom.yaml`, so the run log carries
-  the profile it ran with), and `/gdn/odom_meas` goes into the bag.
+- **The runner:** `GDN_ODOM="sim SIGMA SCALE"` or `GDN_ODOM=lio` in `tools/sim_run.sh`.
+  GDN runs on a copy of the profile with `aiding.odom: true` (`$LOG/profile_odom.yaml`, so
+  the run log carries the profile it ran with), and `/gdn/odom_meas` goes into the bag.
+- **FAST-LIO2 live** (`lio`, R3.2b, in the dev image only): `fastlio_mapping` starts with
+  the sensors, with `config/lio/fast_lio_mid360s.yaml` as R3.1 replayed it, its
+  `/Odometry` remapped to `/gdn/odom_meas`. Two differences from the replays: it runs on
+  wall time (its poses carry the sensors' stamps; only its processing timer reads the
+  clock), and it publishes no clouds (nothing reads them in the loop). Its log is
+  `$LOG/fast_lio.log`, and `$LOG/lio_cpu.csv` has its CPU and memory once a second (about
+  8 to 20% of one core). Not with `GDN_SIM_CPU` (no lidar).
 - **Simulated LIO** (`tools/sim_odom.py`, in the adapter): the lidar's pose from the truth
   (the payload's pose and the lidar's mount in `gdn_payload`) at 10 Hz, in the frame of its
   first pose as FAST-LIO2's `camera_init` is, with white noise on the velocity between
   poses (`sigma_mps` per axis) and a scale error. Its position random-walks as LIO's does.
-  FAST-LIO2 live in the loop comes with R3.2b (`source: lio` is refused until then).
 - **In GDN:** the velocity between consecutive poses in the sensor's frame (at the
   attitude halfway), turned into the body frame with the profile's mount for the sensor
   whose `gdn_input` is `odom`, and the lever arm taken out with the gyro
@@ -923,7 +930,10 @@ odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 read
   one, or out of order, starts again from it. The filter is told `odom_sigma_v` per axis
   (config, not the message's covariance; TEST-050 for why 1.0 m/s).
 - **Check:** `tools/check_scenario.py` checks GDN ran with `aiding.odom` on, the odometry
-  arrived at 10 Hz and at least 95% of it was applied (and none without it).
+  arrived at 10 Hz and at least 95% of it was applied (and none without it). With
+  FAST-LIO2 it checks only that its odometry reached GDN on the route: it publishes
+  nothing for a scan without points, and GDN's gate refuses it once it's lost, so its rate,
+  its skipped scans and how much was applied are reported, not judged.
 
 ## Current result (read this before judging the red line)
 

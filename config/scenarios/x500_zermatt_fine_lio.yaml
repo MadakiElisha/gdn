@@ -1,0 +1,12 @@
+# TEST-051 (R3.2b): as x500_zermatt_fine, and GDN takes FAST-LIO2's odometry live: FAST-LIO2
+# runs beside GDN on the simulated Mid-360S (config/lio/fast_lio_mid360s.yaml) and its
+# /Odometry is GDN's /gdn/odom_meas. About 10 minutes.
+schema: 1
+name: x500_zermatt_fine_lio
+description: x500 over ch_zermatt_fine at 20 m, GDN with FAST-LIO2's odometry live
+vehicle: x500
+world: ch_zermatt_fine
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6}
+gnss: {loss: none}
+odometry: {source: lio}
+limits: {timeout_s: 1800}

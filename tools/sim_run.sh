@@ -31,6 +31,7 @@
 #   GDN_ODOM="sim 0.1 0" tools/sim_run.sh # R3.2a: GDN takes odometry (aiding.odom on, in a copy
 #                                         # of the profile in $LOG): simulated LIO from the truth
 #                                         # (tools/sim_odom.py), noise m/s per axis, scale error
+#   GDN_ODOM=lio tools/sim_run.sh        # R3.2b: the same, from FAST-LIO2 live on the Mid-360S
 #   tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml   # R2.6a: a whole scenario
 #   GDN_SIM_CPU=1 tools/sim_run.sh        # no GPU: leave out the OAK-D Lite's cameras and
 #                                         # the Mid-360S lidar, which Gazebo can't render
@@ -41,6 +42,7 @@
 # Ctrl+C stops everything.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LIO_PARAMS="$ROOT/config/lio/fast_lio_mid360s.yaml"   # R3.2b: FAST-LIO2 live (GDN_ODOM=lio)
 cd "$ROOT"
 PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot-1.16}"
 SITE="${GDN_SITE:-}"
@@ -92,18 +94,31 @@ python3 tools/sim_vehicles.py world "$VEHICLE" "$WDIR" "$RUN_WORLD" "$LAUNCH" ||
 # settings, aiding and sensors. GDN_PROFILE picks another.
 PROFILE="${GDN_PROFILE:-config/vehicles/$VEHICLE.yaml}"
 [ -f "$ROOT/$PROFILE" ] || [ -f "$PROFILE" ] || die "no vehicle profile $PROFILE (config/vehicles/, R2.5a)"
-# R3.2a: GDN_ODOM="sim SIGMA SCALE", odometry: simulated LIO from the adapter, and GDN on a
-# copy of the profile with aiding.odom on (so the run log carries the profile it ran with).
+# R3.2a: GDN_ODOM="sim SIGMA SCALE", odometry: simulated LIO from the adapter; R3.2b:
+# GDN_ODOM=lio, FAST-LIO2 live on the Mid-360S (started with the sensors below). Either way
+# GDN runs on a copy of the profile with aiding.odom on (so the run log carries the profile
+# it ran with).
 ADAPTER_ODOM=()
+LIO_LIVE=""
 if [ -n "${GDN_ODOM:-}" ]; then
   read -r OD_SRC OD_SIGMA OD_SCALE <<< "$GDN_ODOM"
-  [ "$OD_SRC" = sim ] || die "GDN_ODOM: source '$OD_SRC': only sim so far (FAST-LIO2 live comes with R3.2b)"
-  [ -n "${OD_SIGMA:-}" ] && [ -n "${OD_SCALE:-}" ] || die "GDN_ODOM: \"sim SIGMA SCALE\" (e.g. \"sim 0.1 0\")"
+  case "$OD_SRC" in
+    sim)
+      [ -n "${OD_SIGMA:-}" ] && [ -n "${OD_SCALE:-}" ] || die "GDN_ODOM: \"sim SIGMA SCALE\" (e.g. \"sim 0.1 0\")"
+      ADAPTER_ODOM=(-p odom_sim:=true -p odom_sigma_mps:="$OD_SIGMA" -p odom_scale:="$OD_SCALE")
+      OD_TEXT="simulated LIO, $OD_SIGMA m/s per axis, scale error $OD_SCALE" ;;
+    lio)
+      [ -z "${OD_SIGMA:-}" ] || die "GDN_ODOM: lio takes nothing more"
+      [ -z "${GDN_SIM_CPU:-}" ] || die "GDN_ODOM=lio needs the lidar (not GDN_SIM_CPU)"
+      ros2 pkg prefix fast_lio >/dev/null 2>&1 || die "GDN_ODOM=lio: no fast_lio package (the dev image has it: tools/docker_dev.sh)"
+      LIO_LIVE=1
+      OD_TEXT="FAST-LIO2 live ($LIO_PARAMS)" ;;
+    *) die "GDN_ODOM: source '$OD_SRC': sim or lio" ;;
+  esac
   grep -q '^aiding.odom: ' "$PROFILE" || die "GDN_ODOM: $PROFILE has no aiding.odom (profile schema 3, R3.2)"
   sed 's/^aiding\.odom: .*/aiding.odom: true/' "$PROFILE" > "$LOG/profile_odom.yaml"
   PROFILE="$LOG/profile_odom.yaml"
-  ADAPTER_ODOM=(-p odom_sim:=true -p odom_sigma_mps:="$OD_SIGMA" -p odom_scale:="$OD_SCALE")
-  echo "sim_run: odometry: simulated LIO, $OD_SIGMA m/s per axis, scale error $OD_SCALE; GDN on $PROFILE"
+  echo "sim_run: odometry: $OD_TEXT; GDN on $PROFILE"
 fi
 printf "vehicle=%s\nworld=%s\nworld_dir=%s\nsite=%s\nlaunch=%s\nprofile=%s\n" "$VEHICLE" "$WORLD" "$WDIR" "$SITE" \
   "$LAUNCH" "$PROFILE" > "$LOG/run_info.txt"
@@ -123,7 +138,7 @@ PIDS=()
 SIM_PROCS=("px4_sitl_default/bin/px4" "gz sim" "MicroXRCEAgent" "ros_gz_bridge/parameter_bridge" "gdn_fusion/sim_sensors"
            "tools/sim_adapter.py" "tools/sim_spoof.py" "tools/replay_scorer.py" "tools/sim_fly.py" "gdn_fusion/map_viz_node"
            "rviz2 -d $ROOT/sim/gdn_sim.rviz" "ros2 bag record -s mcap -o $LOG/sitl_bag"
-           "ros2 bag record -s mcap -o $LOG/image_bag")
+           "ros2 bag record -s mcap -o $LOG/image_bag" "fast_lio/lib/fast_lio/fastlio_mapping")
 stop_sim() {
   # GDN first, with SIGINT (its clean shutdown), so its run log (R1.11) is closed and
   # indexed; after a hard kill it needs "ros2 bag reindex". Up to 15 s.
@@ -392,6 +407,21 @@ ros2 run gdn_fusion sim_sensors --ros-args --params-file "$ROOT/config/sim/senso
   > "$LOG/sensors.log" 2>&1 & PIDS+=($!)
 python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p gz_model:="$MODEL_INSTANCE" "${ADAPTER_FAULTS[@]}" "${ADAPTER_ODOM[@]}" ${GDN_SIM_ADAPTER_ARGS:-} \
   > "$LOG/adapter.log" 2>&1 & PIDS+=($!)
+# R3.2b: FAST-LIO2 live (GPL-2.0, its own process, built in the dev image; R3.1) on the
+# Mid-360S's lidar and IMU, with config/lio/fast_lio_mid360s.yaml as R3.1 replayed it,
+# except: wall time (it stamps its poses from the sensors' stamps; only its processing
+# timer reads the clock) and no clouds published (nothing reads them here; they cost CPU).
+# Its /Odometry is GDN's odometry input. lio_cpu.csv: its CPU (% of one core) and memory,
+# once a second, to tell its share when the real-time factor drops (R3.4 measures it).
+if [ -n "$LIO_LIVE" ]; then
+  ros2 run fast_lio fastlio_mapping --ros-args --params-file "$LIO_PARAMS" -p publish.scan_publish_en:=false \
+    -r /Odometry:=/gdn/odom_meas > "$LOG/fast_lio.log" 2>&1 & PIDS+=($!)
+  ( echo "t,cpu_pct,rss_mb"
+    while sleep 1; do
+      pid="$(pgrep -f "fast_lio/lib/fast_lio/fastlio_mapping" | head -1)"
+      [ -n "$pid" ] && ps -o %cpu=,rss= -p "$pid" | awk -v t="$(date +%s)" '{printf "%s,%s,%.0f\n", t, $1, $2 / 1024}'
+    done ) > "$LOG/lio_cpu.csv" 2>/dev/null & PIDS+=($!)
+fi
 
 # GDN in shadow mode. The mag reference is the field Gazebo's magnetometer actually
 # simulates (its built-in model at the world's lat/lon, with odd axes: see on_mag in

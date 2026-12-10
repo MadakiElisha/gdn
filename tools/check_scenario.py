@@ -418,13 +418,27 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     span = t_route1 - t_route0
     n = sum(t_route0 <= t <= t_route1 for t in meas)
     hz = n / span if span > 0 else 0.0
-    ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"odometry in GDN's inputs at {ODOM_HZ:g} Hz on the route",
-             f"{n} messages in {span:.0f} s, {hz:.2f} Hz")
+    rate = f"{n} messages in {span:.0f} s, {hz:.2f} Hz"
+    if od["source"] == "lio":
+        # It publishes a pose per scan (10 Hz) but none for a scan it skips (no points: out
+        # of range, TEST-048), so its rate is reported, not checked.
+        lg = run / "fast_lio.log"
+        skipped = lg.read_text(errors="replace").count("No point, skip this scan") if lg.exists() else None
+        ok &= ck(n > 0, "FAST-LIO2's odometry reached GDN on the route",
+                 rate + (f"; {skipped} scans skipped (no points)" if skipped is not None else "; no fast_lio.log"))
+    else:
+        ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"odometry in GDN's inputs at {ODOM_HZ:g} Hz on the route",
+                 rate)
     on_route = [r for t, r in upd if t_route0 <= t <= t_route1 and r != INIT]
     applied = sum(r == APPLIED for r in on_route)
     frac = applied / len(on_route) if on_route else 0.0
-    ok &= ck(frac >= ODOM_APPLIED_MIN, f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied",
-             f"{applied} of {len(on_route)} ({100 * frac:.1f}%), {sum(r == INIT for _, r in upd)} restarts")
+    got = f"{applied} of {len(on_route)} ({100 * frac:.1f}%), {sum(r == INIT for _, r in upd)} restarts"
+    if od["source"] == "lio":
+        # R3.2b: FAST-LIO2 gets lost (TEST-049) and GDN's gate then refuses it: how much was
+        # applied is the result, not the check. The check is that it reached GDN, above.
+        note(f"FAST-LIO2's odometry on the route applied: {got}")
+        return ok
+    ok &= ck(frac >= ODOM_APPLIED_MIN, f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied", got)
     return ok
 
 
