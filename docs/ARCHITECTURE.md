@@ -189,6 +189,9 @@ core; the node drops IMU gaps above 0.25 s. Covariance: P ← ΦPΦᵀ + Qc·h, 
      3-dof NIS gate `odom_gate_chi2`. The filter is told `odom_sigma_v` per axis from
      the config, not the message's covariance (FAST-LIO2's says nothing useful, TEST-049).
      1.0 m/s, well over a good LIO's 0.1, so that a 1% scale error stays consistent.
+   - The gate is no health check (TEST-051, FAST-LIO2 live): a LIO that slides by a few
+     m/s over tens of seconds pulls the state with it and stays inside the gate, and the
+     good odometry after it is refused. Health from outside the innovations is R3.3.
 
 **Configuration** (R1.10, TEST-028). Every tuning value is in one file,
 `config/filter/default.yaml`, with what each one is for and where its value came from.

@@ -1,0 +1,11 @@
+# TEST-051 (R3.2b): GDN without odometry, the reference for x500_seeland_fine_lio. The R3.1b
+# sweep's lio_seeland_c20 route: x500 over the fine 1 km Seeland, 20 m clearance, 20 m
+# look-ahead, 6 m/s. About 10 minutes.
+schema: 1
+name: x500_seeland_fine
+description: x500 over ch_seeland_fine at 20 m, GDN without odometry
+vehicle: x500
+world: ch_seeland_fine
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6}
+gnss: {loss: none}
+limits: {timeout_s: 1800}

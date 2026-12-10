@@ -46,16 +46,17 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
       sun_azimuth_deg: 250            #   where the sun is, clockwise from north
       intensity: 0.3                  #   x the world's own sun (1)
     odometry:                         # optional (R3.2a): GDN takes odometry (aiding.odom on)
-      source: sim                     #   sim: simulated LIO from the truth (tools/sim_odom.py)
-      sigma_mps: 0.1                  #   its velocity noise, m/s per axis
-      scale: 0                        #   optional: its scale error (0.01 = reads 1% fast)
+      source: sim                     #   sim: simulated LIO from the truth (tools/sim_odom.py);
+                                      #   lio: FAST-LIO2 live on the Mid-360S (R3.2b; no more keys)
+      sigma_mps: 0.1                  #   sim only: its velocity noise, m/s per axis
+      scale: 0                        #   sim only, optional: its scale error (0.01 = reads 1% fast)
     limits:
       timeout_s: 1800                 # the whole run, start to teardown
 
 Every key is checked: unknown keys, missing required keys and values out of range are
 errors, with the file and key named. Spoofing, faults and lighting came with R2.6b; tiers
 and the generated matrix (config/scenarios/matrix/, tools/scenario_matrix.py) with R2.8;
-odometry with R3.2a (FAST-LIO2 live as a source comes with R3.2b).
+odometry with R3.2a, FAST-LIO2 live as its source with R3.2b.
 
     python3 tools/scenario.py config/scenarios/x500_emmental_gnss_cut.yaml   # read and print
     python3 tools/scenario.py --list                                          # every scenario
@@ -213,11 +214,16 @@ def parse(data, label="scenario", check_names=True):
         w = f"{label}.odometry"
         if not isinstance(od, dict):
             raise ScenarioError(f"{w}: a mapping expected")
-        _keys(od, w, ("source", "sigma_mps", "scale"))
-        if od.get("source") != "sim":
-            raise ScenarioError(f"{w}.source: sim (is {od.get('source')!r}; FAST-LIO2 live comes with R3.2b)")
-        od = {"source": "sim", "sigma_mps": _num(od, "sigma_mps", w, 0, 5),
-              "scale": _num(od, "scale", w, -0.2, 0.2, default=0.0, required=False)}
+        src = od.get("source")
+        if src == "sim":
+            _keys(od, w, ("source", "sigma_mps", "scale"))
+            od = {"source": "sim", "sigma_mps": _num(od, "sigma_mps", w, 0, 5),
+                  "scale": _num(od, "scale", w, -0.2, 0.2, default=0.0, required=False)}
+        elif src == "lio":
+            _keys(od, w, ("source",))
+            od = {"source": "lio"}
+        else:
+            raise ScenarioError(f"{w}.source: sim or lio (is {src!r})")
     out["odometry"] = od
     lim = data["limits"]
     _keys(lim, f"{label}.limits", ("timeout_s",))
@@ -276,8 +282,13 @@ def sim_env(s):
         env["GDN_LIGHTING"] = f"{li['sun_elevation_deg']:g} {li['sun_azimuth_deg']:g} {li['intensity']:g}"
     od = s["odometry"]
     if od:
-        env["GDN_ODOM"] = f"{od['source']} {od['sigma_mps']:g} {od['scale']:g}"
+        env["GDN_ODOM"] = (f"sim {od['sigma_mps']:g} {od['scale']:g}" if od["source"] == "sim" else "lio")
     return env
+
+
+def odom_label(od):
+    """How --list shows a scenario's odometry."""
+    return f", odometry {od['sigma_mps']:g} m/s" if od["source"] == "sim" else ", odometry FAST-LIO2"
 
 
 def files():
@@ -324,7 +335,7 @@ def main():
                 print(f"{s['name']:42s} {s['tier']:7s} {s['vehicle']:14s} {s['world']:13s} gnss {s['gnss']['loss']:5s} "
                       f"start {s['start_error']['distance_m']:g} m, wind {s['wind']['speed_mps']:g} m/s, "
                       f"{len(s['faults'])} faults" + (f", sun x{s['lighting']['intensity']:g}" if s["lighting"] else "") +
-                      (f", odometry {s['odometry']['sigma_mps']:g} m/s" if s["odometry"] else ""))
+                      (odom_label(s["odometry"]) if s["odometry"] else ""))
             except ScenarioError as e:
                 print(f"ERROR {e}")
         return
