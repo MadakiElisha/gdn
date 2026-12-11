@@ -5,9 +5,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <initializer_list>
 #include <random>
@@ -18,6 +20,8 @@
 #include "gdn/eskf.hpp"
 #include "gdn/filter_config.hpp"
 #include "gdn/nav_core.hpp"
+#include "gdn/odom_health.hpp"
+#include "gdn/scan_geometry.hpp"
 #include "gdn/consistency.hpp"
 #include "gdn/ground_monitor.hpp"
 #include "gdn/imu_model.hpp"
@@ -168,7 +172,7 @@ static void TestFilterConfig() {
     CHECK(refused(edited("r_agl", "r_agl: -100"), "r_agl must be > 0") &&
               refused(edited("mag_fusion", "mag_fusion: magic"), "mag_fusion must be"),
           "config: TEST-028 an out-of-range value is an error");
-    CHECK(refused(edited("schema", "schema: 3"), "schema"),
+    CHECK(refused(edited("schema", "schema: 4"), "schema"),
           "config: TEST-028 a file of another schema version is refused");
 
     // What the MC writes with --dump-config loads back to the same numbers, bit for bit.
@@ -820,10 +824,17 @@ static VehicleSensor OdomTestSensor() {  // a lidar mounted upside down, turned 
 // frame_t, its position walking off by sigma_v per axis per second (white velocity noise),
 // stamped from 1.8e9 s as ROS time is. gap: no odometry from 30 to 31.5 s. accel_bias: an
 // accelerometer bias the filter doesn't know (body, m/s^2). Returns the true position,
-// velocity and heading at the end through the pointers.
+// velocity and heading at the end through the pointers. R3.3: slide, a LIO that slides:
+// from slide.from to slide.to (s) the odometry's velocity error along its frame's x grows
+// at slide.rate (m/s^2), then it's right again; scan_info, if set: a scan geometry at 10 Hz
+// with that weakest direction at time t (NavCore::Scan).
+struct OdomSlide {
+    double from = 1e9, to = 1e9, rate = 0.0;
+};
 static void FeedOdomRun(NavCore* c, bool with_odom, double frame_yaw, const Eigen::Vector3d& frame_t, double sigma_v,
                         double mag_off_deg, bool gap, Eigen::Vector3d* p_end, Eigen::Vector3d* v_end, double* psi_end,
-                        double t_end = 70.0, const Eigen::Vector3d& accel_bias = Eigen::Vector3d::Zero()) {
+                        double t_end = 70.0, const Eigen::Vector3d& accel_bias = Eigen::Vector3d::Zero(),
+                        const OdomSlide& slide = {}, const std::function<double(double)>& scan_info = nullptr) {
     using V3 = Eigen::Vector3d;
     using M3 = Eigen::Matrix3d;
     std::mt19937_64 rng(50), rng_odom(51);  // the odometry's noise from its own stream (and distribution:
@@ -859,9 +870,17 @@ static void FeedOdomRun(NavCore* c, bool with_odom, double frame_yaw, const Eige
             const M3 r_mag = Eigen::AngleAxisd(psi + mag_off_deg * Eskf::kDeg, V3::UnitZ()).toRotationMatrix();
             c->Mag(r_mag.transpose() * m_ref);
         }
+        if (scan_info && i % 10 == 1) {
+            ScanGeometry g;
+            g.points = 5000;
+            g.planes = 100;
+            g.info = {scan_info(tt), 20.0, 80.0};
+            c->Scan(1.8e9 + tt, g);
+        }
         if (with_odom && i % 10 == 3 && !(gap && tt >= 30.0 && tt < 31.5)) {
             const M3 r_wb2 = Eigen::AngleAxisd(psi, V3::UnitZ()).toRotationMatrix();
             walk += sigma_v * 0.1 * V3(n_odom(rng_odom), n_odom(rng_odom), n_odom(rng_odom));
+            if (tt >= slide.from && tt < slide.to) walk += 0.1 * slide.rate * (tt - slide.from) * V3::UnitX();
             const V3 p_o = r_a.transpose() * (p + r_wb2 * lever - frame_t) + walk;
             const Eigen::Quaterniond q_o(r_a.transpose() * r_wb2 * r_bs);
             c->Odom(1.8e9 + tt, p_o, q_o);
@@ -904,7 +923,7 @@ static void TestOdometry() {
     std::printf("      schema 1 (no odom_*): fingerprint %s, the default's before R3.2 9025345f59ba; now %s\n",
                 v1_ok ? FilterFingerprint(v1).c_str() : "-", FilterFingerprint(DefaultConfig()).c_str());
     CHECK(v1_ok && v1.schema == 1 && FilterFingerprint(v1) == "9025345f59ba" && dumped && refused &&
-              DefaultConfig().schema == 2,
+              DefaultConfig().schema == 3,
           "odom: TEST-050 config schema 1 reads without odom_* and fingerprints as before R3.2 (run logs replay); "
           "dumps back; an odom_ key in it is refused");
 
@@ -1043,6 +1062,7 @@ static void TestOdometry() {
     // FAST-LIO2's scatter over structure in TEST-049), white, so NIS can be checked.
     FilterConfig def = DefaultConfig();
     def.eskf.odom_sigma_v = 0.15;
+    def.schema = 2;  // R3.2's mechanics, every sample used (R3.3's health: TestOdomHealth)
     struct NisSink : RecordingSink {
         std::vector<double> nis;
         int restarts = 0;
@@ -1143,6 +1163,307 @@ static void TestOdometry() {
               "odom: TEST-050 first pose, a gap over odom_max_dt, a stamp going backwards and a NaN pose each start "
               "the difference again; nothing is differenced across them");
     }
+}
+
+// TEST-052 (R3.3): odometry health. The config schema that carries it, the scan geometry
+// on made-up scenes, the health's decisions on made-up samples, the velocity reset, and
+// NavCore with a LIO that slides and a scan geometry that goes weak.
+static std::vector<Eigen::Vector3f> PlaneScan(double h, double extent, double step, std::mt19937_64* rng) {
+    std::normal_distribution<double> n(0.0, 0.02);
+    std::vector<Eigen::Vector3f> pts;
+    const int k = static_cast<int>(std::lround(2.0 * extent / step));
+    for (int i = 0; i <= k; ++i)
+        for (int j = 0; j <= k; ++j) {
+            const double x = -extent + i * step, y = -extent + j * step;
+            pts.emplace_back(static_cast<float>(x + n(*rng)), static_cast<float>(y + n(*rng)),
+                             static_cast<float>(-h + n(*rng)));
+        }
+    return pts;
+}
+
+static void TestOdomHealth() {
+    using V3 = Eigen::Vector3d;
+    std::string err;
+    // --- Config: schema 3 adds the health keys; a schema 2 file (every run log of R3.2)
+    // reads without them, fingerprints as it did, and NavCore then uses every sample.
+    static const char* kHealthKeys[] = {"odom_min_info",  "odom_scan_max_age_s", "odom_check_s",
+                                        "odom_check_mps", "odom_out_rejects",    "odom_readmit_s"};
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(DataPath(kDefaultFilterConfig));
+        for (std::string l; std::getline(f, l);) {
+            bool health = false;
+            for (const char* k : kHealthKeys) health = health || l.rfind(std::string(k) + ":", 0) == 0;
+            if (!health) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 2" : l);
+        }
+    }
+    const std::string tp = "/tmp/gdn_selftest_filter_v2.yaml";
+    {
+        std::ofstream f(tp);
+        for (const auto& l : lines) f << l << "\n";
+    }
+    FilterConfig v2, bad;
+    const bool v2_ok = LoadFilterConfig(tp, &v2, &err);
+    { std::ofstream(tp + ".bad") << DumpFilterConfig(v2) << "odom_min_info: 0.5\n"; }
+    const bool refused = !LoadFilterConfig(tp + ".bad", &bad, &err) && err.find("needs schema 3") != std::string::npos;
+    std::printf("      schema 2 (no health keys): fingerprint %s, the default's before R3.3 (R3.2) 9c9c7d3933ee\n",
+                v2_ok ? FilterFingerprint(v2).c_str() : "-");
+    CHECK(v2_ok && v2.schema == 2 && FilterFingerprint(v2) == "9c9c7d3933ee" && refused &&
+              DefaultConfig().schema == 3 && DefaultConfig().odom_min_info == 0.5,
+          "odom health: TEST-052 config schema 2 reads without the health keys and fingerprints as before R3.3 (run "
+          "logs replay); a health key in it is refused; the default is schema 3");
+
+    // --- The scan geometry (gdn/scan_geometry.hpp).
+    std::mt19937_64 rng(52);
+    const std::vector<Eigen::Vector3f> flat = PlaneScan(20.0, 30.0, 0.5, &rng);
+    const ScanGeometry gf = MeasureScan(flat);
+    // Flat ground plus walls facing north and east (a building's corner): all three directions held.
+    std::vector<Eigen::Vector3f> box = flat;
+    std::normal_distribution<double> nz(0.0, 0.02);
+    for (int ia = 0; ia <= 80; ++ia)
+        for (int iz = 0; iz <= 24; ++iz) {
+            const double a = -20.0 + 0.5 * ia, z = -20.0 + 0.5 * iz;
+            box.emplace_back(static_cast<float>(15.0 + nz(rng)), static_cast<float>(a), static_cast<float>(z));
+            box.emplace_back(static_cast<float>(a), static_cast<float>(-12.0 + nz(rng)), static_cast<float>(z));
+        }
+    const ScanGeometry gb = MeasureScan(box);
+    // Near returns (the sensor's own "no return" points) and NaNs don't count; the order doesn't matter.
+    std::vector<Eigen::Vector3f> junk = box;
+    for (int i = 0; i < 500; ++i) junk.emplace_back(0.1f, 0.1f, 0.1f);
+    junk.emplace_back(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f);
+    std::shuffle(junk.begin(), junk.end(), rng);
+    const ScanGeometry gj = MeasureScan(junk);
+    const ScanGeometry g0 = MeasureScan({});
+    std::printf(
+        "      flat ground at 20 m: %u points, %u planes, info %.3f %.3f %.1f; with two walls: %u planes, info "
+        "%.1f %.1f %.1f; shuffled with near points and a NaN: %u points\n",
+        gf.points, gf.planes, gf.info[0], gf.info[1], gf.info[2], gb.planes, gb.info[0], gb.info[1], gb.info[2],
+        gj.points);
+    CHECK(gf.planes > 100 && gf.info[0] < 0.2 && gf.info[1] < 0.2 && std::abs(gf.info[2] - gf.planes) < 1.0 &&
+              gb.info[0] > 10.0 && gj.points == gb.points && gj.planes == gb.planes && gj.info == gb.info &&
+              g0.points == 0 && g0.info[2] == 0.0,
+          "odom health: TEST-052 scan geometry: flat ground holds only the vertical (weakest ~0), a corner holds all "
+          "three; near points and NaNs skipped, point order doesn't matter, an empty scan is all zero");
+
+    // --- The health's decisions (gdn/odom_health.hpp), 10 Hz samples.
+    OdomHealthConfig hc;
+    hc.min_info = 0.5;
+    hc.scan_max_age_s = 0.5;
+    hc.check_s = 5.0;
+    hc.check_mps = 0.75;
+    hc.out_rejects = 10;
+    hc.readmit_s = 2.0;
+    ScanGeometry good_g, weak_g;
+    good_g.info = {3.0, 10.0, 50.0};
+    weak_g.info = {0.3, 0.4, 200.0};
+    {
+        OdomHealth h(hc);
+        const V3 c0(1.0, 2.0, 0.0);
+        double t_in = -1.0;
+        for (int i = 0; i < 100; ++i) {
+            h.Scan(i * 0.1 - 0.05, good_g);
+            if (h.Sample(i * 0.1, c0).readmitted) t_in = i * 0.1;
+        }
+        // A weak scan: out at once.
+        h.Scan(9.95, weak_g);
+        const OdomHealth::Verdict vw = h.Sample(10.0, c0);
+        // Good scans again: back in once the geometry has been good for 2 s.
+        double t_back = -1.0;
+        for (int i = 101; i < 200 && t_back < 0; ++i) {
+            h.Scan(i * 0.1 - 0.05, good_g);
+            if (h.Sample(i * 0.1, c0).readmitted) t_back = i * 0.1;
+        }
+        // Scans stop: out after 0.5 s.
+        double t_stale = -1.0;
+        for (int i = 0; i < 20 && t_stale < 0; ++i) {
+            const OdomHealth::Verdict v = h.Sample(t_back + 0.1 * (i + 1), c0);
+            if (v.went_out) t_stale = 0.1 * (i + 1);
+        }
+        std::printf(
+            "      in after %.1f s (once the IMU check can judge), weak scan out (%s, %.2f), back in %.1f s later, "
+            "scans stopped: out after %.1f s (%s)\n",
+            t_in, OdomWhyName(vw.why), vw.value, t_back - 10.0, t_stale, OdomWhyName(h.why()));
+        CHECK(std::abs(t_in - 5.0) < 0.05 && vw.went_out && !vw.use && vw.why == OdomWhy::kGeometry &&
+                  std::abs(t_back - 12.0) < 0.15 && t_stale > 0.45 && t_stale < 0.75 && h.why() == OdomWhy::kNoScans,
+              "odom health: TEST-052 out at the start, in once the IMU check can judge; a weak scan takes it out at "
+              "once, 2 s of good scans let it back; scans stopping take it out after 0.5 s");
+    }
+    {
+        // The IMU check decides only while out. No scans here (the geometry isn't checked).
+        // In: a 0.3 m/s^2 slide against the IMU from 10 s doesn't take it out (GDN's own tilt
+        // moves it the same way, TEST-052). Out (at the start): a LIO sliding until 15 s isn't
+        // let in; the check passes from about 17.5 s, so in 2 s later.
+        OdomHealth h(hc);
+        double t_in = -1.0;
+        bool went_out = false;
+        for (int i = 0; i < 300; ++i) {
+            const double t = i * 0.1;
+            const V3 c = V3(0.5, 0.0, 0.0) + (t > 10.0 ? V3(0.3 * (t - 10.0), 0.0, 0.0) : V3::Zero());
+            const OdomHealth::Verdict v = h.Sample(t, c);
+            if (v.readmitted) t_in = t;
+            went_out = went_out || v.went_out;
+        }
+        const double dis_in = h.disagree();
+        OdomHealth s(hc);
+        double s_in = -1.0;
+        OdomWhy why_kept = OdomWhy::kNone;
+        for (int i = 0; i < 300 && s_in < 0; ++i) {
+            const double t = i * 0.1;
+            const OdomHealth::Verdict v = s.Sample(t, V3(0.3 * std::min(t, 15.0), 0.0, 0.0));
+            if (v.readmitted) s_in = t;
+            if (i == 120) why_kept = v.why;
+        }
+        OdomHealth g(hc);
+        int took_out = -1;
+        for (int i = 0; i < 100; ++i) g.Sample(i * 0.1, V3::Zero());
+        const bool in_before = g.in();
+        for (int k = 1; k <= 15 && took_out < 0; ++k) {
+            g.Sample(10.0 + 0.1 * k, V3::Zero());
+            if (k == 3)
+                g.Gated(false);  // one passing update resets the count
+            else if (g.Gated(true))
+                took_out = k;
+        }
+        std::printf(
+            "      no scans: in at %.1f s; a 0.3 m/s^2 slide from 10 s: %s at 30 s (IMU %.2f m/s); sliding from the "
+            "start to 15 s: in at %.1f s (at 12 s: %s); refused by the gate: out at the %dth in a row\n",
+            t_in, h.in() && !went_out ? "still in" : "out", dis_in, s_in, OdomWhyName(why_kept), took_out - 3);
+        CHECK(std::abs(t_in - 5.0) < 0.05 && !went_out && h.in() && dis_in > 0.75 && s_in > 19.0 && s_in < 20.5 &&
+                  why_kept == OdomWhy::kImu && in_before && took_out == 13 && g.why() == OdomWhy::kRejects && !g.in(),
+              "odom health: TEST-052 the IMU check decides only while out: a slide while in doesn't take it out, a LIO "
+              "that slides while out isn't let in until it agrees for 2 s; 10 refusals in a row take it out");
+    }
+
+    // --- The velocity reset on re-admission (Eskf::OdomMode::kReset).
+    {
+        Eskf e(Cfg());
+        for (int i = 0; i < 2000 && !e.aligned(); ++i) e.FeedStatic(V3(0.0, 0.0, -Eskf::kG), V3::Zero());
+        e.TransferAlignYaw(0.0);
+        for (int i = 0; i < 100; ++i) e.Propagate(V3(0.0, 0.0, -Eskf::kG), V3::Zero(), 0.01);
+        // GDN thinks it's still; the odometry says 6 m/s forward (GDN drifted while it was out).
+        const V3 z(6.0, 0.0, 0.0);
+        Eskf a = e, b = e, h = e;
+        const Eskf::UpdResult ra = a.ApplyOdom(z, V3::Zero(), V3::Zero());
+        const Eskf::UpdResult rb = b.ApplyOdom(z, V3::Zero(), V3::Zero(), Eskf::OdomMode::kReset);
+        const Eskf::UpdResult rh = h.ApplyOdom(z, V3::Zero(), V3::Zero(), Eskf::OdomMode::kHold);
+        const Eskf::UpdateInfo uh = h.last_update();
+        // The gain limit (clamp_dv, 0.5 m/s an update) spreads the pull over the next updates,
+        // which pass the gate: the reset left the velocity's covariance wide.
+        const double v_first = b.vel().x();
+        int refused_after = 0;
+        for (int i = 0; i < 20; ++i) {
+            for (int j = 0; j < 10; ++j) b.Propagate(V3(0.0, 0.0, -Eskf::kG), V3::Zero(), 0.01);
+            refused_after += b.ApplyOdom(z, V3::Zero(), V3::Zero()) != Eskf::UpdResult::kApplied;
+        }
+        // A reset with an innovation the gate passes changes nothing about the covariance first.
+        Eskf c1 = e, c2 = e;
+        c1.ApplyOdom(V3(0.3, 0.0, 0.0), V3::Zero(), V3::Zero());
+        c2.ApplyOdom(V3(0.3, 0.0, 0.0), V3::Zero(), V3::Zero(), Eskf::OdomMode::kReset);
+        std::printf(
+            "      odometry 6 m/s, GDN still: applied normally %s; as the re-admission's first %s (GDN "
+            "%.2f m/s, the gain limit), 2 s later %.2f m/s (%d refused, resets %d); held: logged (NIS %.0f), "
+            "state unchanged\n",
+            ra == Eskf::UpdResult::kApplied ? "applied" : "refused",
+            rb == Eskf::UpdResult::kApplied ? "applied" : "refused", v_first, b.vel().x(), refused_after,
+            b.odom_resets(), uh.nis);
+        CHECK(ra == Eskf::UpdResult::kInnovGate && rb == Eskf::UpdResult::kApplied && v_first > 0.4 &&
+                  b.vel().x() > 5.5 && refused_after == 0 && b.odom_resets() == 1 && rh != Eskf::UpdResult::kApplied &&
+                  uh.reason == Eskf::Reason::kHeld && uh.dim == 3 && uh.nis > 16.3 && h.vel() == e.vel() &&
+                  h.P() == e.P() && h.odom_held() == 1 && c1.vel() == c2.vel() && c1.P() == c2.P() &&
+                  c2.odom_resets() == 0,
+              "odom health: TEST-052 re-admission: an innovation the gate would refuse resets GDN's velocity to the "
+              "odometry; one it passes is applied as usual; a held sample is logged and changes nothing");
+    }
+
+    // --- NavCore: a LIO that slides (0.25 m/s^2 for 30 s from 25 s, then right again),
+    // odometry the only aiding in flight, as TEST-050's flight. Its scans go weak as it starts
+    // (TEST-051: the geometry flagged every onset) and are good again from 35 s while it
+    // still slides: the IMU check keeps it out until it's right again.
+    const std::string mp = "/tmp/gdn_selftest_health_map.bin";
+    WritePlaneMap(mp, 0.0, 500.0);
+    MapDb map;
+    map.Load(mp);
+    Aiding aid = MakeAiding(false, false, false, true);
+    aid.odom = true;
+    const FilterConfig& on = DefaultConfig();  // odom_sigma_v 1.0, as flown
+    FilterConfig old = on;
+    old.schema = 2;  // R3.2: every sample used
+    struct Counts : RecordingSink {
+        std::map<Eskf::Reason, int> odom;
+        std::vector<double> vel_err;
+    };
+    const OdomSlide slide{25.0, 55.0, 0.25};
+    const auto weak_at_onset = [](double t) { return t >= 25.0 && t < 35.0 ? 0.3 : 4.0; };
+    V3 p_t, v_t;
+    double psi_t = 0.0;
+    // Velocity error at the end of the slide: run to 55 s.
+    Counts k_old, k_on;
+    NavCore c_old(old, map, TrnModel::kAgl, &k_old, aid), c_on(on, map, TrnModel::kAgl, &k_on, aid);
+    FeedOdomRun(&c_old, true, 1.2, V3::Zero(), 0.05, 0.0, false, &p_t, &v_t, &psi_t, 55.0, V3::Zero(), slide,
+                weak_at_onset);
+    FeedOdomRun(&c_on, true, 1.2, V3::Zero(), 0.05, 0.0, false, &p_t, &v_t, &psi_t, 55.0, V3::Zero(), slide,
+                weak_at_onset);
+    const double ve_old = (c_old.eskf().vel() - v_t).norm(), ve_on = (c_on.eskf().vel() - v_t).norm();
+    const bool kept_by_imu = c_on.odom_health().why() == OdomWhy::kImu;
+    // And on to 75 s: the odometry is right again from 55 s.
+    Counts k_end;
+    NavCore c_end(on, map, TrnModel::kAgl, &k_end, aid);
+    FeedOdomRun(&c_end, true, 1.2, V3::Zero(), 0.05, 0.0, false, &p_t, &v_t, &psi_t, 75.0, V3::Zero(), slide,
+                weak_at_onset);
+    const double ve_end = (c_end.eskf().vel() - v_t).norm();
+    int n_old_applied = 0, n_on_held = 0, n_out = 0, n_back = 0, applied_slide = 0;
+    for (const auto& [seq, u] : k_old.updates)
+        n_old_applied += u.sensor == Eskf::Sensor::kOdom && u.reason == Eskf::Reason::kApplied;
+    for (const auto& [seq, u] : k_end.updates) {
+        if (u.sensor != Eskf::Sensor::kOdom) continue;
+        n_on_held += u.reason == Eskf::Reason::kHeld;
+        const double t = k_end.states[seq][0] - 1.0;  // IMU time from 1 s
+        applied_slide += t >= 25.2 && t < 55.0 && u.reason == Eskf::Reason::kApplied;
+    }
+    std::string out_text, back_text;
+    for (const std::string& ev : k_end.events) {
+        if (ev.find("odometry out") != std::string::npos) {
+            ++n_out;
+            if (out_text.empty()) out_text = ev;
+        }
+        if (ev.find("odometry back in") != std::string::npos) {
+            ++n_back;
+            back_text = ev;
+        }
+    }
+    std::printf(
+        "      LIO sliding to 7.5 m/s off (scans weak 25 to 35 s): GDN without health %.2f m/s off (%d applied), with "
+        "%.2f m/s off (%d applied in the slide, kept out by %s); right again from 55 s: %.2f m/s off at 75 s (%d "
+        "held, out %d, in %d: '%s', then '%s')\n",
+        ve_old, n_old_applied, ve_on, applied_slide, kept_by_imu ? "the IMU check" : "?", ve_end, n_on_held, n_out,
+        n_back, out_text.c_str(), back_text.c_str());
+    CHECK(ve_old > 5.0 && ve_on < 1.5 && ve_end < 0.3 && applied_slide == 0 && kept_by_imu && n_out >= 1 &&
+              n_back >= 2 && out_text.find("weak geometry") != std::string::npos,
+          "odom health: TEST-052 a LIO that slides: without health GDN follows it (TEST-051); with it the weak "
+          "geometry takes it out, the IMU check keeps it out while it slides on in good geometry, and once right "
+          "again it's let back in");
+
+    // --- NavCore with a scan geometry that goes weak from 30 to 40 s.
+    Counts k_geo;
+    NavCore c_geo(on, map, TrnModel::kAgl, &k_geo, aid);
+    FeedOdomRun(&c_geo, true, 1.2, V3::Zero(), 0.05, 0.0, false, &p_t, &v_t, &psi_t, 60.0, V3::Zero(), {},
+                [](double t) { return t >= 30.0 && t < 40.0 ? 0.3 : 4.0; });
+    // Held seconds by when.
+    int held_weak = 0, applied_weak = 0, applied_after = 0;
+    for (const auto& [seq, u] : k_geo.updates) {
+        if (u.sensor != Eskf::Sensor::kOdom) continue;
+        const double t = k_geo.states[seq][0] - 1.0;  // IMU time from 1 s
+        if (t >= 30.2 && t < 40.0) (u.reason == Eskf::Reason::kHeld ? held_weak : applied_weak)++;
+        if (t >= 42.5 && u.reason == Eskf::Reason::kApplied) ++applied_after;
+    }
+    bool geo_event = false;
+    for (const std::string& ev : k_geo.events)
+        geo_event = geo_event || ev.find("weak geometry (info 0.30)") != std::string::npos;
+    std::printf("      scans weak 30 to 40 s: %d held and %d applied in it, %d applied from 42.5 s\n", held_weak,
+                applied_weak, applied_after);
+    CHECK(held_weak >= 95 && applied_weak == 0 && applied_after >= 170 && geo_event,
+          "odom health: TEST-052 weak scan geometry holds the odometry out for as long as it lasts; 2 s of good "
+          "scans let it back");
 }
 
 int main() {
@@ -2323,6 +2644,12 @@ int main() {
         TestOdometry();
     } catch (const std::exception& e) {
         std::printf("FAIL  odom: TEST-050 threw: %s\n", e.what());
+        g_fail++;
+    }
+    try {
+        TestOdomHealth();
+    } catch (const std::exception& e) {
+        std::printf("FAIL  odom health: TEST-052 threw: %s\n", e.what());
         g_fail++;
     }
 std::printf(g_fail == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", g_fail);

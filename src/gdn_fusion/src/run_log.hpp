@@ -9,7 +9,9 @@
 //                                           origin, version
 //   input topics        as received         /fmu/out/sensor_combined, /gdn/mag_meas,
 //                                           /gdn/agl_meas, /gdn/baro_meas, /gdn/trn_meas,
-//                                           /gdn/odom_meas (R3.2),
+//                                           /gdn/odom_meas (R3.2), /gdn/scan_geometry
+//                                           (R3.3: what the node measured from each lidar
+//                                           scan, not the scan),
 //                                           and the PX4 reference (local position, attitude)
 //   /gdn/log/state      gdn_msgs/NavState   after every input (seq = input number)
 //   /gdn/log/update     gdn_msgs/NavUpdate  every measurement and ZUPT, skipped ones too
@@ -18,6 +20,7 @@
 #include <gdn_msgs/msg/nav_state.hpp>
 #include <gdn_msgs/msg/nav_update.hpp>
 #include <gdn_msgs/msg/run_info.hpp>
+#include <gdn_msgs/msg/scan_geometry.hpp>
 #include <gdn_msgs/msg/start_error.hpp>
 #include <gdn_msgs/msg/vehicle_profile_info.hpp>
 #include <nav_msgs/msg/odometry.hpp>
@@ -33,6 +36,10 @@
 #include <string>
 #include <vector>
 #include "gdn/nav_core.hpp"
+#include "gdn/scan_geometry.hpp"
+#ifdef GDN_HAVE_LIVOX
+#include <livox_ros_driver2/msg/custom_msg.hpp>
+#endif
 
 namespace gdn {
 
@@ -43,6 +50,7 @@ inline constexpr const char* kTopicEvent = "/gdn/log/event";
 inline constexpr const char* kTopicProfile = "/gdn/log/vehicle_profile";  // R2.5a, after RunInfo
 inline constexpr const char* kTopicStartError = "/gdn/log/start_error";   // R2.6a, after RunInfo (and the profile)
 inline constexpr const char* kTopicOdomIn = "/gdn/odom_meas";  // R3.2: the odometry input (nav_msgs/Odometry)
+inline constexpr const char* kTopicScanIn = "/gdn/scan_geometry";  // R3.3: gdn_msgs/ScanGeometry, logged as an input
 
 // The message constants and the core's enums must agree.
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_TRN == static_cast<std::uint8_t>(Eskf::Sensor::kTrn));
@@ -51,6 +59,7 @@ static_assert(gdn_msgs::msg::NavUpdate::SENSOR_ODOM == static_cast<std::uint8_t>
 static_assert(gdn_msgs::msg::NavUpdate::APPLIED == static_cast<std::uint8_t>(Eskf::Reason::kApplied));
 static_assert(gdn_msgs::msg::NavUpdate::INNOV_GATE == static_cast<std::uint8_t>(Eskf::Reason::kInnovGate));
 static_assert(gdn_msgs::msg::NavUpdate::NOT_USED == static_cast<std::uint8_t>(Eskf::Reason::kNotUsed));
+static_assert(gdn_msgs::msg::NavUpdate::HELD == static_cast<std::uint8_t>(Eskf::Reason::kHeld));
 static_assert(gdn_msgs::msg::NavEvent::ERROR == static_cast<std::uint8_t>(EventLevel::kError));
 
 // R3.2: what NavCore::Odom takes from an odometry message, the same in the node and the
@@ -65,6 +74,36 @@ inline Eigen::Quaterniond OdomOrientation(const nav_msgs::msg::Odometry& m) {
     const auto& o = m.pose.pose.orientation;
     return {o.w, o.x, o.y, o.z};
 }
+
+// R3.3: a scan's geometry as logged, and back.
+inline gdn_msgs::msg::ScanGeometry ScanGeometryMsg(const builtin_interfaces::msg::Time& stamp, const ScanGeometry& g) {
+    gdn_msgs::msg::ScanGeometry m;
+    m.stamp = stamp;
+    m.points = g.points;
+    m.planes = g.planes;
+    for (std::size_t i = 0; i < 3; ++i) m.info[i] = g.info[i];
+    return m;
+}
+inline ScanGeometry FromMsg(const gdn_msgs::msg::ScanGeometry& m) {
+    ScanGeometry g;
+    g.points = m.points;
+    g.planes = m.planes;
+    for (std::size_t i = 0; i < 3; ++i) g.info[i] = m.info[i];
+    return g;
+}
+inline double StampS(const builtin_interfaces::msg::Time& t) {
+    return static_cast<double>(t.sec) + 1e-9 * static_cast<double>(t.nanosec);
+}
+#ifdef GDN_HAVE_LIVOX
+// The Mid-360S's scan (livox_ros_driver2/CustomMsg) measured, in the node and in
+// gdn_replay --lidar-bag alike.
+inline ScanGeometry MeasureLivox(const livox_ros_driver2::msg::CustomMsg& m) {
+    std::vector<Eigen::Vector3f> pts;
+    pts.reserve(m.points.size());
+    for (const auto& q : m.points) pts.emplace_back(q.x, q.y, q.z);
+    return MeasureScan(pts);
+}
+#endif
 
 // 64-bit FNV-1a of a file's bytes, 16 hex digits ("" if it can't be read).
 inline std::string FileFingerprint(const std::string& path) {

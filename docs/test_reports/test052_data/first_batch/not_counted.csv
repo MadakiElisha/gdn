@@ -1,0 +1,4 @@
+scenario,run,passed,rtf_min_30s
+x500_zurich_fine_lio,20261210_125303,True,0.949
+x500_zurich_fine_lio,20261211_082022,True,0.963
+x500_zurich_fine_lio,20261211_085037,True,0.96

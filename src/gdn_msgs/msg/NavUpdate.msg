@@ -24,6 +24,7 @@ uint8 NUMERIC = 8             # innovation variance not positive, or NaN
 uint8 BAD_INPUT = 9
 uint8 INIT = 10               # used to initialise (heading, altitude datum, baro bias)
 uint8 NOT_USED = 11           # input this configuration doesn't use
+uint8 HELD = 12               # odometry held out by its health (R3.3); innovation logged
 float64[] innovation          # empty if none was formed
 float64[] innovation_var      # diagonal of its predicted covariance S
 float64 nis                   # innovation' S^-1 innovation (NaN if none)

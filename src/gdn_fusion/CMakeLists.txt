@@ -32,6 +32,26 @@ add_custom_target(gdn_version ALL
           -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gdn_version.cmake
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/gen/gdn_version.hpp)
 
+# R2.4c: the simulated Mid-360S publishes livox_ros_driver2/CustomMsg. The messages come
+# from outside this workspace (the dev image's /opt/livox_msgs, CI's build of
+# docker/livox_msgs, or the real driver's workspace), so they're optional here: without
+# them sim_sensors builds with no lidar and refuses a config that asks for one, and
+# eskf_node and gdn_replay build without the scan geometry (R3.3: odometry health then
+# doesn't check the geometry). Not in package.xml, which rosdep would try to install.
+find_package(livox_ros_driver2 QUIET)
+if(livox_ros_driver2_FOUND)
+  message(STATUS "Mid-360S lidar messages found: sim_sensors' lidar and eskf_node's scan geometry on")
+else()
+  message(WARNING "no livox_ros_driver2 messages: sim_sensors without the Mid-360S lidar, eskf_node and "
+                  "gdn_replay without scan geometry (source /opt/livox_msgs/setup.bash, or build docker/livox_msgs)")
+endif()
+function(gdn_use_livox target)
+  if(livox_ros_driver2_FOUND)
+    ament_target_dependencies(${target} livox_ros_driver2)
+    target_compile_definitions(${target} PRIVATE GDN_HAVE_LIVOX=1)
+  endif()
+endfunction()
+
 # Component library (composition-ready; load with ros2 component load ... EskfNode)
 add_library(eskf_node_component SHARED src/eskf_node.cpp)
 ament_target_dependencies(eskf_node_component
@@ -40,6 +60,7 @@ target_link_libraries(eskf_node_component Eigen3::Eigen)
 target_include_directories(eskf_node_component PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/gen)
 add_dependencies(eskf_node_component gdn_version)
 rclcpp_components_register_nodes(eskf_node_component "EskfNode")
+gdn_use_livox(eskf_node_component)
 
 # Standalone executable: `ros2 run gdn_fusion eskf_node`.
 # (Previously two targets both produced lib/gdn_fusion/eskf_node.)
@@ -50,12 +71,14 @@ ament_target_dependencies(eskf_node
 target_link_libraries(eskf_node Eigen3::Eigen)
 target_include_directories(eskf_node PRIVATE include ${CMAKE_CURRENT_BINARY_DIR}/gen)
 add_dependencies(eskf_node gdn_version)
+gdn_use_livox(eskf_node)
 
 # Offline replay of a run log through the same core (R1.11).
 add_executable(gdn_replay src/gdn_replay.cpp)
 ament_target_dependencies(gdn_replay rclcpp px4_msgs std_msgs nav_msgs geometry_msgs gdn_msgs rosbag2_cpp)
 target_link_libraries(gdn_replay Eigen3::Eigen)
 target_include_directories(gdn_replay PRIVATE include)
+gdn_use_livox(gdn_replay)
 
 # Monte Carlo campaign driver (ROS-free, TEST-012)
 add_executable(mc_campaign src/mc_campaign.cpp)
@@ -76,20 +99,7 @@ target_include_directories(gdn_selftest PRIVATE include)
 # Simulated sensors: the payload's Gazebo sensors as the real drivers publish them (R2.4a)
 add_executable(sim_sensors src/sim_sensors_node.cpp)
 ament_target_dependencies(sim_sensors rclcpp sensor_msgs)
-# R2.4c: the simulated Mid-360S publishes livox_ros_driver2/CustomMsg. The messages come
-# from outside this workspace (the dev image's /opt/livox_msgs, CI's build of
-# docker/livox_msgs, or the real driver's workspace), so they're optional here: without
-# them sim_sensors builds with no lidar and refuses a config that asks for one. Not in
-# package.xml, which rosdep would try to install.
-find_package(livox_ros_driver2 QUIET)
-if(livox_ros_driver2_FOUND)
-  ament_target_dependencies(sim_sensors livox_ros_driver2)
-  target_compile_definitions(sim_sensors PRIVATE GDN_HAVE_LIVOX=1)
-  message(STATUS "sim_sensors: Mid-360S lidar on (livox_ros_driver2 messages found)")
-else()
-  message(WARNING "sim_sensors: no livox_ros_driver2 messages: built without the Mid-360S lidar "
-                  "(source /opt/livox_msgs/setup.bash, or build docker/livox_msgs)")
-endif()
+gdn_use_livox(sim_sensors)
 target_link_libraries(sim_sensors Eigen3::Eigen)
 target_include_directories(sim_sensors PRIVATE include)
 

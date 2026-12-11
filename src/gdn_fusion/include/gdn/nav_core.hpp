@@ -24,6 +24,8 @@
 #include "gdn/filter_config.hpp"
 #include "gdn/ground_monitor.hpp"
 #include "gdn/map_db.hpp"
+#include "gdn/odom_health.hpp"
+#include "gdn/scan_geometry.hpp"
 #include "gdn/vehicle_profile.hpp"
 
 namespace gdn {
@@ -70,7 +72,15 @@ public:
 
     // aid: which aiding to use (R2.5a, the vehicle profile's); all on by default, as before.
     NavCore(const FilterConfig& fc, const MapDb& map, TrnModel model, NavSink* sink = nullptr, const Aiding& aid = {})
-        : fc_(fc), map_(map), model_(model), sink_(sink), eskf_(fc.eskf), ground_(fc.ground), aid_(aid) {}
+        : fc_(fc),
+          map_(map),
+          model_(model),
+          sink_(sink),
+          eskf_(fc.eskf),
+          ground_(fc.ground),
+          health_(HealthConfig(fc)),
+          health_on_(fc.schema >= 3),
+          aid_(aid) {}
 
     // IMU sample: PX4 timestamp (us), specific force (m/s^2), rate (rad/s), and the time
     // the sample's mean covers (sensor_combined gyro_integral_dt, us). Returns true when
@@ -126,7 +136,9 @@ public:
                 Emit(EventLevel::kError, b, true);
             }
         }
+        const V3 v_before = eskf_.vel();
         eskf_.Propagate(a_m, w_m, dt);
+        imu_dv_ += eskf_.vel() - v_before;  // R3.3: the IMU's own velocity change, for odometry health
         propagated = true;
         // Time not covered by this message's integral means IMU data was lost. The
         // propagation above guessed the motion in the hole from this one sample, so widen
@@ -336,11 +348,70 @@ public:
         odom_t_ = stamp_s;
         odom_p_ = p;
         odom_q_ = qn;
-        eskf_.ApplyOdom(r_bs_ * v_sensor, lever_, last_w_);
+        const V3 v_body = r_bs_ * v_sensor;
+        if (!health_on_ || !eskf_.aligned() || !eskf_.yaw_aligned()) {
+            eskf_.ApplyOdom(v_body, lever_, last_w_);  // schema 2: every sample, as R3.2
+            Record(eskf_.last_update());
+            Done(false);
+            return;
+        }
+        // R3.3: its health decides (gdn/odom_health.hpp). c: the odometry's velocity in the
+        // navigation frame (the IMU's, without the lever arm's rotation) minus the IMU's
+        // integrated velocity change.
+        const V3 v_imu = v_body - (last_w_ - eskf_.gyro_bias()).cross(lever_);
+        const V3 c = eskf_.q() * v_imu - imu_dv_;
+        const OdomHealth::Verdict hv = health_.Sample(stamp_s, c);
+        char b[200];
+        if (hv.went_out) {
+            ++n_odom_out_;
+            std::snprintf(b, sizeof b, "odometry out at t=%.1f: %s (%s %.2f) (count %d)", t_cur_, OdomWhyName(hv.why),
+                          hv.why == OdomWhy::kGeometry  ? "info"
+                          : hv.why == OdomWhy::kNoScans ? "s since a scan"
+                                                        : "m/s",
+                          hv.value, n_odom_out_);
+            Emit(EventLevel::kWarn, b, true);
+        }
+        if (!hv.use) {
+            eskf_.ApplyOdom(v_body, lever_, last_w_, Eskf::OdomMode::kHold);
+            Record(eskf_.last_update());
+            Done(false);
+            return;
+        }
+        const int resets = eskf_.odom_resets();
+        const V3 v_gdn = eskf_.vel();
+        const Eskf::UpdResult r =
+            eskf_.ApplyOdom(v_body, lever_, last_w_, hv.readmitted ? Eskf::OdomMode::kReset : Eskf::OdomMode::kApply);
         Record(eskf_.last_update());
+        if (hv.readmitted) {
+            ++n_odom_in_;
+            const bool reset = eskf_.odom_resets() != resets;
+            std::snprintf(b, sizeof b, "odometry back in at t=%.1f after %.1f s out%s (count %d)", t_cur_, hv.value,
+                          reset ? ", GDN's velocity reset to it" : "", n_odom_in_);
+            std::string text = b;
+            if (reset) {
+                std::snprintf(b, sizeof b, " by %.2f m/s", (eskf_.vel() - v_gdn).norm());
+                text += b;
+            }
+            Emit(EventLevel::kInfo, text, true);
+        }
+        if (health_.Gated(r == Eskf::UpdResult::kInnovGate)) {
+            ++n_odom_out_;
+            std::snprintf(b, sizeof b, "odometry out at t=%.1f: %s (%d updates in a row) (count %d)", t_cur_,
+                          OdomWhyName(OdomWhy::kRejects), fc_.odom_out_rejects, n_odom_out_);
+            Emit(EventLevel::kWarn, b, true);
+        }
         Done(false);
     }
     int odom_restarts() const { return n_odom_restart_; }
+
+    // R3.3: one scan's geometry (gdn/scan_geometry.hpp), from the lidar the odometry comes
+    // from, with the scan's stamp (s, the odometry's clock). Odometry health only.
+    void Scan(double stamp_s, const ScanGeometry& g) {
+        if (aid_.odom && health_on_) health_.Scan(stamp_s, g);
+        Done(false);
+    }
+    const OdomHealth& odom_health() const { return health_; }
+    bool odom_health_on() const { return health_on_; }
 
     // R2.6a: a start error (a scenario's; R1.7's in the Monte Carlo): once heading is
     // aligned, the position estimate moves this far from where GDN starts, and the filter is
@@ -386,6 +457,17 @@ public:
     }
 
 private:
+    static OdomHealthConfig HealthConfig(const FilterConfig& fc) {
+        OdomHealthConfig h;
+        if (fc.schema < 3) return h;
+        h.min_info = fc.odom_min_info;
+        h.scan_max_age_s = fc.odom_scan_max_age_s;
+        h.check_s = fc.odom_check_s;
+        h.check_mps = fc.odom_check_mps;
+        h.out_rejects = fc.odom_out_rejects;
+        h.readmit_s = fc.odom_readmit_s;
+        return h;
+    }
     // The current regime's rule for one aiding (no regime: no rule, allowed).
     bool Allowed(bool RegimeAid::*which) const {
         const RegimeAid* ra = aid_.rules.For(regime_);
@@ -448,6 +530,7 @@ private:
     NavSink* sink_;
     Eskf eskf_;
     GroundMonitor ground_;
+    OdomHealth health_;  // R3.3: odometry health
     std::uint64_t seq_ = 0;
     std::uint64_t last_t_ = 0;
     double t_cur_ = 0.0;
@@ -465,8 +548,11 @@ private:
     V3 lever_ = V3::Zero();
     double odom_t_ = 0.0;
     V3 odom_p_ = V3::Zero();
+    V3 imu_dv_ = V3::Zero();  // R3.3: the IMU's integrated velocity change since alignment
     int n_odom_restart_ = 0;
+    int n_odom_out_ = 0, n_odom_in_ = 0;  // R3.3
     bool have_odom_ = false;
+    bool health_on_;  // R3.3: a schema 3 config
     Aiding aid_;
 };
 

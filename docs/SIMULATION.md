@@ -898,7 +898,7 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
   hundreds of kilometres off, and at almost nothing over water. Only its output rate and
   the points per scan show it.
 
-### GDN's odometry input (R3.2a, R3.2b)
+### GDN's odometry input (R3.2a, R3.2b, R3.3a)
 
 GDN takes odometry on `/gdn/odom_meas` (`nav_msgs/Odometry`, poses in any fixed frame,
 as FAST-LIO2's `/Odometry` is) when the profile's `aiding.odom` is on. It's off in every
@@ -929,8 +929,17 @@ odometry: {source: lio}                               # FAST-LIO2 live on the Mi
   (`gdn::NavCore::Odom`, `Eskf::ApplyOdom`). A pose more than `odom_max_dt` after the last
   one, or out of order, starts again from it. The filter is told `odom_sigma_v` per axis
   (config, not the message's covariance; TEST-050 for why 1.0 m/s).
+- **Its health** (R3.3a, `docs/ARCHITECTURE.md`, TEST-052): `eskf_node` subscribes to the
+  odometry lidar's scans (the profile's topic, `/livox/lidar` on the x500) and measures
+  each one's geometry, logged as `/gdn/scan_geometry`; odometry is held out while the
+  scans are weak, missing, or the gate keeps refusing it, and let back in once it agrees
+  with the IMU. It judges the lidar, so simulated LIO is held over flat ground too.
+  `gdn_replay --lidar-bag=BAG` measures the scans from a bag for run logs made before
+  R3.3, and `--health-trace=CSV` writes the health per odometry sample.
 - **Check:** `tools/check_scenario.py` checks GDN ran with `aiding.odom` on, the odometry
-  arrived at 10 Hz and at least 95% of it was applied (and none without it). With
+  arrived at 10 Hz and at least 95% of it was applied or held by its health (and none
+without it), and that the scans' geometry reached GDN on the route (so a run log from
+before R3.3 fails it); how often the health took it out and let it back in is reported. With
   FAST-LIO2 it checks only that its odometry reached GDN on the route: it publishes
   nothing for a scan without points, and GDN's gate refuses it once it's lost, so its rate,
   its skipped scans and how much was applied are reported, not judged.

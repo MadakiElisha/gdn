@@ -13,6 +13,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/NavEvent.msg"
   "msg/VehicleProfileInfo.msg"
   "msg/StartError.msg"
+  "msg/ScanGeometry.msg"
   DEPENDENCIES builtin_interfaces
 )
 
