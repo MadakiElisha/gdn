@@ -15,10 +15,11 @@
 # marked ^2; "sigma" values are 1 sigma.
 #
 # Schema 2 (R3.2) added the odometry keys (odom_*); a schema 1 file (a run log from before
-# R3.2) still reads without them, with the fingerprint it had.
-schema: 2
+# R3.2) still reads without them, with the fingerprint it had. Schema 3 (R3.3) added the
+# odometry health keys; a schema 2 file reads without them and uses every odometry sample.
+schema: 3
 name: default
-source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050)
+source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052)
 
 # --- TRN: terrain height measured directly (the "ideal" measurement model) ------------
 r_trn: 400                 # m^2
@@ -130,6 +131,33 @@ mag_ref_down: 42.3         # uT
 odom_sigma_v: 1.0          # m/s per axis
 odom_gate_chi2: 16.3       # 3-dof NIS gate (chi-square 99.9 %)
 odom_max_dt: 0.5           # s: poses further apart (dropped scans) restart the difference; FAST-LIO2 gives 10 Hz
+
+# --- Odometry health (R3.3, gdn/odom_health.hpp; TEST-052) --------------------------------
+# GDN's gate doesn't catch a LIO that slides: it follows it (TEST-051). So odometry is out
+# (held: innovation logged, nothing applied) while
+#   - the lidar's scan pins horizontal motion down weakly: the weakest eigenvalue of the
+#     scan's plane-normal information (gdn/scan_geometry.hpp) under odom_min_info. TEST-051's
+#     bags: 0.25 to 0.37 over fields and water, 0 out of range, over 1 where FAST-LIO2 held;
+#     0.5 came before its velocity error passed 1 m/s in all ten flights, and is under 0.5
+#     for 2% of the scans where it held. 0 turns the check off;
+#   - or no scan for odom_scan_max_age_s (once scans have come);
+#   - or odom_out_rejects updates in a row fail the gate;
+# and it's let back in once none of those has held for odom_readmit_s and its velocity
+# change over odom_check_s agrees with the IMU's to odom_check_mps. The IMU check only
+# decides re-admission: GDN's own tilt error leaks gravity into the IMU's velocity change
+# (1 deg is 0.85 m/s over 5 s), and as a reason to go out it took good odometry out for
+# 40 s in TEST-052's first Zurich run 2 (4.9 km CEP95 at 5 min, 649 m without). The scan
+# geometry flagged every slide's onset in TEST-051; a slide in good geometry is left to
+# the gate. Replayed on 20 flights (TEST-051's 10 with FAST-LIO2, TEST-052's first 10):
+# no update applied in a second FAST-LIO2 was over 1 m/s off, 1237 of FAST-LIO2's 1769
+# good seconds used. 1.0 m/s let 23 bad updates in, 0.5 used 1176 s; a 1 s readmit let
+# 53 in, 5 s used 987 s. Out at the start.
+odom_min_info: 0.5         # planes' worth
+odom_scan_max_age_s: 0.5   # s
+odom_check_s: 5.0          # s
+odom_check_mps: 0.75       # m/s
+odom_out_rejects: 10       # updates (1 s at 10 Hz)
+odom_readmit_s: 2.0        # s
 
 # --- Gain limits per update (R1.4) ---------------------------------------------------
 # A block's gain is scaled down until its correction fits the limit (the covariance

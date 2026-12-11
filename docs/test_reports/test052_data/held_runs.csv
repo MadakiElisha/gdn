@@ -1,0 +1,11 @@
+scenario,site,run,variant,cep95_5min_m,cep95_10min_m,over3sigma_pct
+x500_emmental_fine_lio,emmental,20261211_133553,held,1299.5,3711.2,90.5
+x500_emmental_fine_lio,emmental,20261211_142922,held,1064.1,1384.4,87.7
+x500_neuchatel_fine_lio,neuchatel,20261211_135631,held,2446.0,4754.0,0.0
+x500_neuchatel_fine_lio,neuchatel,20261211_144013,held,1989.2,3740.4,0.0
+x500_seeland_fine_lio,seeland,20261211_125456,held,369.3,776.2,44.8
+x500_seeland_fine_lio,seeland,20261211_134648,held,1237.5,4756.4,71.2
+x500_zermatt_fine_lio,zermatt,20261211_123316,held,42.3,971.7,24.5
+x500_zermatt_fine_lio,zermatt,20261211_141839,held,39.6,869.2,25.4
+x500_zurich_fine_lio,zurich,20261211_122244,held,979.1,1711.6,86.1
+x500_zurich_fine_lio,zurich,20261211_140806,held,3029.3,3063.0,93.2

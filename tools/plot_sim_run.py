@@ -48,7 +48,7 @@ SENSORS = {2: "terrain altimeter (AGL)", 1: "terrain (TRN)", 3: "barometer", 4: 
            5: "magnetometer (heading)", 6: "zero-velocity (ZUPT)", 7: "GNSS"}
 REASONS = {0: "applied", 1: "not aligned", 2: "no heading", 3: "no altitude datum", 4: "off the map",
            5: "terrain too flat", 6: "weak field", 7: "gated", 8: "numeric", 9: "bad input", 10: "initialise",
-           11: "not used"}
+           11: "not used", 12: "held (odometry health)"}
 
 
 # ------------------------------------------------------------------------- reading ----

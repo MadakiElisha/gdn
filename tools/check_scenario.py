@@ -74,7 +74,7 @@ LIGHT_REF = {("x500", "ch_emmental"): 0.2025}
 # R3.2a: the simulated LIO's rate (tools/sim_odom.py, 10 Hz), and the share of its updates
 # on the route the filter must apply.
 ODOM_HZ, ODOM_HZ_TOL, ODOM_APPLIED_MIN = 10.0, 0.10, 0.95
-SENSOR_ODOM, APPLIED, INIT = 8, 0, 10
+SENSOR_ODOM, APPLIED, INIT, HELD = 8, 0, 10, 12
 
 
 def ck(ok, what, detail=""):
@@ -401,8 +401,10 @@ def check_faults(sc, run, runlog, t_route0):
 
 def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     import check_sim_sensors as cs
-    got = cs.read_bag(runlog, ["/gdn/odom_meas", "/gdn/log/update"])[1]
+    got = cs.read_bag(runlog, ["/gdn/odom_meas", "/gdn/log/update", "/gdn/scan_geometry", "/gdn/log/event"])[1]
     meas = [t for t, _ in got["/gdn/odom_meas"]]
+    scans = [t for t, _ in got["/gdn/scan_geometry"]]
+    events = [m.text for _, m in got["/gdn/log/event"]]
     upd = [(t, m.reason) for t, m in got["/gdn/log/update"] if m.sensor == SENSOR_ODOM]
     od = sc["odometry"]
     if not od:
@@ -429,16 +431,35 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     else:
         ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"odometry in GDN's inputs at {ODOM_HZ:g} Hz on the route",
                  rate)
+    # R3.3: GDN's odometry health judges the lidar's scans (gdn/scan_geometry.hpp), logged as
+    # /gdn/scan_geometry; the odometry it holds out is logged 'held'. A run log of a
+    # schema 2 config (before R3.3) has neither.
+    health = bool(scans) or any(r == HELD for _, r in upd)
+    ns = sum(t_route0 <= t <= t_route1 for t in scans)
+    ok &= ck(ns > 0, "the lidar's scan geometry reached GDN on the route (odometry health)",
+             f"{ns} scans, {ns / span:.2f} Hz" if span > 0 else f"{ns} scans")
     on_route = [r for t, r in upd if t_route0 <= t <= t_route1 and r != INIT]
     applied = sum(r == APPLIED for r in on_route)
+    held = sum(r == HELD for r in on_route)
     frac = applied / len(on_route) if on_route else 0.0
-    got = f"{applied} of {len(on_route)} ({100 * frac:.1f}%), {sum(r == INIT for _, r in upd)} restarts"
+    frac_used = (applied + held) / len(on_route) if on_route else 0.0
+    got = (f"{applied} of {len(on_route)} ({100 * frac:.1f}%), held {held} ({100 * held / max(len(on_route), 1):.1f}%), "
+           f"{sum(r == INIT for _, r in upd)} restarts")
+    if health:
+        n_out = sum("odometry out at" in e for e in events)
+        n_in = sum("odometry back in at" in e for e in events)
+        note(f"odometry health: out {n_out} times, back in {n_in} times")
     if od["source"] == "lio":
-        # R3.2b: FAST-LIO2 gets lost (TEST-049) and GDN's gate then refuses it: how much was
-        # applied is the result, not the check. The check is that it reached GDN, above.
+        # R3.2b: FAST-LIO2 gets lost (TEST-049) and GDN's gate or (R3.3) its health then keeps
+        # it out: how much was applied is the result, not the check. The check is that it
+        # reached GDN, above.
         note(f"FAST-LIO2's odometry on the route applied: {got}")
         return ok
-    ok &= ck(frac >= ODOM_APPLIED_MIN, f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied", got)
+    # Simulated odometry is right by construction, so the gate refuses little of it; the
+    # health may still hold it out where the lidar's geometry is weak (it judges the
+    # lidar, not the odometry's source).
+    ok &= ck(frac_used >= ODOM_APPLIED_MIN,
+             f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied or held by its health", got)
     return ok
 
 

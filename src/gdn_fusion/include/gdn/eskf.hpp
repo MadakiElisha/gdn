@@ -93,6 +93,7 @@ public:
         kBadInput,    // the caller's noise values are not positive
         kInit,        // used to initialise (heading, altitude datum, baro bias), not as an update
         kNotUsed,     // input this configuration doesn't use (e.g. TRN in "agl" mode)
+        kHeld,        // R3.3: odometry held out by its health (gdn/odom_health.hpp); innovation logged
     };
     struct UpdateInfo {
         Sensor sensor = Sensor::kNone;
@@ -644,7 +645,15 @@ public:
     // odom_sigma_v per axis from the filter config (FAST-LIO2's own
     // covariance says nothing, TEST-049). Gate: odom_gate_chi2 on the 3-dof NIS. Baro and
     // mag biases get zero gain rows (velocity says nothing about either).
-    UpdResult ApplyOdom(const V3& v_meas, const V3& lever, const V3& w_m) {
+    //
+    // R3.3: mode kHold forms and logs the innovation but applies nothing (reason kHeld):
+    // odometry its health holds out. kReset is the first update after it's let back in:
+    // if the gate would refuse it, GDN's velocity drifted while the odometry was out, so
+    // the velocity's covariance is first widened to hold the innovation (its rows and
+    // columns cleared, its variances at least |y|^2 + the measurement's) and the update
+    // then pulls the velocity to the odometry's.
+    enum class OdomMode : std::uint8_t { kApply, kHold, kReset };
+    UpdResult ApplyOdom(const V3& v_meas, const V3& lever, const V3& w_m, OdomMode mode = OdomMode::kApply) {
         if (!aligned_ || !yaw_aligned_ || !v_meas.allFinite()) {
             Note(Sensor::kOdom, !aligned_       ? Reason::kNotAligned
                                 : !yaw_aligned_ ? Reason::kNoHeading
@@ -661,10 +670,29 @@ public:
         const V3 y = v_meas - (v_body + omega.cross(lever));
         const double r = cfg_.odom_sigma_v * cfg_.odom_sigma_v;
         const Eigen::Matrix3d R = r * Eigen::Matrix3d::Identity();
+        if (mode == OdomMode::kReset) {
+            const Eigen::Matrix3d S0 = H * P_ * H.transpose() + R;
+            const Eigen::LDLT<Eigen::Matrix3d> S0l(S0);
+            if (!(y.dot(S0l.solve(y)) <= cfg_.odom_gate_chi2)) {
+                const double v2 = y.squaredNorm() + r;
+                for (int i = 3; i < 6; ++i) {
+                    const double d = std::max(P_(i, i), v2);
+                    P_.row(i).setZero();
+                    P_.col(i).setZero();
+                    P_(i, i) = d;
+                }
+                n_odom_reset_++;
+            }
+        }
         const Eigen::Matrix3d S = H * P_ * H.transpose() + R;
         const Eigen::LDLT<Eigen::Matrix3d> Sl(S);
         const double d2 = y.dot(Sl.solve(y));
         Note3(Sensor::kOdom, y, S, d2);
+        if (mode == OdomMode::kHold) {
+            upd_.reason = Reason::kHeld;
+            n_held_odom_++;
+            return UpdResult::kSlopeGate;
+        }
         if (Sl.info() != Eigen::Success || !std::isfinite(d2) || S.diagonal().minCoeff() <= 0) {
             upd_.reason = Reason::kNumeric;
             n_rej_++;
@@ -724,6 +752,8 @@ public:
         return UpdResult::kApplied;
     }
     int odom_updates() const { return n_odom_; }
+    int odom_held() const { return n_held_odom_; }     // R3.3
+    int odom_resets() const { return n_odom_reset_; }  // R3.3: velocity resets on re-admission
 
     int rej_odom() const { return n_rej_odom_; }
 
@@ -903,7 +933,7 @@ private:
     int n_clamp_ = 0;
     int n_mag_full_ = 0, n_mag_head_ = 0;
     int n_gnss_ = 0;
-    int n_odom_ = 0, n_rej_odom_ = 0;
+    int n_odom_ = 0, n_rej_odom_ = 0, n_held_odom_ = 0, n_odom_reset_ = 0;
     double mag_dnorm_ = 0.0, mag_ddip_ = 0.0;
     int mag_clean_run_ = 0;
     bool mag_disturbed_ = false;

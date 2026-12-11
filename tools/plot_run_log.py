@@ -26,7 +26,7 @@ import numpy as np
 
 SENSORS = {1: "TRN", 2: "AGL", 3: "baro", 4: "mag 3-axis", 5: "mag heading", 6: "ZUPT", 7: "GNSS", 8: "odometry"}
 REASONS = {0: "applied", 1: "not aligned", 2: "no heading", 3: "no datum", 4: "off map", 5: "flat", 6: "weak field",
-           7: "gated", 8: "numeric", 9: "bad input", 10: "init", 11: "not used"}
+           7: "gated", 8: "numeric", 9: "bad input", 10: "init", 11: "not used", 12: "held"}
 C1, C2, GREY = "#2a78d6", "#eb6834", "#a3a29d"
 INK, INK2, GRID, SURF = "#0b0b0b", "#52514e", "#d9d8d4", "#fcfcfb"
 

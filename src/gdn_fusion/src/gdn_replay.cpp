@@ -10,6 +10,15 @@
 //                                      new run log, to compare with tools/plot_run_log.py
 //   --map=PATH                         the map, if it isn't at the logged path (its
 //                                      fingerprint must match the logged one)
+//   --lidar-bag=BAG                    R3.3, a what-if: the odometry lidar's scans from a
+//                                      bag of the same flight (tools/run_scenario.py's
+//                                      sitl_bag), measured as the node does
+//                                      (gdn/scan_geometry.hpp) and merged by receive time,
+//                                      in place of any logged /gdn/scan_geometry: odometry
+//                                      health on a flight logged before it existed
+//   --health-trace=CSV                 R3.3: after each odometry input, its health: receive
+//                                      time, stamp, the scan's weakest direction, the IMU
+//                                      disagreement, in or out and why, the update's reason
 //
 // LOG is a run log directory (log/gdn_runs/gdn_...) or its .mcap file.
 #include <geometry_msgs/msg/vector3.hpp>
@@ -88,18 +97,22 @@ private:
 
 int Usage() {
     std::printf(
-        "usage: gdn_replay LOG [--map=PATH] [--config=FILE] [--set=KEY=VALUE]... [--no-regime] [--out=DIR]\n"
+        "usage: gdn_replay LOG [--map=PATH] [--config=FILE] [--set=KEY=VALUE]... [--no-regime] [--lidar-bag=BAG]\n"
+        "                  [--out=DIR]\n"
         "  Replays a GDN run log through the navigation core. Without --config/--set/--no-regime it\n"
         "  checks every state, update and event against the log, bit for bit.\n"
         "  --no-regime: ignore PX4's status and land detector (R2.5b), as GDN ran before: the\n"
-        "  same inputs with the IMU alone deciding on the ground (a what-if).\n");
+        "  same inputs with the IMU alone deciding on the ground (a what-if).\n"
+        "  --lidar-bag: the odometry lidar's scans from the flight's bag, measured for odometry\n"
+        "  health (R3.3) in place of the logged scan geometry (a what-if).\n"
+        "  --health-trace=CSV: odometry health after each odometry input (R3.3).\n");
     return 2;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string log_path, map_arg, config_arg, out_dir;
+    std::string log_path, map_arg, config_arg, out_dir, lidar_bag, trace_path;
     std::vector<std::string> sets;
     bool no_regime = false;
     for (int i = 1; i < argc; ++i) {
@@ -114,13 +127,23 @@ int main(int argc, char** argv) {
             out_dir = a.substr(6);
         else if (a == "--no-regime")
             no_regime = true;
+        else if (a.rfind("--lidar-bag=", 0) == 0)
+            lidar_bag = a.substr(12);
+        else if (a.rfind("--health-trace=", 0) == 0)
+            trace_path = a.substr(15);
         else if (a.rfind("--", 0) != 0 && log_path.empty())
             log_path = a;
         else
             return Usage();  // an unknown option, or a second LOG
     }
     if (log_path.empty()) return Usage();
-    const bool what_if = !config_arg.empty() || !sets.empty() || no_regime;
+    const bool what_if = !config_arg.empty() || !sets.empty() || no_regime || !lidar_bag.empty();
+#ifndef GDN_HAVE_LIVOX
+    if (!lidar_bag.empty()) {
+        std::printf("ERROR: --lidar-bag: built without the Livox messages\n");
+        return 2;
+    }
+#endif
 
     rosbag2_cpp::Reader reader;
     try {
@@ -273,6 +296,42 @@ int main(int argc, char** argv) {
         core.SetOdomMount(r_bs, lever);
     }
 
+    // R3.3: --lidar-bag, the odometry lidar's scans, merged into the inputs by receive time.
+    rosbag2_cpp::Reader scans;
+    std::shared_ptr<rosbag2_storage::SerializedBagMessage> next_scan;
+    std::uint64_t n_scans = 0;
+    if (!lidar_bag.empty()) {
+        const gdn::VehicleSensor* os = have_profile ? gdn::OdomSensor(profile) : nullptr;
+        if (os == nullptr || os->kind != "lidar") {
+            std::printf("ERROR: --lidar-bag: the logged vehicle profile has no odometry lidar\n");
+            return 2;
+        }
+        try {
+            rosbag2_storage::StorageOptions so;
+            so.uri = lidar_bag;
+            so.storage_id = "mcap";
+            scans.open(so);
+            rosbag2_storage::StorageFilter f;
+            f.topics = {os->topic};
+            scans.set_filter(f);
+        } catch (const std::exception& e) {
+            std::printf("ERROR: --lidar-bag: cannot open %s: %s\n", lidar_bag.c_str(), e.what());
+            return 2;
+        }
+        if (scans.has_next()) next_scan = scans.read_next();
+        std::printf("  scans: %s from %s\n", os->topic.c_str(), lidar_bag.c_str());
+    }
+
+    std::FILE* trace = nullptr;  // R3.3: --health-trace
+    if (!trace_path.empty()) {
+        trace = std::fopen(trace_path.c_str(), "w");
+        if (trace == nullptr) {
+            std::printf("ERROR: --health-trace: cannot write %s\n", trace_path.c_str());
+            return 2;
+        }
+        std::fprintf(trace, "recv_s,stamp_s,info,disagree_mps,in,why,reason\n");
+    }
+
     std::uint64_t n_in = 0, n_state = 0, n_upd = 0, n_ev = 0;
     std::string diff;  // the first difference
     auto note = [&diff](const std::string& d) {
@@ -282,6 +341,18 @@ int main(int argc, char** argv) {
         const auto m = pending ? pending : reader.read_next();
         pending.reset();
         const std::string& topic = m->topic_name;
+#ifdef GDN_HAVE_LIVOX
+        while (next_scan && next_scan->recv_timestamp <= m->recv_timestamp) {
+            clock_ns = next_scan->recv_timestamp;
+            const auto c = Decode<livox_ros_driver2::msg::CustomMsg>(*next_scan);
+            const gdn_msgs::msg::ScanGeometry g = gdn::ScanGeometryMsg(c.header.stamp, gdn::MeasureLivox(c));
+            if (out_sink) writer.Write(g, gdn::kTopicScanIn, clock_ns);
+            core.Scan(gdn::StampS(g.stamp), gdn::FromMsg(g));
+            ++n_in;
+            ++n_scans;
+            next_scan = scans.has_next() ? scans.read_next() : nullptr;
+        }
+#endif
         clock_ns = m->recv_timestamp;
         if (topic == "/fmu/out/sensor_combined") {
             const auto s = Decode<px4_msgs::msg::SensorCombined>(*m);
@@ -309,6 +380,18 @@ int main(int argc, char** argv) {
             const auto o = Decode<nav_msgs::msg::Odometry>(*m);
             if (out_sink) writer.Write(o, topic, clock_ns);
             core.Odom(gdn::OdomStamp(o), gdn::OdomPosition(o), gdn::OdomOrientation(o));
+            ++n_in;
+            if (trace) {
+                const gdn::OdomHealth& h = core.odom_health();
+                std::fprintf(trace, "%.3f,%.3f,%.4f,%.4f,%d,%s,%d\n", 1e-9 * static_cast<double>(clock_ns),
+                             gdn::OdomStamp(o), h.info(), h.disagree(), h.in() ? 1 : 0, gdn::OdomWhyName(h.why()),
+                             sink.updates.empty() ? -1 : static_cast<int>(sink.updates.back().u.reason));
+            }
+        } else if (topic == gdn::kTopicScanIn) {  // R3.3
+            if (!lidar_bag.empty()) continue;     // measured from the bag instead
+            const auto g = Decode<gdn_msgs::msg::ScanGeometry>(*m);
+            if (out_sink) writer.Write(g, topic, clock_ns);
+            core.Scan(gdn::StampS(g.stamp), gdn::FromMsg(g));
             ++n_in;
         } else if (topic == "/fmu/out/vehicle_local_position") {
             if (out_sink) writer.Write(Decode<px4_msgs::msg::VehicleLocalPosition>(*m), topic, clock_ns);
@@ -369,10 +452,12 @@ int main(int argc, char** argv) {
         }
     }
     writer.Close();
+    if (trace) std::fclose(trace);
 
     const gdn::Eskf& e = core.eskf();
     std::printf("replayed %llu inputs: final t=%.1f s, position (%.1f, %.1f, %.1f) m, sigma %.1f m\n",
                 static_cast<unsigned long long>(n_in), core.t(), e.pos().x(), e.pos().y(), e.pos().z(), e.sigma_pos());
+    if (!lidar_bag.empty()) std::printf("measured %llu scans from the bag\n", static_cast<unsigned long long>(n_scans));
     if (!out_dir.empty()) std::printf("wrote %s\n", out_dir.c_str());
     if (what_if) {
         std::printf("what-if replay: nothing compared\n");

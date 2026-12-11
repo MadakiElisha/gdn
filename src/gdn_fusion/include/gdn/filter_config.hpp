@@ -13,7 +13,9 @@
 //
 // Schema 2 (R3.2) adds the odometry keys (odom_*). Schema 1 still reads, without them, and
 // fingerprints as it always did, so run logs from before R3.2 replay as they ran: they
-// have no odometry input, and their profiles have aiding.odom off.
+// have no odometry input, and their profiles have aiding.odom off. Schema 3 (R3.3) adds
+// the odometry health keys; schemas 1 and 2 read without them, and GDN then uses every
+// odometry sample as it did (no health), so their run logs replay as they ran.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -30,10 +32,10 @@
 namespace gdn {
 
 inline constexpr const char* kDefaultFilterConfig = "config/filter/default.yaml";
-inline constexpr int kFilterConfigSchema = 2;
+inline constexpr int kFilterConfigSchema = 3;
 
 struct FilterConfig {
-    int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values
+    int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values, schema 2 no health
     std::string name, source;
     EskfConfig eskf;
     GroundConfig ground;
@@ -45,6 +47,13 @@ struct FilterConfig {
     double gap_vel_accel = kUnset;       // IMU hole: velocity widened by this x hole
     std::string mag_fusion;              // auto | heading | full | align
     double odom_max_dt = kUnset;         // R3.2: odometry poses further apart than this, s, aren't differenced
+    // R3.3: odometry health (gdn/odom_health.hpp).
+    double odom_min_info = kUnset;        // the scan's weakest direction, planes' worth (0: not checked)
+    double odom_scan_max_age_s = kUnset;  // no scan this long before an odometry sample: out
+    double odom_check_s = kUnset;         // IMU agreement window, s
+    double odom_check_mps = kUnset;       // ... the velocity change may differ by this, m/s
+    int odom_out_rejects = 0;             // this many updates in a row outside the gate: out
+    double odom_readmit_s = kUnset;       // good this long before it's let back in, s
 };
 
 struct ConfigField {
@@ -115,6 +124,12 @@ inline std::vector<ConfigField> ConfigFields(FilterConfig* c) {
         {"odom_sigma_v", &e.odom_sigma_v, F::kPositive, 2},
         {"odom_gate_chi2", &e.odom_gate_chi2, F::kPositive, 2},
         {"odom_max_dt", &c->odom_max_dt, F::kPositive, 2},
+        {"odom_min_info", &c->odom_min_info, F::kNonNegative, 3},
+        {"odom_scan_max_age_s", &c->odom_scan_max_age_s, F::kPositive, 3},
+        {"odom_check_s", &c->odom_check_s, F::kPositive, 3},
+        {"odom_check_mps", &c->odom_check_mps, F::kPositive, 3},
+        {"odom_out_rejects", &c->odom_out_rejects, F::kPositive, 3},
+        {"odom_readmit_s", &c->odom_readmit_s, F::kPositive, 3},
         {"clamp_dv", &e.clamp_dv, F::kPositive},
         {"clamp_dtheta_deg", &e.clamp_dtheta_deg, F::kPositive},
         {"clamp_dva", &e.clamp_dva, F::kPositive},
@@ -225,8 +240,8 @@ inline bool FilterConfigFromKeyValues(const std::vector<KeyValue>& kvs, const st
         const std::string where = path + ":" + std::to_string(kv.line) + ": ";
         seen.insert(kv.key);
         if (kv.key == "schema") {
-            if (kv.value != "1" && kv.value != std::to_string(kFilterConfigSchema)) {
-                *err = where + "schema " + kv.value + ", this build reads schemas 1 and " +
+            if (kv.value != "1" && kv.value != "2" && kv.value != std::to_string(kFilterConfigSchema)) {
+                *err = where + "schema " + kv.value + ", this build reads schemas 1 to " +
                        std::to_string(kFilterConfigSchema);
                 return false;
             }

@@ -273,6 +273,23 @@ It's the simulation, not GDN: both flew their route, and GDN was scored on both.
   - **The freeze:** a watchdog on the simulation's clock in `run_scenario.py`, so a
     stalled flight says so instead of ending as a landing failure.
 
+### OI-021: GDN's gyro bias runs away after the x500's take-off (open)
+Found by TEST-052 (R3.3a), in the first batch's Zurich run 2 (`log/r33/sitl_first`,
+20261211_095504). It isn't R3.3's doing: the filter did the same before odometry health.
+- **What GDN did:** in the hard climb after take-off its gyro bias estimate moved far
+  from where it was on the ground, about -49 to -190 deg/h on the pitch axis and 75 to
+  226 deg/h on the yaw axis. Its pitch was 0.84 deg off 5 s into the route and its
+  heading drifted 4.3 deg over the first 40 s, from 0.1 deg off at the route's start.
+- **Why it matters:** 1 deg of tilt puts 0.17 m/s² of gravity into the velocity, about
+  0.85 m/s over 5 s. That fooled the first version of the odometry's IMU check, which
+  took good odometry out for about 40 s (4.9 km CEP95 over 5 min instead of 649 m); the
+  IMU check now only gates re-admission (TEST-052). Without odometry it's part of OI-012's
+  drift.
+- **Not known:** how often. It stood out in 1 of 20 flights replayed for TEST-052;
+  the others weren't searched for it.
+- **Next:** look at the gyro-bias process noise and its gain during high acceleration
+  (the bias's observability on a pitching multirotor), with PX4's take-off as the case.
+
 ## Closed
 
 ### OI-007: Gazebo heightmap visuals broken (closed)
