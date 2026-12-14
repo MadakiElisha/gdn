@@ -44,8 +44,9 @@ This is the technical reference for the estimator. For the project overview see 
 | sub | `/gdn/trn_meas` | `std_msgs/Float64` | terrain elevation under the vehicle, m (`trn_model:=ideal`, legacy) |
 | sub | `/gdn/baro_meas` | `std_msgs/Float64` | barometric altitude, NED z, m |
 | sub | `/gdn/odom_meas` | `nav_msgs/Odometry` | odometry poses (a LIO's, any fixed frame), used when the profile's `aiding.odom` is on (R3.2a) |
-| sub | the odometry lidar's scan topic (the profile's, e.g. `/livox/lidar`) | `livox_ros_driver2/CustomMsg` | its scans' geometry for the odometry's health (R3.3), measured in the node; only when odometry is on and the filter config has the health keys (schema 3) |
+| sub | the odometry lidar's scan topic (the profile's, e.g. `/livox/lidar`) | `livox_ros_driver2/CustomMsg` | its scans' geometry for the odometry's health (R3.3), measured in the node; only when odometry is on and the filter config has the health keys (schema 3). Reliable QoS, depth 5 (R3.3b: every scan counts, and a best-effort reader lost scans after LIO restarts; the Livox driver and SITL publish reliable) |
 | pub | `/gdn/odom` | `nav_msgs/Odometry` | fused state, frame `map` |
+| pub | `/gdn/odom_health` | `gdn_msgs/OdomHealth` | the odometry's health after each lidar scan: in or out and why, the scan's weakest direction, the IMU disagreement, and how many LIO restarts GDN has asked for (R3.3b; `tools/lio_supervisor.py` restarts the LIO when that count goes up). Only with the health on |
 | pub | `/gdn/sigma` | `std_msgs/Float64` | horizontal position 1-sigma, m (1 Hz) |
 
 Node parameters: `map_path` (relative paths resolve against `$GDN_ROOT`), `trn_model`
@@ -213,6 +214,25 @@ core; the node drops IMU gaps above 0.25 s. Covariance: P ← ΦPΦᵀ + Qc·h, 
      is widened to hold the innovation and the update pulls it to the odometry's.
      Out and back in are logged as events with the reason and its value; `gdn_replay
      --health-trace` writes the health per sample.
+   - **LIO restart** (R3.3b, TEST-053). A LIO that is lost stays lost (FAST-LIO2 never
+     found its way back in TEST-051/052), and GDN can't restart it, so it asks: once the
+     odometry has been out for `odom_restart_s` while the scans were good the whole time
+     (none weak, none missing), and the vehicle has been steady for
+     `odom_restart_steady_s` (IMU rate under `odom_restart_max_rate_dps`, acceleration
+     without gravity under `odom_restart_max_accel`), the restart count on
+     `/gdn/odom_health` goes up, an event is logged, and the clock starts again, so it
+     asks at most once per `odom_restart_s`. Checked on every scan, so a LIO that stopped
+     publishing is asked for too. Good scans because a LIO restarted over flat ground
+     fails again; steady because FAST-LIO2 takes its gravity and gyro bias from its first
+     scan's IMU and starts at rest (replayed restarts converged in 8 of 10, the two that
+     didn't in turns of 58 to 67 °/s). A separate process restarts it
+     (`tools/lio_supervisor.py`, which `sim_run.sh` starts the LIO through; the same node
+     can run on the vehicle): GDN manages no processes. FAST-LIO2 crashes when it's
+     stopped, so DDS keeps its participant until its lease runs out; the supervisor gives
+     it its own Fast DDS profile (`config/lio/fastdds_lio.xml`, a 2 s lease, not 20 s),
+     because that removal cut GDN's scans for 20 to 49 s at times (TEST-053). The restarted LIO's poses are a
+     new frame, and the pause is longer than `odom_max_dt`, so GDN's differencing starts
+     again on its own; it's then let back in through the usual readmission.
 
 **Configuration** (R1.10, TEST-028). Every tuning value is in one file,
 `config/filter/default.yaml`, with what each one is for and where its value came from.
@@ -241,7 +261,8 @@ barometer, IMU process noise, static alignment, starting covariance (`p0_*`,
 `yaw_sigma_*`), on-ground detection and ZUPT (`ground_*`, `zupt_sigma_v`), magnetometer
 (`mag_fusion`, noise, `mag_auto_*`, the reference field `mag_ref_*`), gain limits
 (`clamp_*`), IMU holes (`gap_*`, node only) and odometry (`odom_*`, R3.2a; its health
-R3.3a). Schema 2 added the odometry keys and schema 3 the health keys; older files still
+R3.3a; the LIO restart R3.3b). Schema 2 added the odometry keys, schema 3 the health keys
+and schema 4 the restart keys (`odom_restart_*`; a schema 3 file asks for no restart); older files still
 read, with the same fingerprint, so older run logs replay. Other vehicles or sites get their own
 file in `config/filter/`; the selftest loads every file there.
 

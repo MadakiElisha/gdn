@@ -139,6 +139,11 @@ public:
         const V3 v_before = eskf_.vel();
         eskf_.Propagate(a_m, w_m, dt);
         imu_dv_ += eskf_.vel() - v_before;  // R3.3: the IMU's own velocity change, for odometry health
+        // R3.3b: how steady the vehicle is, for asking for a LIO restart (gdn/odom_health.hpp).
+        if (health_on_) {
+            const V3 acc = eskf_.q() * (a_m - eskf_.accel_bias()) + V3(0, 0, Eskf::kG);
+            health_.Imu((w_m - eskf_.gyro_bias()).norm(), acc.norm(), dt);
+        }
         propagated = true;
         // Time not covered by this message's integral means IMU data was lost. The
         // propagation above guessed the motion in the hole from this one sample, so widen
@@ -407,9 +412,16 @@ public:
     // R3.3: one scan's geometry (gdn/scan_geometry.hpp), from the lidar the odometry comes
     // from, with the scan's stamp (s, the odometry's clock). Odometry health only.
     void Scan(double stamp_s, const ScanGeometry& g) {
-        if (aid_.odom && health_on_) health_.Scan(stamp_s, g);
+        if (aid_.odom && health_on_ && health_.Scan(stamp_s, g)) {
+            // R3.3b: a restart of the LIO asked for; a supervisor does it (odom_restarts_asked()).
+            char b[200];
+            std::snprintf(b, sizeof b, "odometry: LIO restart asked at t=%.1f: out %.1f s with good scans (count %d)",
+                          t_cur_, health_.restart_value(), health_.restarts());
+            Emit(EventLevel::kWarn, b, true);
+        }
         Done(false);
     }
+    int odom_restarts_asked() const { return health_.restarts(); }  // R3.3b
     const OdomHealth& odom_health() const { return health_; }
     bool odom_health_on() const { return health_on_; }
 
@@ -466,6 +478,11 @@ private:
         h.check_mps = fc.odom_check_mps;
         h.out_rejects = fc.odom_out_rejects;
         h.readmit_s = fc.odom_readmit_s;
+        if (fc.schema < 4) return h;  // R3.3b: no restarts asked (restart_s 0)
+        h.restart_s = fc.odom_restart_s;
+        h.steady_s = fc.odom_restart_steady_s;
+        h.steady_rate = fc.odom_restart_max_rate_dps * Eskf::kDeg;
+        h.steady_accel = fc.odom_restart_max_accel;
         return h;
     }
     // The current regime's rule for one aiding (no regime: no rule, allowed).

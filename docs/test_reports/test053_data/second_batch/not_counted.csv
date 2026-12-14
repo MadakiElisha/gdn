@@ -1,0 +1,4 @@
+scenario,run,passed,rtf_min_30s
+x500_neuchatel_fine_lio,20261212_160516,False,1.0
+x500_seeland_fine_lio,20261212_155535,False,1.0
+x500_zurich_fine_lio,20261212_152335,False,1.0

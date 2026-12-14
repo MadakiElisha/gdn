@@ -17,7 +17,9 @@
 # Schema 2 (R3.2) added the odometry keys (odom_*); a schema 1 file (a run log from before
 # R3.2) still reads without them, with the fingerprint it had. Schema 3 (R3.3) added the
 # odometry health keys; a schema 2 file reads without them and uses every odometry sample.
-schema: 3
+# Schema 4 (R3.3b) added the LIO restart keys; a schema 3 file reads without them and never
+# asks for a restart.
+schema: 4
 name: default
 source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052)
 
@@ -158,6 +160,22 @@ odom_check_s: 5.0          # s
 odom_check_mps: 0.75       # m/s
 odom_out_rejects: 10       # updates (1 s at 10 Hz)
 odom_readmit_s: 2.0        # s
+
+# --- LIO restart (R3.3b, gdn/odom_health.hpp; TEST-053) ------------------------------------
+# Once FAST-LIO2 is lost it doesn't come back, even over good geometry (TEST-049, TEST-052).
+# GDN asks for a restart (a supervisor does it, tools/lio_supervisor.py) when the odometry
+# has been out for odom_restart_s with every scan good (lost, not blind), and the vehicle
+# has been steady for odom_restart_steady_s: FAST-LIO2 takes its gyro bias and gravity from
+# its first scan. Restarted on TEST-052's bags where the scans were good: in steady flight
+# (6 to 9 m/s, under 22 deg/s and 0.9 m/s^2) it was within 0.1 to 0.2 m/s from the first
+# seconds in 8 of 8; in a turn (58 and 67 deg/s, 3 and 5 m/s^2) it never converged. In
+# TEST-052 FAST-LIO2 came back by itself after 6 to 18 s out with good scans, and once
+# lost the stretches of good scans were mostly 20 s or more: 10 s. Then at most every
+# odom_restart_s again. 0 never asks.
+odom_restart_s: 10.0               # s
+odom_restart_steady_s: 1.0         # s
+odom_restart_max_rate_dps: 15.0    # deg/s
+odom_restart_max_accel: 1.5        # m/s^2
 
 # --- Gain limits per update (R1.4) ---------------------------------------------------
 # A block's gain is scaled down until its correction fits the limit (the covariance

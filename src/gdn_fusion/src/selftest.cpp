@@ -172,7 +172,7 @@ static void TestFilterConfig() {
     CHECK(refused(edited("r_agl", "r_agl: -100"), "r_agl must be > 0") &&
               refused(edited("mag_fusion", "mag_fusion: magic"), "mag_fusion must be"),
           "config: TEST-028 an out-of-range value is an error");
-    CHECK(refused(edited("schema", "schema: 4"), "schema"),
+    CHECK(refused(edited("schema", "schema: 5"), "schema"),
           "config: TEST-028 a file of another schema version is refused");
 
     // What the MC writes with --dump-config loads back to the same numbers, bit for bit.
@@ -923,7 +923,7 @@ static void TestOdometry() {
     std::printf("      schema 1 (no odom_*): fingerprint %s, the default's before R3.2 9025345f59ba; now %s\n",
                 v1_ok ? FilterFingerprint(v1).c_str() : "-", FilterFingerprint(DefaultConfig()).c_str());
     CHECK(v1_ok && v1.schema == 1 && FilterFingerprint(v1) == "9025345f59ba" && dumped && refused &&
-              DefaultConfig().schema == 3,
+              DefaultConfig().schema == 4,
           "odom: TEST-050 config schema 1 reads without odom_* and fingerprints as before R3.2 (run logs replay); "
           "dumps back; an odom_ key in it is refused");
 
@@ -1181,13 +1181,104 @@ static std::vector<Eigen::Vector3f> PlaneScan(double h, double extent, double st
     return pts;
 }
 
+// R3.3b: asking for a LIO restart (gdn/odom_health.hpp): out restart_s with good scans,
+// the vehicle steady; again at most every restart_s.
+static void TestLioRestart() {
+    using V3 = Eigen::Vector3d;
+    std::string err;
+    // Config: schema 4 adds the restart keys; a schema 3 file (every run log of R3.3a) reads
+    // without them, fingerprints as it did, and never asks.
+    static const char* kRestartKeys[] = {"odom_restart_s", "odom_restart_steady_s", "odom_restart_max_rate_dps",
+                                         "odom_restart_max_accel"};
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(DataPath(kDefaultFilterConfig));
+        for (std::string l; std::getline(f, l);) {
+            bool rk = false;
+            for (const char* k : kRestartKeys) rk = rk || l.rfind(std::string(k) + ":", 0) == 0;
+            if (!rk) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 3" : l);
+        }
+    }
+    const std::string tp = "/tmp/gdn_selftest_filter_v3.yaml";
+    {
+        std::ofstream f(tp);
+        for (const auto& l : lines) f << l << "\n";
+    }
+    FilterConfig v3, bad;
+    const bool v3_ok = LoadFilterConfig(tp, &v3, &err);
+    if (!v3_ok) std::printf("      %s\n", err.c_str());
+    { std::ofstream(tp + ".bad") << DumpFilterConfig(v3) << "odom_restart_s: 10\n"; }
+    const bool refused = !LoadFilterConfig(tp + ".bad", &bad, &err) && err.find("needs schema 4") != std::string::npos;
+    std::printf("      schema 3 (no restart keys): fingerprint %s, the default's before R3.3b (R3.3a) fde0d33d98aa\n",
+                v3_ok ? FilterFingerprint(v3).c_str() : "-");
+    CHECK(v3_ok && v3.schema == 3 && FilterFingerprint(v3) == "fde0d33d98aa" && refused &&
+              DefaultConfig().odom_restart_s == 10.0,
+          "odom health: TEST-053 config schema 3 reads without the restart keys and fingerprints as before R3.3b (run "
+          "logs replay); a restart key in it is refused; the default asks after 10 s");
+
+    OdomHealthConfig hc;
+    hc.min_info = 0.5;
+    hc.scan_max_age_s = 0.5;
+    hc.check_s = 5.0;
+    hc.check_mps = 0.75;
+    hc.out_rejects = 10;
+    hc.readmit_s = 2.0;
+    hc.restart_s = 10.0;
+    hc.steady_s = 1.0;
+    hc.steady_rate = 15.0 * Eskf::kDeg;
+    hc.steady_accel = 1.5;
+    ScanGeometry good_g, weak_g;
+    good_g.info = {3.0, 10.0, 50.0};
+    weak_g.info = {0.3, 0.4, 200.0};
+    // A run at 10 Hz: odometry that disagrees with the IMU throughout (a lost LIO: never let
+    // in), scans weak until weak_until, the vehicle turning (0.5 rad/s) until turn_until.
+    // Returns the scan times at which restarts were asked.
+    const auto run = [&](const OdomHealthConfig& c, double weak_until, double turn_until, double end,
+                         bool lost = true) {
+        OdomHealth h(c);
+        std::vector<double> asked;
+        for (int i = 0; i * 0.1 < end; ++i) {
+            const double t = i * 0.1;
+            for (int k = 0; k < 10; ++k) h.Imu(t < turn_until ? 0.5 : 0.05, t < turn_until ? 2.0 : 0.2, 0.01);
+            if (h.Scan(t - 0.05, t < weak_until ? weak_g : good_g)) asked.push_back(t - 0.05);
+            h.Sample(t, lost ? V3(0.4 * t, 0.0, 0.0) : V3(1.0, 2.0, 0.0));
+        }
+        return std::pair<std::vector<double>, OdomHealth>(asked, h);
+    };
+    const auto [a_lost, h_lost] = run(hc, 0.0, 0.0, 35.0);
+    const auto [a_weak, h_weak] = run(hc, 12.0, 0.0, 35.0);
+    const auto [a_turn, h_turn] = run(hc, 0.0, 20.0, 35.0);
+    const auto [a_good, h_good] = run(hc, 0.0, 0.0, 35.0, false);
+    OdomHealthConfig off = hc;
+    off.restart_s = 0.0;
+    const auto [a_off, h_off] = run(off, 0.0, 0.0, 35.0);
+    const auto first = [](const std::vector<double>& v) { return v.empty() ? -1.0 : v.front(); };
+    std::printf(
+        "      lost from the start, scans good, steady: restarts asked at %.2f, %.2f, %.2f s (%zu);\n"
+        "      scans weak to 12 s: first at %.2f s; turning to 20 s: first at %.2f s; odometry good (in): %zu; "
+        "restart_s 0: %zu\n",
+        first(a_lost), a_lost.size() > 1 ? a_lost[1] : -1.0, a_lost.size() > 2 ? a_lost[2] : -1.0, a_lost.size(),
+        first(a_weak), first(a_turn), a_good.size(), a_off.size());
+    CHECK(
+        a_lost.size() == 3 && std::abs(a_lost[0] - 10.05) < 0.11 && std::abs(a_lost[1] - a_lost[0] - 10.0) < 0.11 &&
+            std::abs(a_lost[2] - a_lost[1] - 10.0) < 0.11 && h_lost.restarts() == 3,
+        "odom health: TEST-053 a LIO lost with the scans good and the vehicle steady: a restart asked after 10 s out, "
+        "then every 10 s while it stays out");
+    CHECK(std::abs(first(a_weak) - 21.95) < 0.11 && std::abs(first(a_turn) - 20.95) < 0.11 && a_good.empty() &&
+              a_off.empty(),
+          "odom health: TEST-053 no restart asked over weak scans (10 s of good ones first), in a turn (steady 1 s "
+          "first), while the odometry is in, or with odom_restart_s 0");
+}
+
 static void TestOdomHealth() {
     using V3 = Eigen::Vector3d;
     std::string err;
     // --- Config: schema 3 adds the health keys; a schema 2 file (every run log of R3.2)
     // reads without them, fingerprints as it did, and NavCore then uses every sample.
-    static const char* kHealthKeys[] = {"odom_min_info",  "odom_scan_max_age_s", "odom_check_s",
-                                        "odom_check_mps", "odom_out_rejects",    "odom_readmit_s"};
+    static const char* kHealthKeys[] = {"odom_min_info",         "odom_scan_max_age_s",   "odom_check_s",
+                                        "odom_check_mps",        "odom_out_rejects",      "odom_readmit_s",
+                                        "odom_restart_s",        "odom_restart_steady_s", "odom_restart_max_rate_dps",
+                                        "odom_restart_max_accel"};  // and R3.3b's (schema 4)
     std::vector<std::string> lines;
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
@@ -1209,9 +1300,9 @@ static void TestOdomHealth() {
     std::printf("      schema 2 (no health keys): fingerprint %s, the default's before R3.3 (R3.2) 9c9c7d3933ee\n",
                 v2_ok ? FilterFingerprint(v2).c_str() : "-");
     CHECK(v2_ok && v2.schema == 2 && FilterFingerprint(v2) == "9c9c7d3933ee" && refused &&
-              DefaultConfig().schema == 3 && DefaultConfig().odom_min_info == 0.5,
+              DefaultConfig().schema == 4 && DefaultConfig().odom_min_info == 0.5,
           "odom health: TEST-052 config schema 2 reads without the health keys and fingerprints as before R3.3 (run "
-          "logs replay); a health key in it is refused; the default is schema 3");
+          "logs replay); a health key in it is refused; the default is schema 4");
 
     // --- The scan geometry (gdn/scan_geometry.hpp).
     std::mt19937_64 rng(52);
@@ -1420,8 +1511,9 @@ static void TestOdomHealth() {
         const double t = k_end.states[seq][0] - 1.0;  // IMU time from 1 s
         applied_slide += t >= 25.2 && t < 55.0 && u.reason == Eskf::Reason::kApplied;
     }
-    std::string out_text, back_text;
+    std::string out_text, back_text, restart_text;
     for (const std::string& ev : k_end.events) {
+        if (ev.find("LIO restart asked") != std::string::npos && restart_text.empty()) restart_text = ev;
         if (ev.find("odometry out") != std::string::npos) {
             ++n_out;
             if (out_text.empty()) out_text = ev;
@@ -1437,6 +1529,15 @@ static void TestOdomHealth() {
         "held, out %d, in %d: '%s', then '%s')\n",
         ve_old, n_old_applied, ve_on, applied_slide, kept_by_imu ? "the IMU check" : "?", ve_end, n_on_held, n_out,
         n_back, out_text.c_str(), back_text.c_str());
+    // R3.3b: out with good scans from 35 s (the IMU check keeps it out), steady (an 8.6
+    // deg/s turn): a restart asked 10 s later.
+    double t_restart = -1.0;
+    if (!restart_text.empty()) t_restart = std::atof(restart_text.c_str() + restart_text.find("t=") + 2) - 1.0;
+    std::printf("      R3.3b: %d LIO restarts asked; the first: '%s'\n", c_end.odom_restarts_asked(),
+                restart_text.c_str());
+    CHECK(c_end.odom_restarts_asked() >= 1 && t_restart >= 44.9 && t_restart < 46.0,
+          "odom health: TEST-053 the LIO sliding on in good geometry, kept out by the IMU check: a restart asked "
+          "once it's been out 10 s with good scans (from 35 s), steady");
     CHECK(ve_old > 5.0 && ve_on < 1.5 && ve_end < 0.3 && applied_slide == 0 && kept_by_imu && n_out >= 1 &&
               n_back >= 2 && out_text.find("weak geometry") != std::string::npos,
           "odom health: TEST-052 a LIO that slides: without health GDN follows it (TEST-051); with it the weak "
@@ -1464,6 +1565,8 @@ static void TestOdomHealth() {
     CHECK(held_weak >= 95 && applied_weak == 0 && applied_after >= 170 && geo_event,
           "odom health: TEST-052 weak scan geometry holds the odometry out for as long as it lasts; 2 s of good "
           "scans let it back");
+
+    TestLioRestart();
 }
 
 int main() {

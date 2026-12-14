@@ -38,6 +38,7 @@ for the bag and GDN's run log (the dev image).
     the run log replays bit for bit, nothing of the simulation left running.
 """
 import argparse
+import csv
 import json
 import math
 import re
@@ -74,6 +75,7 @@ LIGHT_REF = {("x500", "ch_emmental"): 0.2025}
 # R3.2a: the simulated LIO's rate (tools/sim_odom.py, 10 Hz), and the share of its updates
 # on the route the filter must apply.
 ODOM_HZ, ODOM_HZ_TOL, ODOM_APPLIED_MIN = 10.0, 0.10, 0.95
+SCAN_HZ_MIN = 9.5   # R3.3b: the lidar scans GDN measures (10 Hz), at least this on the route
 SENSOR_ODOM, APPLIED, INIT, HELD = 8, 0, 10, 12
 
 
@@ -435,9 +437,15 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     # /gdn/scan_geometry; the odometry it holds out is logged 'held'. A run log of a
     # schema 2 config (before R3.3) has neither.
     health = bool(scans) or any(r == HELD for _, r in upd)
-    ns = sum(t_route0 <= t <= t_route1 for t in scans)
-    ok &= ck(ns > 0, "the lidar's scan geometry reached GDN on the route (odometry health)",
-             f"{ns} scans, {ns / span:.2f} Hz" if span > 0 else f"{ns} scans")
+    # R3.3b: every scan, at the lidar's 10 Hz: a missing scan takes the odometry out and
+    # starts the restart clock again. TEST-053's first batch passed "some scans" at 2.8 Hz
+    # (a best-effort reader after a LIO restart); the longest gap is reported.
+    on = sorted(t for t in scans if t_route0 <= t <= t_route1)
+    ns = len(on)
+    gap = max((b - a for a, b in zip(on, on[1:])), default=0.0)
+    ok &= ck(span > 0 and ns / span >= SCAN_HZ_MIN, f"the lidar's scan geometry reached GDN on the route at "
+             f"{SCAN_HZ_MIN:g} Hz or more (odometry health)",
+             (f"{ns} scans, {ns / span:.2f} Hz" if span > 0 else f"{ns} scans") + f", longest gap {gap:.2f} s")
     on_route = [r for t, r in upd if t_route0 <= t <= t_route1 and r != INIT]
     applied = sum(r == APPLIED for r in on_route)
     held = sum(r == HELD for r in on_route)
@@ -449,6 +457,16 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
         n_out = sum("odometry out at" in e for e in events)
         n_in = sum("odometry back in at" in e for e in events)
         note(f"odometry health: out {n_out} times, back in {n_in} times")
+    asked = sum("LIO restart asked" in e for e in events)
+    if od["source"] == "lio" and (asked or (run / "lio_restarts.csv").exists()):
+        # R3.3b: GDN asks for a restart of the LIO, tools/lio_supervisor.py does it
+        # (lio_restarts.csv). How often is the result; the check is that it was done (one
+        # asked as GDN stopped may not be).
+        rows = list(csv.DictReader(open(run / "lio_restarts.csv"))) if (run / "lio_restarts.csv").exists() else []
+        done = sum(r["why"] == "requested" for r in rows)
+        exits = sum(r["why"].startswith("exited") for r in rows)
+        ok &= ck(done >= asked - 1 and done <= asked, "the LIO restarted when GDN asked (tools/lio_supervisor.py)",
+                 f"asked {asked}, restarted {done}" + (f"; it exited by itself {exits} times" if exits else ""))
     if od["source"] == "lio":
         # R3.2b: FAST-LIO2 gets lost (TEST-049) and GDN's gate or (R3.3) its health then keeps
         # it out: how much was applied is the result, not the check. The check is that it

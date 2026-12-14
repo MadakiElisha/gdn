@@ -62,7 +62,8 @@ MIN_FREE_GB = 6.0   # before each flight: a bag is up to about 2.5 GB, written b
 # Everything tools/sim_run.sh starts (its SIM_PROCS), to make sure none is left.
 SIM_PROCS = ("px4_sitl_default/bin/px4", "gz sim", "MicroXRCEAgent", "ros_gz_bridge/parameter_bridge",
              "gdn_fusion/sim_sensors", "tools/sim_adapter.py", "tools/sim_spoof.py", "tools/replay_scorer.py", "tools/sim_fly.py",
-             "gdn_fusion/eskf_node", "gdn_fusion/map_viz_node", "ros2 bag record -s mcap -o")
+             "gdn_fusion/eskf_node", "gdn_fusion/map_viz_node", "ros2 bag record -s mcap -o",
+             "tools/lio_supervisor.py", "fast_lio/lib/fast_lio/fastlio_mapping")
 
 
 def left_running():

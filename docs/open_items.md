@@ -290,6 +290,28 @@ Found by TEST-052 (R3.3a), in the first batch's Zurich run 2 (`log/r33/sitl_firs
 - **Next:** look at the gyro-bias process noise and its gain during high acceleration
   (the bias's observability on a pitching multirotor), with PX4's take-off as the case.
 
+### OI-022: GDN's node loses the lidar scans after some FAST-LIO2 restarts (open)
+Found by TEST-053 (R3.3b). About 1 restart in 7 (13 of 87 over 31 SITL flights) was
+followed by GDN's node getting few or no lidar scans for 20 s to the rest of the route,
+while FAST-LIO2 and the bag recorder, on the same topic, got them all.
+- **Why it matters:** the odometry's health needs every scan. Without them the odometry
+  stays out ("no scans") and the restart clock keeps starting again, so GDN neither uses
+  FAST-LIO2 nor asks for it again. Those flights ended at up to 2.1 km CEP95 over 10 min,
+  against 14 to 216 m for the others.
+- **What's known:** FAST-LIO2 crashes (SIGSEGV) when it's stopped, on SIGINT and SIGTERM
+  alike, so DDS never hears it leave and drops it when its lease runs out. The loss starts
+  when that happens: 19.2 to 19.3 s after the restart with the default 20 s lease, 0.3 to
+  1.9 s with a 2 s lease for the LIO (`config/lio/fastdds_lio.xml`), and it happened as
+  often either way (4 of 30 and 4 of 27 restarts). GDN's reader best-effort or reliable
+  made no difference either (5 of 30). The bench (a bag into FAST-LIO2, restarted every
+  15 s, 50 restarts, GDN's node on the same topic) never reproduced it.
+  `docs/test_reports/test053_data/scan_delivery.py` measures it per restart.
+- **Next, in order:** make FAST-LIO2 exit cleanly (its SIGINT handler calls
+  `rclcpp::shutdown()` from the signal handler, and it then crashes at exit; a patch to
+  our build, or a wrapper that keeps one process and resets its state); try another DDS
+  (Cyclone DDS) or Fast DDS without shared memory for the lidar; as a guard in GDN, report
+  a lidar that stops reaching it while the LIO's odometry still arrives.
+
 ## Closed
 
 ### OI-007: Gazebo heightmap visuals broken (closed)

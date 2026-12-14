@@ -213,6 +213,8 @@ def main():
                     f"recording {PARAMS_REAL.relative_to(ROOT)})")
     ap.add_argument("--rate", type=float, default=1.0, help="bag play rate (default 1: real time)")
     ap.add_argument("--duration", type=float, help="play only the bag's first this many seconds (a quick look)")
+    ap.add_argument("--start-offset", type=float, default=0.0,
+                    help="start this many seconds into the bag: FAST-LIO2 started mid-flight, as a restart (R3.3b)")
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     run = Path(a.run).resolve()
@@ -237,7 +239,7 @@ def main():
     info = {"run": str(run), "scenario": scenario, "params": str(Path(a.params).resolve().relative_to(ROOT))
             if Path(a.params).resolve().is_relative_to(ROOT) else a.params, "rate": a.rate,
             "route_start_sensor_s": t_route, "clock_offset_s": off, "fast_lio": fast_lio_commit(),
-            "duration_s": a.duration}
+            "duration_s": a.duration, "start_offset_s": a.start_offset}
     ri = run / "run_info.txt"
     if ri.exists():
         kv = dict(line.split("=", 1) for line in ri.read_text().splitlines() if "=" in line)
@@ -255,7 +257,8 @@ def main():
     t0 = time.time()
     play = subprocess.run(["ros2", "bag", "play", str(bag), "--clock", "100", "--rate", str(a.rate),
                            "--topics", "/livox/lidar", "/livox/imu", "--disable-keyboard-controls"]
-                          + (["--playback-duration", str(a.duration)] if a.duration else []),
+                          + (["--playback-duration", str(a.duration)] if a.duration else [])
+                          + (["--start-offset", str(a.start_offset)] if a.start_offset else []),
                           stdout=subprocess.DEVNULL, stderr=open(out / "play.log", "w"))
     time.sleep(3)     # the last scans through
     stop.set()

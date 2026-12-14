@@ -853,6 +853,7 @@ a GPL program is the team lead's call.
 tools/docker_dev.sh run --gpu -- tools/run_scenario.py config/scenarios/matrix/m_x500_zurich_low_none_e0_none.yaml --out log/lio
 tools/docker_dev.sh run -- python3 tools/lio_replay.py log/lio/<scenario>/<run>          # RUN/lio/: metrics.json, report.md, report.png
 tools/docker_dev.sh run -- python3 tools/lio_replay.py RUN --duration 60 --params my.yaml --out log/try   # a quick look
+tools/docker_dev.sh run -- python3 tools/lio_replay.py RUN --start-offset 132 --duration 60 --out log/try   # FAST-LIO2 started mid-flight (a restart, R3.3b)
 tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk                     # a real Mid-360S recording: log/real_walk_lio/
 ```
 
@@ -898,7 +899,7 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
   hundreds of kilometres off, and at almost nothing over water. Only its output rate and
   the points per scan show it.
 
-### GDN's odometry input (R3.2a, R3.2b, R3.3a)
+### GDN's odometry input (R3.2a, R3.2b, R3.3a, R3.3b)
 
 GDN takes odometry on `/gdn/odom_meas` (`nav_msgs/Odometry`, poses in any fixed frame,
 as FAST-LIO2's `/Odometry` is) when the profile's `aiding.odom` is on. It's off in every
@@ -919,6 +920,15 @@ odometry: {source: lio}                               # FAST-LIO2 live on the Mi
   clock), and it publishes no clouds (nothing reads them in the loop). Its log is
   `$LOG/fast_lio.log`, and `$LOG/lio_cpu.csv` has its CPU and memory once a second (about
   8 to 20% of one core). Not with `GDN_SIM_CPU` (no lidar).
+  Since R3.3b it runs under `tools/lio_supervisor.py` (log `$LOG/lio_supervisor.log`),
+  which watches `/gdn/odom_health` and restarts it when GDN asks (SIGINT to its process
+  group, SIGKILL after 5 s, start again 0.5 s later), and also if it exits by itself.
+  Each restart is a row of `$LOG/lio_restarts.csv` (wall time, `requested` or `exited N`,
+  GDN's count, the health message's stamp, the old and new pid, how long it took to stop);
+  the LIO's output still goes to `$LOG/fast_lio.log`, appended. The LIO runs with its own
+  Fast DDS profile (`--dds-profile config/lio/fastdds_lio.xml`: a 2 s lease): FAST-LIO2
+  crashes when stopped, and with the default 20 s lease its removal from discovery cut
+  GDN's lidar scans for 20 to 49 s in 3 of 10 flights (TEST-053).
 - **Simulated LIO** (`tools/sim_odom.py`, in the adapter): the lidar's pose from the truth
   (the payload's pose and the lidar's mount in `gdn_payload`) at 10 Hz, in the frame of its
   first pose as FAST-LIO2's `camera_init` is, with white noise on the velocity between
@@ -935,14 +945,18 @@ odometry: {source: lio}                               # FAST-LIO2 live on the Mi
   scans are weak, missing, or the gate keeps refusing it, and let back in once it agrees
   with the IMU. It judges the lidar, so simulated LIO is held over flat ground too.
   `gdn_replay --lidar-bag=BAG` measures the scans from a bag for run logs made before
-  R3.3, and `--health-trace=CSV` writes the health per odometry sample.
+  R3.3, and `--health-trace=CSV` writes the health per odometry sample (with the
+  restarts asked so far, R3.3b). After `odom_restart_s` out with good scans and the
+  vehicle steady, GDN asks for the LIO's restart (R3.3b, `docs/ARCHITECTURE.md`).
 - **Check:** `tools/check_scenario.py` checks GDN ran with `aiding.odom` on, the odometry
   arrived at 10 Hz and at least 95% of it was applied or held by its health (and none
-without it), and that the scans' geometry reached GDN on the route (so a run log from
-before R3.3 fails it); how often the health took it out and let it back in is reported. With
+without it), and that the scans' geometry reached GDN on the route at 9.5 Hz or more, the longest gap
+reported (so a run log from before R3.3 fails it); how often the health took it out and let it back in is reported. With
   FAST-LIO2 it checks only that its odometry reached GDN on the route: it publishes
   nothing for a scan without points, and GDN's gate refuses it once it's lost, so its rate,
-  its skipped scans and how much was applied are reported, not judged.
+  its skipped scans and how much was applied are reported, not judged. It also checks that
+  the LIO was restarted each time GDN asked (the supervisor's `requested` rows; the last
+  one may fall in the teardown), and reports the exits.
 
 ## Current result (read this before judging the red line)
 
