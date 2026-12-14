@@ -15,7 +15,9 @@
 // fingerprints as it always did, so run logs from before R3.2 replay as they ran: they
 // have no odometry input, and their profiles have aiding.odom off. Schema 3 (R3.3) adds
 // the odometry health keys; schemas 1 and 2 read without them, and GDN then uses every
-// odometry sample as it did (no health), so their run logs replay as they ran.
+// odometry sample as it did (no health), so their run logs replay as they ran. Schema 4
+// (R3.3b) adds the LIO restart keys; schema 3 reads without them, and GDN then never asks
+// for a restart, as it ran.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -32,7 +34,7 @@
 namespace gdn {
 
 inline constexpr const char* kDefaultFilterConfig = "config/filter/default.yaml";
-inline constexpr int kFilterConfigSchema = 3;
+inline constexpr int kFilterConfigSchema = 4;
 
 struct FilterConfig {
     int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values, schema 2 no health
@@ -54,6 +56,11 @@ struct FilterConfig {
     double odom_check_mps = kUnset;       // ... the velocity change may differ by this, m/s
     int odom_out_rejects = 0;             // this many updates in a row outside the gate: out
     double odom_readmit_s = kUnset;       // good this long before it's let back in, s
+    // R3.3b: asking for a restart of the LIO (gdn/odom_health.hpp).
+    double odom_restart_s = kUnset;             // out this long with good scans: restart it (0: never), s
+    double odom_restart_steady_s = kUnset;      // ... once the vehicle has been steady this long, s
+    double odom_restart_max_rate_dps = kUnset;  // steady: rotating slower than this, deg/s
+    double odom_restart_max_accel = kUnset;     // ... and accelerating less than this, m/s^2
 };
 
 struct ConfigField {
@@ -130,6 +137,10 @@ inline std::vector<ConfigField> ConfigFields(FilterConfig* c) {
         {"odom_check_mps", &c->odom_check_mps, F::kPositive, 3},
         {"odom_out_rejects", &c->odom_out_rejects, F::kPositive, 3},
         {"odom_readmit_s", &c->odom_readmit_s, F::kPositive, 3},
+        {"odom_restart_s", &c->odom_restart_s, F::kNonNegative, 4},
+        {"odom_restart_steady_s", &c->odom_restart_steady_s, F::kNonNegative, 4},
+        {"odom_restart_max_rate_dps", &c->odom_restart_max_rate_dps, F::kPositive, 4},
+        {"odom_restart_max_accel", &c->odom_restart_max_accel, F::kPositive, 4},
         {"clamp_dv", &e.clamp_dv, F::kPositive},
         {"clamp_dtheta_deg", &e.clamp_dtheta_deg, F::kPositive},
         {"clamp_dva", &e.clamp_dva, F::kPositive},
@@ -240,7 +251,9 @@ inline bool FilterConfigFromKeyValues(const std::vector<KeyValue>& kvs, const st
         const std::string where = path + ":" + std::to_string(kv.line) + ": ";
         seen.insert(kv.key);
         if (kv.key == "schema") {
-            if (kv.value != "1" && kv.value != "2" && kv.value != std::to_string(kFilterConfigSchema)) {
+            bool known = false;  // every schema from 1 to this build's reads
+            for (int v = 1; v <= kFilterConfigSchema; ++v) known = known || kv.value == std::to_string(v);
+            if (!known) {
                 *err = where + "schema " + kv.value + ", this build reads schemas 1 to " +
                        std::to_string(kFilterConfigSchema);
                 return false;

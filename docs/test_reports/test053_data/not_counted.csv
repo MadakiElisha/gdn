@@ -1,0 +1,5 @@
+scenario,run,passed,rtf_min_30s
+x500_emmental_fine_lio,20261214_081512,False,0.971
+x500_seeland_fine_lio,20261214_082608,False,1.0
+x500_zermatt_fine_lio,20261214_080439,False,1.0
+x500_zurich_fine_lio,20261214_075412,False,1.0

@@ -10,6 +10,7 @@
 #include <std_msgs/msg/float64.hpp>
 #include <geometry_msgs/msg/vector3.hpp>
 #include <nav_msgs/msg/odometry.hpp>
+#include <gdn_msgs/msg/odom_health.hpp>
 #include <chrono>
 #include <cmath>
 #include <ctime>
@@ -248,8 +249,12 @@ public:
             gdn::kTopicOdomIn, qos, std::bind(&EskfNode::OdomInCb, this, std::placeholders::_1));
         if (!scan_topic_.empty()) {
 #ifdef GDN_HAVE_LIVOX
+            // Reliable, not the sensor-data QoS: a best-effort reader lost most scans after a
+            // LIO restart (TEST-053's first batch: down to 2.8 Hz for minutes, while the LIO and
+            // the bag, both reliable, got them all), and a missing scan takes the odometry out
+            // and starts the restart clock again. The Livox driver and SITL publish reliable.
             scan_sub_ = create_subscription<livox_ros_driver2::msg::CustomMsg>(
-                scan_topic_, qos, std::bind(&EskfNode::ScanCb, this, std::placeholders::_1));
+                scan_topic_, rclcpp::QoS(5).reliable(), std::bind(&EskfNode::ScanCb, this, std::placeholders::_1));
             RCLCPP_INFO(get_logger(), "odometry health: scan geometry from %s (min info %.2f)", scan_topic_.c_str(),
                         fc_.odom_min_info);
 #else
@@ -260,6 +265,7 @@ public:
         }
         odom_pub_ = create_publisher<nav_msgs::msg::Odometry>("/gdn/odom", 10);
         sig_pub_ = create_publisher<std_msgs::msg::Float64>("/gdn/sigma", 10);
+        health_pub_ = create_publisher<gdn_msgs::msg::OdomHealth>("/gdn/odom_health", 10);  // R3.3b
         sig_timer_ = create_wall_timer(std::chrono::seconds(1), [this]() {
             std_msgs::msg::Float64 m;
             m.data = core_->eskf().sigma_pos();
@@ -387,6 +393,16 @@ private:
         const gdn_msgs::msg::ScanGeometry g = gdn::ScanGeometryMsg(msg->header.stamp, gdn::MeasureLivox(*msg));
         LogInput(g, gdn::kTopicScanIn);
         core_->Scan(gdn::StampS(g.stamp), gdn::FromMsg(g));
+        // R3.3b: the health, for the LIO's supervisor (restart_requests).
+        const gdn::OdomHealth& h = core_->odom_health();
+        gdn_msgs::msg::OdomHealth m;
+        m.stamp = g.stamp;
+        m.odom_in = h.in();
+        m.why = gdn::OdomWhyName(h.why());
+        m.info = h.info();
+        m.disagree_mps = h.disagree();
+        m.restart_requests = static_cast<std::uint32_t>(h.restarts());
+        health_pub_->publish(m);
     }
 #endif
 
@@ -412,6 +428,7 @@ private:
     std::string scan_topic_;  // R3.3: the odometry lidar's scans, if its health uses them
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr sig_pub_;
+    rclcpp::Publisher<gdn_msgs::msg::OdomHealth>::SharedPtr health_pub_;  // R3.3b
     rclcpp::TimerBase::SharedPtr sig_timer_, dbg_timer_;
 
     gdn::MapDb map_;

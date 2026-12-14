@@ -138,7 +138,7 @@ PIDS=()
 SIM_PROCS=("px4_sitl_default/bin/px4" "gz sim" "MicroXRCEAgent" "ros_gz_bridge/parameter_bridge" "gdn_fusion/sim_sensors"
            "tools/sim_adapter.py" "tools/sim_spoof.py" "tools/replay_scorer.py" "tools/sim_fly.py" "gdn_fusion/map_viz_node"
            "rviz2 -d $ROOT/sim/gdn_sim.rviz" "ros2 bag record -s mcap -o $LOG/sitl_bag"
-           "ros2 bag record -s mcap -o $LOG/image_bag" "fast_lio/lib/fast_lio/fastlio_mapping")
+           "ros2 bag record -s mcap -o $LOG/image_bag" "tools/lio_supervisor.py" "fast_lio/lib/fast_lio/fastlio_mapping")
 stop_sim() {
   # GDN first, with SIGINT (its clean shutdown), so its run log (R1.11) is closed and
   # indexed; after a hard kill it needs "ros2 bag reindex". Up to 15 s.
@@ -413,9 +413,15 @@ python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p
 # timer reads the clock) and no clouds published (nothing reads them here; they cost CPU).
 # Its /Odometry is GDN's odometry input. lio_cpu.csv: its CPU (% of one core) and memory,
 # once a second, to tell its share when the real-time factor drops (R3.4 measures it).
+# R3.3b: through tools/lio_supervisor.py, which restarts it when GDN's odometry health asks
+# (lio_restarts.csv: each restart); its output, each start marked, in fast_lio.log.
+# FAST-LIO2 crashes when stopped and DDS keeps it until its lease runs out; its own Fast DDS
+# profile (config/lio/fastdds_lio.xml) makes that 2 s, not 20 (TEST-053).
 if [ -n "$LIO_LIVE" ]; then
-  ros2 run fast_lio fastlio_mapping --ros-args --params-file "$LIO_PARAMS" -p publish.scan_publish_en:=false \
-    -r /Odometry:=/gdn/odom_meas > "$LOG/fast_lio.log" 2>&1 & PIDS+=($!)
+  python3 tools/lio_supervisor.py --log "$LOG/fast_lio.log" --restarts "$LOG/lio_restarts.csv" \
+    --dds-profile "$ROOT/config/lio/fastdds_lio.xml" -- \
+    ros2 run fast_lio fastlio_mapping --ros-args --params-file "$LIO_PARAMS" -p publish.scan_publish_en:=false \
+    -r /Odometry:=/gdn/odom_meas > "$LOG/lio_supervisor.log" 2>&1 & PIDS+=($!)
   ( echo "t,cpu_pct,rss_mb"
     while sleep 1; do
       pid="$(pgrep -f "fast_lio/lib/fast_lio/fastlio_mapping" | head -1)"

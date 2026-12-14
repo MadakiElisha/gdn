@@ -1,0 +1,368 @@
+scenario,run,text
+x500_emmental_fine_lio,20261212_104958,odometry: first pose at t=0.0
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072642.5 after 5.0 s out (count 1)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072656.9: weak geometry (info 0.37) (count 1)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072667.8 after 11.0 s out (count 2)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072669.9: weak geometry (info 0.44) (count 2)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072675.6 after 5.7 s out (count 3)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072676.1: weak geometry (info 0.48) (count 3)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072699.0 after 23.0 s out (count 4)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072772.1: weak geometry (info 0.23) (count 4)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072774.0 after 2.0 s out (count 5)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072774.7: weak geometry (info 0.41) (count 5)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072777.3 after 2.6 s out (count 6)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072778.5: weak geometry (info 0.39) (count 6)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072780.5 after 2.0 s out (count 7)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072781.8: weak geometry (info 0.41) (count 7)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072825.0 after 43.2 s out (count 8)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072837.8: weak geometry (info 0.30) (count 8)
+x500_emmental_fine_lio,20261212_104958,odometry back in at t=1797072841.0 after 3.2 s out (count 9)
+x500_emmental_fine_lio,20261212_104958,odometry out at t=1797072851.3: weak geometry (info 0.43) (count 9)
+x500_emmental_fine_lio,20261212_104958,"odometry: 2.516 s since its last pose, restarted from this one (count 1)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 1.296 s since its last pose, restarted from this one (count 2)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.614 s since its last pose, restarted from this one (count 3)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.501 s since its last pose, restarted from this one (count 4)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.697 s since its last pose, restarted from this one (count 5)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.703 s since its last pose, restarted from this one (count 6)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.800 s since its last pose, restarted from this one (count 7)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.802 s since its last pose, restarted from this one (count 8)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.802 s since its last pose, restarted from this one (count 9)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.807 s since its last pose, restarted from this one (count 10)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.801 s since its last pose, restarted from this one (count 11)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.581 s since its last pose, restarted from this one (count 12)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 1.011 s since its last pose, restarted from this one (count 13)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.900 s since its last pose, restarted from this one (count 14)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 1.596 s since its last pose, restarted from this one (count 15)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.505 s since its last pose, restarted from this one (count 16)"
+x500_emmental_fine_lio,20261212_104958,odometry: LIO restart asked at t=1797072930.3: out 10.8 s with good scans (count 1)
+x500_emmental_fine_lio,20261212_104958,"odometry: 1.503 s since its last pose, restarted from this one (count 17)"
+x500_emmental_fine_lio,20261212_104958,odometry: LIO restart asked at t=1797072950.2: out 10.0 s with good scans (count 2)
+x500_emmental_fine_lio,20261212_104958,"odometry: 2.653 s since its last pose, restarted from this one (count 18)"
+x500_emmental_fine_lio,20261212_104958,"odometry: 0.987 s since its last pose, restarted from this one (count 19)"
+x500_emmental_fine_lio,20261212_121205,odometry: first pose at t=0.0
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077570.1 after 5.0 s out (count 1)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077585.2: weak geometry (info 0.47) (count 1)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077595.2 after 10.0 s out (count 2)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077597.1: weak geometry (info 0.36) (count 2)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077603.1 after 6.0 s out (count 3)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077603.4: weak geometry (info 0.46) (count 3)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077627.1 after 23.7 s out (count 4)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077702.3: weak geometry (info 0.48) (count 4)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077704.4 after 2.1 s out (count 5)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077706.0: weak geometry (info 0.40) (count 5)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077708.2 after 2.2 s out (count 6)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077709.1: weak geometry (info 0.38) (count 6)
+x500_emmental_fine_lio,20261212_121205,odometry: LIO restart asked at t=1797077753.6: out 10.0 s with good scans (count 1)
+x500_emmental_fine_lio,20261212_121205,"odometry: 1.398 s since its last pose, restarted from this one (count 1)"
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077760.1 after 51.0 s out (count 7)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077765.2: weak geometry (info 0.43) (count 7)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077768.2 after 3.0 s out (count 8)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077779.5: weak geometry (info 0.49) (count 8)
+x500_emmental_fine_lio,20261212_121205,"odometry: 2.322 s since its last pose, restarted from this one (count 2)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 1.305 s since its last pose, restarted from this one (count 3)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.604 s since its last pose, restarted from this one (count 4)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.703 s since its last pose, restarted from this one (count 5)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.566 s since its last pose, restarted from this one (count 6)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.701 s since its last pose, restarted from this one (count 7)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.670 s since its last pose, restarted from this one (count 8)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.681 s since its last pose, restarted from this one (count 9)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.676 s since its last pose, restarted from this one (count 10)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.676 s since its last pose, restarted from this one (count 11)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 1.014 s since its last pose, restarted from this one (count 12)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.801 s since its last pose, restarted from this one (count 13)"
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.693 s since its last pose, restarted from this one (count 14)"
+x500_emmental_fine_lio,20261212_121205,odometry: LIO restart asked at t=1797077857.7: out 11.0 s with good scans (count 2)
+x500_emmental_fine_lio,20261212_121205,"odometry: 1.601 s since its last pose, restarted from this one (count 15)"
+x500_emmental_fine_lio,20261212_121205,odometry: LIO restart asked at t=1797077877.7: out 10.0 s with good scans (count 3)
+x500_emmental_fine_lio,20261212_121205,"odometry: 2.548 s since its last pose, restarted from this one (count 16)"
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077885.3 after 105.8 s out (count 9)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077905.4: weak geometry (info 0.49) (count 9)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077910.1 after 4.7 s out (count 10)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077910.9: weak geometry (info 0.38) (count 10)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077917.3 after 6.4 s out (count 11)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077941.3: weak geometry (info 0.43) (count 11)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077943.4 after 2.1 s out (count 12)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077948.8: weak geometry (info 0.41) (count 12)
+x500_emmental_fine_lio,20261212_121205,odometry: LIO restart asked at t=1797077971.5: out 10.0 s with good scans (count 4)
+x500_emmental_fine_lio,20261212_121205,"odometry: 1.499 s since its last pose, restarted from this one (count 17)"
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077978.0 after 29.2 s out (count 13)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077979.2: weak geometry (info 0.48) (count 13)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077983.1 after 3.9 s out (count 14)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077989.4: weak geometry (info 0.28) (count 14)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797077993.0 after 3.6 s out (count 15)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797077999.6: weak geometry (info 0.46) (count 15)
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797078001.6 after 2.0 s out (count 16)
+x500_emmental_fine_lio,20261212_121205,odometry out at t=1797078032.8: weak geometry (info 0.37) (count 16)
+x500_emmental_fine_lio,20261212_121205,"odometry: 0.883 s since its last pose, restarted from this one (count 18)"
+x500_emmental_fine_lio,20261212_121205,odometry: LIO restart asked at t=1797078070.0: out 10.0 s with good scans (count 5)
+x500_emmental_fine_lio,20261212_121205,"odometry: 2.069 s since its last pose, restarted from this one (count 19)"
+x500_emmental_fine_lio,20261212_121205,odometry back in at t=1797078090.5 after 57.7 s out (count 17)
+x500_neuchatel_fine_lio,20261212_111027,odometry: first pose at t=0.0
+x500_neuchatel_fine_lio,20261212_111027,odometry back in at t=1797073871.8 after 5.0 s out (count 1)
+x500_neuchatel_fine_lio,20261212_111027,odometry out at t=1797073885.7: weak geometry (info 0.25) (count 1)
+x500_neuchatel_fine_lio,20261212_111027,odometry back in at t=1797073887.9 after 2.2 s out (count 2)
+x500_neuchatel_fine_lio,20261212_111027,odometry out at t=1797073892.6: weak geometry (info 0.37) (count 2)
+x500_neuchatel_fine_lio,20261212_111027,odometry back in at t=1797073894.6 after 2.0 s out (count 3)
+x500_neuchatel_fine_lio,20261212_111027,odometry out at t=1797073900.9: weak geometry (info 0.15) (count 3)
+x500_neuchatel_fine_lio,20261212_111027,odometry back in at t=1797073914.6 after 13.7 s out (count 4)
+x500_neuchatel_fine_lio,20261212_111027,odometry out at t=1797073956.4: weak geometry (info 0.45) (count 4)
+x500_neuchatel_fine_lio,20261212_111027,odometry back in at t=1797073958.5 after 2.1 s out (count 5)
+x500_neuchatel_fine_lio,20261212_111027,odometry out at t=1797073958.9: weak geometry (info 0.30) (count 5)
+x500_neuchatel_fine_lio,20261212_111027,odometry: LIO restart asked at t=1797073990.2: out 10.0 s with good scans (count 1)
+x500_neuchatel_fine_lio,20261212_111027,"odometry: 2.055 s since its last pose, restarted from this one (count 1)"
+x500_neuchatel_fine_lio,20261212_120159,odometry: first pose at t=0.0
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797076963.5 after 5.0 s out (count 1)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797076964.7: weak geometry (info 0.19) (count 1)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797076966.8 after 2.1 s out (count 2)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797076977.4: weak geometry (info 0.03) (count 2)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797076982.5 after 5.1 s out (count 3)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797076983.9: weak geometry (info 0.41) (count 3)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797076985.9 after 2.0 s out (count 4)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797076991.7: weak geometry (info 0.46) (count 4)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077006.4 after 14.7 s out (count 5)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077050.8: weak geometry (info 0.34) (count 5)
+x500_neuchatel_fine_lio,20261212_120159,odometry: LIO restart asked at t=1797077085.3: out 11.3 s with good scans (count 1)
+x500_neuchatel_fine_lio,20261212_120159,"odometry: 1.399 s since its last pose, restarted from this one (count 1)"
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077091.7 after 40.9 s out (count 6)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077100.5: weak geometry (info 0.45) (count 6)
+x500_neuchatel_fine_lio,20261212_120159,odometry: LIO restart asked at t=1797077252.0: out 10.7 s with good scans (count 2)
+x500_neuchatel_fine_lio,20261212_120159,"odometry: 4.100 s since its last pose, restarted from this one (count 2)"
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077261.1 after 160.6 s out (count 7)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077312.8: weak geometry (info 0.11) (count 7)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077324.3 after 11.5 s out (count 8)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077356.5: weak geometry (info 0.43) (count 8)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077363.2 after 6.7 s out (count 9)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077380.8: weak geometry (info 0.49) (count 9)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077382.9 after 2.1 s out (count 10)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077393.0: weak geometry (info 0.46) (count 10)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077415.2 after 22.2 s out (count 11)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077417.7: weak geometry (info 0.09) (count 11)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077419.7 after 2.0 s out (count 12)
+x500_neuchatel_fine_lio,20261212_120159,odometry out at t=1797077425.7: weak geometry (info 0.20) (count 12)
+x500_neuchatel_fine_lio,20261212_120159,odometry back in at t=1797077429.3 after 3.6 s out (count 13)
+x500_seeland_fine_lio,20261212_110046,odometry: first pose at t=0.0
+x500_seeland_fine_lio,20261212_110046,odometry: LIO restart asked at t=1797073343.8: out 10.0 s with good scans (count 1)
+x500_seeland_fine_lio,20261212_110046,"odometry: 2.802 s since its last pose, restarted from this one (count 1)"
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073351.7 after 65.7 s out (count 1)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073359.7: weak geometry (info 0.49) (count 1)
+x500_seeland_fine_lio,20261212_110046,"odometry: 0.679 s since its last pose, restarted from this one (count 2)"
+x500_seeland_fine_lio,20261212_110046,"odometry: 4.004 s since its last pose, restarted from this one (count 3)"
+x500_seeland_fine_lio,20261212_110046,odometry: LIO restart asked at t=1797073447.0: out 10.0 s with good scans (count 2)
+x500_seeland_fine_lio,20261212_110046,"odometry: 1.700 s since its last pose, restarted from this one (count 4)"
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073453.7 after 94.0 s out (count 2)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073491.0: weak geometry (info 0.37) (count 2)
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073493.1 after 2.1 s out (count 3)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073494.1: weak geometry (info 0.13) (count 3)
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073533.7 after 39.6 s out (count 4)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073534.1: weak geometry (info 0.41) (count 4)
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073536.1 after 2.0 s out (count 5)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073538.2: weak geometry (info 0.23) (count 5)
+x500_seeland_fine_lio,20261212_110046,"odometry: 1.935 s since its last pose, restarted from this one (count 5)"
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073557.3 after 19.1 s out (count 6)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073572.2: weak geometry (info 0.17) (count 6)
+x500_seeland_fine_lio,20261212_110046,odometry back in at t=1797073686.2 after 114.0 s out (count 7)
+x500_seeland_fine_lio,20261212_110046,odometry out at t=1797073689.6: weak geometry (info 0.41) (count 7)
+x500_seeland_fine_lio,20261212_115213,odometry: first pose at t=0.0
+x500_seeland_fine_lio,20261212_115213,odometry: LIO restart asked at t=1797076431.0: out 10.0 s with good scans (count 1)
+x500_seeland_fine_lio,20261212_115213,"odometry: 1.800 s since its last pose, restarted from this one (count 1)"
+x500_seeland_fine_lio,20261212_115213,odometry back in at t=1797076437.9 after 65.1 s out (count 1)
+x500_seeland_fine_lio,20261212_115213,odometry out at t=1797076446.6: weak geometry (info 0.49) (count 1)
+x500_seeland_fine_lio,20261212_115213,"odometry: 0.703 s since its last pose, restarted from this one (count 2)"
+x500_seeland_fine_lio,20261212_115213,"odometry: 4.203 s since its last pose, restarted from this one (count 3)"
+x500_seeland_fine_lio,20261212_115213,odometry: LIO restart asked at t=1797076534.0: out 10.1 s with good scans (count 2)
+x500_seeland_fine_lio,20261212_115213,"odometry: 1.402 s since its last pose, restarted from this one (count 4)"
+x500_seeland_fine_lio,20261212_115213,"odometry: 1.889 s since its last pose, restarted from this one (count 5)"
+x500_seeland_fine_lio,20261212_115213,"odometry back in at t=1797076774.1 after 327.5 s out, GDN's velocity reset to it (count 2) by 0.50 m/s"
+x500_seeland_fine_lio,20261212_115213,odometry out at t=1797076777.2: weak geometry (info 0.33) (count 2)
+x500_zermatt_fine_lio,20261212_103922,odometry: first pose at t=0.0
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072010.1 after 8.9 s out (count 1)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072014.5: weak geometry (info 0.26) (count 1)
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072017.1 after 2.6 s out (count 2)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072050.1: weak geometry (info 0.48) (count 2)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.600 s since its last pose, restarted from this one (count 1)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.600 s since its last pose, restarted from this one (count 2)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.600 s since its last pose, restarted from this one (count 3)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 7.711 s since its last pose, restarted from this one (count 4)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.598 s since its last pose, restarted from this one (count 5)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.598 s since its last pose, restarted from this one (count 6)"
+x500_zermatt_fine_lio,20261212_103922,odometry: LIO restart asked at t=1797072128.5: out 10.0 s with good scans (count 1)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 1.366 s since its last pose, restarted from this one (count 7)"
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072134.9 after 84.8 s out (count 3)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072172.0: weak geometry (info 0.47) (count 3)
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072174.7 after 2.7 s out (count 4)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072205.9: weak geometry (info 0.33) (count 4)
+x500_zermatt_fine_lio,20261212_103922,odometry: LIO restart asked at t=1797072249.3: out 10.8 s with good scans (count 2)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 2.097 s since its last pose, restarted from this one (count 8)"
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072256.5 after 50.6 s out (count 5)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072282.1: weak geometry (info 0.34) (count 5)
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072288.5 after 6.4 s out (count 6)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072331.7: weak geometry (info 0.28) (count 6)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 16.625 s since its last pose, restarted from this one (count 9)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 2.231 s since its last pose, restarted from this one (count 10)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 4.088 s since its last pose, restarted from this one (count 11)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 5.100 s since its last pose, restarted from this one (count 12)"
+x500_zermatt_fine_lio,20261212_103922,"odometry: 0.700 s since its last pose, restarted from this one (count 13)"
+x500_zermatt_fine_lio,20261212_103922,odometry: LIO restart asked at t=1797072392.8: out 10.0 s with good scans (count 3)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 3.095 s since its last pose, restarted from this one (count 14)"
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072400.9 after 69.2 s out (count 7)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072402.4: no scans (s since a scan 0.58) (count 7)
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072404.4 after 2.0 s out (count 8)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072404.8: no scans (s since a scan 0.59) (count 8)
+x500_zermatt_fine_lio,20261212_103922,odometry back in at t=1797072408.3 after 3.5 s out (count 9)
+x500_zermatt_fine_lio,20261212_103922,odometry out at t=1797072416.8: no scans (s since a scan 0.60) (count 9)
+x500_zermatt_fine_lio,20261212_103922,odometry: LIO restart asked at t=1797072464.6: out 10.1 s with good scans (count 4)
+x500_zermatt_fine_lio,20261212_103922,"odometry: 2.101 s since its last pose, restarted from this one (count 15)"
+x500_zermatt_fine_lio,20261212_113047,odometry: first pose at t=0.0
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075095.7 after 9.0 s out (count 1)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075100.0: weak geometry (info 0.33) (count 1)
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075102.6 after 2.6 s out (count 2)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075133.7: weak geometry (info 0.48) (count 2)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.900 s since its last pose, restarted from this one (count 1)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.756 s since its last pose, restarted from this one (count 2)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 7.705 s since its last pose, restarted from this one (count 3)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.505 s since its last pose, restarted from this one (count 4)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.505 s since its last pose, restarted from this one (count 5)"
+x500_zermatt_fine_lio,20261212_113047,odometry: LIO restart asked at t=1797075201.8: out 10.0 s with good scans (count 1)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 1.299 s since its last pose, restarted from this one (count 6)"
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075208.1 after 74.4 s out (count 3)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075257.1: weak geometry (info 0.29) (count 3)
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075259.2 after 2.1 s out (count 4)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075291.6: weak geometry (info 0.30) (count 4)
+x500_zermatt_fine_lio,20261212_113047,odometry: LIO restart asked at t=1797075334.6: out 10.7 s with good scans (count 2)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 2.200 s since its last pose, restarted from this one (count 7)"
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075341.8 after 50.2 s out (count 5)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075369.5: weak geometry (info 0.43) (count 5)
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075372.6 after 3.1 s out (count 6)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075417.0: weak geometry (info 0.03) (count 6)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 16.433 s since its last pose, restarted from this one (count 8)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 2.000 s since its last pose, restarted from this one (count 9)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 4.191 s since its last pose, restarted from this one (count 10)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 2.084 s since its last pose, restarted from this one (count 11)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 3.016 s since its last pose, restarted from this one (count 12)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.700 s since its last pose, restarted from this one (count 13)"
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.600 s since its last pose, restarted from this one (count 14)"
+x500_zermatt_fine_lio,20261212_113047,odometry: LIO restart asked at t=1797075478.2: out 10.0 s with good scans (count 3)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 1.794 s since its last pose, restarted from this one (count 15)"
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075485.1 after 68.1 s out (count 7)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075503.0: weak geometry (info 0.45) (count 7)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 0.600 s since its last pose, restarted from this one (count 16)"
+x500_zermatt_fine_lio,20261212_113047,odometry: LIO restart asked at t=1797075549.9: out 10.0 s with good scans (count 4)
+x500_zermatt_fine_lio,20261212_113047,"odometry: 1.903 s since its last pose, restarted from this one (count 17)"
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075558.9 after 55.9 s out (count 8)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075598.5: weak geometry (info 0.48) (count 8)
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075600.5 after 2.0 s out (count 9)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075607.2: weak geometry (info 0.45) (count 9)
+x500_zermatt_fine_lio,20261212_113047,odometry back in at t=1797075609.9 after 2.7 s out (count 10)
+x500_zermatt_fine_lio,20261212_113047,odometry out at t=1797075624.7: weak geometry (info 0.50) (count 10)
+x500_zurich_fine_lio,20261212_102856,odometry: first pose at t=0.0
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071380.1 after 5.0 s out (count 1)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071380.9: weak geometry (info 0.13) (count 1)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071384.0 after 3.1 s out (count 2)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071388.2: weak geometry (info 0.17) (count 2)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071390.4 after 2.2 s out (count 3)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071422.5: weak geometry (info 0.49) (count 3)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071424.5 after 2.0 s out (count 4)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071469.4: weak geometry (info 0.30) (count 4)
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.501 s since its last pose, restarted from this one (count 1)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.502 s since its last pose, restarted from this one (count 2)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 17.902 s since its last pose, restarted from this one (count 3)"
+x500_zurich_fine_lio,20261212_102856,odometry: LIO restart asked at t=1797071527.4: out 10.0 s with good scans (count 1)
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.700 s since its last pose, restarted from this one (count 4)"
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071534.1 after 64.7 s out (count 5)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071546.3: weak geometry (info 0.37) (count 5)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071551.3 after 5.0 s out (count 6)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071555.3: weak geometry (info 0.07) (count 6)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071558.1 after 2.8 s out (count 7)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071608.3: weak geometry (info 0.37) (count 7)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071610.3 after 2.0 s out (count 8)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071613.5: weak geometry (info 0.09) (count 8)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071624.5 after 11.0 s out (count 9)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071628.4: weak geometry (info 0.50) (count 9)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071631.8 after 3.4 s out (count 10)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071637.7: weak geometry (info 0.46) (count 10)
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.503 s since its last pose, restarted from this one (count 5)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.296 s since its last pose, restarted from this one (count 6)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.005 s since its last pose, restarted from this one (count 7)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.005 s since its last pose, restarted from this one (count 8)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.999 s since its last pose, restarted from this one (count 9)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.993 s since its last pose, restarted from this one (count 10)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.098 s since its last pose, restarted from this one (count 11)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.100 s since its last pose, restarted from this one (count 12)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 1.000 s since its last pose, restarted from this one (count 13)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.908 s since its last pose, restarted from this one (count 14)"
+x500_zurich_fine_lio,20261212_102856,"odometry: 0.907 s since its last pose, restarted from this one (count 15)"
+x500_zurich_fine_lio,20261212_102856,odometry: LIO restart asked at t=1797071744.0: out 10.9 s with good scans (count 2)
+x500_zurich_fine_lio,20261212_102856,"odometry: 2.101 s since its last pose, restarted from this one (count 16)"
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071751.1 after 113.4 s out (count 11)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071758.3: weak geometry (info 0.47) (count 11)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071762.0 after 3.7 s out (count 12)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071792.3: weak geometry (info 0.49) (count 12)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071797.0 after 4.7 s out (count 13)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071798.5: weak geometry (info 0.48) (count 13)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071800.5 after 2.0 s out (count 14)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071801.5: weak geometry (info 0.45) (count 14)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071803.5 after 2.0 s out (count 15)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071826.5: weak geometry (info 0.41) (count 15)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071830.6 after 4.1 s out (count 16)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071830.9: weak geometry (info 0.20) (count 16)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071833.0 after 2.1 s out (count 17)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071856.9: weak geometry (info 0.44) (count 17)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071866.3 after 9.4 s out (count 18)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071866.4: weak geometry (info 0.40) (count 18)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071872.3 after 5.9 s out (count 19)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071881.1: weak geometry (info 0.47) (count 19)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071885.9 after 4.8 s out (count 20)
+x500_zurich_fine_lio,20261212_102856,odometry out at t=1797071886.1: weak geometry (info 0.41) (count 20)
+x500_zurich_fine_lio,20261212_102856,odometry back in at t=1797071889.4 after 3.3 s out (count 21)
+x500_zurich_fine_lio,20261212_112019,odometry: first pose at t=0.0
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074464.2 after 5.0 s out (count 1)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074464.7: weak geometry (info 0.49) (count 1)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074467.8 after 3.1 s out (count 2)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074472.3: weak geometry (info 0.26) (count 2)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074474.4 after 2.1 s out (count 3)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074553.2: weak geometry (info 0.35) (count 3)
+x500_zurich_fine_lio,20261212_112019,"odometry: 0.512 s since its last pose, restarted from this one (count 1)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.190 s since its last pose, restarted from this one (count 2)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 16.062 s since its last pose, restarted from this one (count 3)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 2.339 s since its last pose, restarted from this one (count 4)"
+x500_zurich_fine_lio,20261212_112019,odometry: LIO restart asked at t=1797074611.6: out 10.0 s with good scans (count 1)
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.400 s since its last pose, restarted from this one (count 5)"
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074618.0 after 64.8 s out (count 4)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074630.5: weak geometry (info 0.39) (count 4)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074635.2 after 4.7 s out (count 5)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074639.2: weak geometry (info 0.46) (count 5)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074642.3 after 3.1 s out (count 6)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074696.5: weak geometry (info 0.34) (count 6)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074708.7 after 12.2 s out (count 7)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074711.9: weak geometry (info 0.36) (count 7)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074715.0 after 3.1 s out (count 8)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074721.9: weak geometry (info 0.31) (count 8)
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.497 s since its last pose, restarted from this one (count 6)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.115 s since its last pose, restarted from this one (count 7)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 0.997 s since its last pose, restarted from this one (count 8)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 0.886 s since its last pose, restarted from this one (count 9)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.415 s since its last pose, restarted from this one (count 10)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 2.496 s since its last pose, restarted from this one (count 11)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.002 s since its last pose, restarted from this one (count 12)"
+x500_zurich_fine_lio,20261212_112019,"odometry: 3.492 s since its last pose, restarted from this one (count 13)"
+x500_zurich_fine_lio,20261212_112019,odometry: LIO restart asked at t=1797074818.0: out 10.0 s with good scans (count 2)
+x500_zurich_fine_lio,20261212_112019,"odometry: 1.300 s since its last pose, restarted from this one (count 14)"
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074824.3 after 102.4 s out (count 9)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074831.2: weak geometry (info 0.50) (count 9)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074835.0 after 3.8 s out (count 10)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074842.2: weak geometry (info 0.43) (count 10)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074845.2 after 3.0 s out (count 11)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074846.2: weak geometry (info 0.39) (count 11)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074848.2 after 2.0 s out (count 12)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074876.4: weak geometry (info 0.49) (count 12)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074881.1 after 4.7 s out (count 13)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074883.2: weak geometry (info 0.42) (count 13)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074885.8 after 2.6 s out (count 14)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074910.7: weak geometry (info 0.40) (count 14)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074914.1 after 3.4 s out (count 15)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074915.2: weak geometry (info 0.30) (count 15)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074917.2 after 2.0 s out (count 16)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074945.2: weak geometry (info 0.23) (count 16)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074957.9 after 12.7 s out (count 17)
+x500_zurich_fine_lio,20261212_112019,odometry out at t=1797074965.1: weak geometry (info 0.34) (count 17)
+x500_zurich_fine_lio,20261212_112019,odometry back in at t=1797074969.8 after 4.7 s out (count 18)

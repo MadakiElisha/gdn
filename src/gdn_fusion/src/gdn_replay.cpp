@@ -18,7 +18,9 @@
 //                                      health on a flight logged before it existed
 //   --health-trace=CSV                 R3.3: after each odometry input, its health: receive
 //                                      time, stamp, the scan's weakest direction, the IMU
-//                                      disagreement, in or out and why, the update's reason
+//                                      disagreement, in or out and why, the update's reason,
+//                                      the LIO restarts asked for so far, how long the vehicle
+//                                      has been steady and the last weak or missing scan (R3.3b)
 //
 // LOG is a run log directory (log/gdn_runs/gdn_...) or its .mcap file.
 #include <geometry_msgs/msg/vector3.hpp>
@@ -329,7 +331,7 @@ int main(int argc, char** argv) {
             std::printf("ERROR: --health-trace: cannot write %s\n", trace_path.c_str());
             return 2;
         }
-        std::fprintf(trace, "recv_s,stamp_s,info,disagree_mps,in,why,reason\n");
+        std::fprintf(trace, "recv_s,stamp_s,info,disagree_mps,in,why,reason,restarts,steady_s,weak_t\n");
     }
 
     std::uint64_t n_in = 0, n_state = 0, n_upd = 0, n_ev = 0;
@@ -383,9 +385,10 @@ int main(int argc, char** argv) {
             ++n_in;
             if (trace) {
                 const gdn::OdomHealth& h = core.odom_health();
-                std::fprintf(trace, "%.3f,%.3f,%.4f,%.4f,%d,%s,%d\n", 1e-9 * static_cast<double>(clock_ns),
+                std::fprintf(trace, "%.3f,%.3f,%.4f,%.4f,%d,%s,%d,%d,%.2f,%.3f\n", 1e-9 * static_cast<double>(clock_ns),
                              gdn::OdomStamp(o), h.info(), h.disagree(), h.in() ? 1 : 0, gdn::OdomWhyName(h.why()),
-                             sink.updates.empty() ? -1 : static_cast<int>(sink.updates.back().u.reason));
+                             sink.updates.empty() ? -1 : static_cast<int>(sink.updates.back().u.reason), h.restarts(),
+                             h.steady_for(), h.weak_since());
             }
         } else if (topic == gdn::kTopicScanIn) {  // R3.3
             if (!lidar_bag.empty()) continue;     // measured from the bag instead

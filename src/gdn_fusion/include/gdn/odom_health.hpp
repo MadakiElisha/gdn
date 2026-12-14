@@ -31,7 +31,20 @@
 //     second FAST-LIO2 was over 1 m/s off. A slide in good geometry is left to the gate.
 // NavCore then lets the first update reset GDN's velocity if the gate would refuse it
 // (that's GDN having drifted while it was out).
+//
+// R3.3b: a restart of the LIO, asked for, not done (GDN manages no processes: a
+// supervisor, tools/lio_supervisor.py, restarts it when the count of requests goes up).
+// TEST-049 and TEST-052: once FAST-LIO2 is lost it doesn't come back, even over good
+// geometry. Asked when the odometry has been out for restart_s with the scans good all
+// that time (it's lost, not blind: over weak geometry a new one would fail as well), and
+// the vehicle has been steady for restart_steady_s: FAST-LIO2 takes its gyro bias and
+// gravity from its first scan's IMU, and restarted in a turn (58 to 67 deg/s, 3 to 5
+// m/s^2) it never converged, while in steady flight it did within seconds (TEST-053's
+// restarts replayed on TEST-052's bags). Then again at most every restart_s. Checked on
+// every scan, so a LIO that stopped publishing is restarted too. The IMU agreement
+// starts over: what's in its window is the old LIO's.
 #include <Eigen/Dense>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <deque>
@@ -49,6 +62,10 @@ struct OdomHealthConfig {
     double check_mps = 0.0;       // odom_check_mps
     int out_rejects = 0;          // odom_out_rejects
     double readmit_s = 0.0;       // odom_readmit_s
+    double restart_s = 0.0;       // odom_restart_s: out this long with good scans asks for a restart (0: never)
+    double steady_s = 0.0;        // odom_restart_steady_s: steady this long before
+    double steady_rate = 0.0;     // odom_restart_max_rate_dps, as rad/s: steady is under this rate
+    double steady_accel = 0.0;    // odom_restart_max_accel: and under this acceleration, m/s^2
 };
 
 enum class OdomWhy : std::uint8_t { kNone, kStart, kGeometry, kNoScans, kImu, kRejects };
@@ -84,10 +101,28 @@ public:
 
     explicit OdomHealth(const OdomHealthConfig& c) : c_(c) {}
 
-    void Scan(double t, const ScanGeometry& g) {
+    // One scan's geometry at t (its stamp, s). Returns true if this asks for a restart of
+    // the LIO (restarts() has gone up).
+    bool Scan(double t, const ScanGeometry& g) {
         have_scan_ = true;
+        if (scan_t_ > 0.0 && t - scan_t_ > c_.scan_max_age_s) weak_t_ = t;  // a gap in the scans
         scan_t_ = t;
         info_ = g.info[0];
+        if (c_.min_info > 0.0 && info_ < c_.min_info) weak_t_ = t;
+        if (c_.restart_s <= 0.0 || !started_ || in_) return false;
+        const double since = t - std::max({out_t_, weak_t_, restart_t_});
+        if (since < c_.restart_s || steady_for_ < c_.steady_s) return false;
+        restart_t_ = t;
+        ++restarts_;
+        restart_value_ = since;
+        buf_.clear();
+        return true;
+    }
+
+    // One IMU sample: its rate (bias taken out, rad/s), acceleration (navigation frame,
+    // gravity taken out, m/s^2) and the time it covers (s). For the restart's steadiness.
+    void Imu(double rate, double accel, double dt) {
+        steady_for_ = rate < c_.steady_rate && accel < c_.steady_accel ? steady_for_ + dt : 0.0;
     }
 
     // One odometry sample at t (its stamp, s), with c as above (m/s).
@@ -161,6 +196,10 @@ public:
     double out_since() const { return out_t_; }  // when it last went out (its first sample, at the start)
     double info() const { return have_scan_ ? info_ : std::numeric_limits<double>::quiet_NaN(); }
     double disagree() const { return disagree_; }  // the last IMU agreement number, m/s (NaN: not judged)
+    int restarts() const { return restarts_; }     // R3.3b: restarts asked for so far
+    double restart_value() const { return restart_value_; }  // the last one's time out with good scans, s
+    double steady_for() const { return steady_for_; }        // s
+    double weak_since() const { return weak_t_; }            // the last weak or missing scan (the restart clock)
 
 private:
     struct Item {
@@ -177,6 +216,8 @@ private:
     OdomHealthConfig c_;
     std::deque<Item> buf_;
     double scan_t_ = 0.0, info_ = 0.0, last_t_ = 0.0, out_t_ = 0.0, bad_t_ = 0.0;
+    double weak_t_ = 0.0, restart_t_ = 0.0, restart_value_ = 0.0, steady_for_ = 0.0;  // R3.3b
+    int restarts_ = 0;
     double disagree_ = std::numeric_limits<double>::quiet_NaN();
     int rejects_ = 0;
     bool have_scan_ = false, started_ = false, in_ = false;

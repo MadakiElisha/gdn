@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fast DDS profile for the LIO's process only (R3.3b, TEST-053; tools/lio_supervisor.py
+     sets FASTRTPS_DEFAULT_PROFILES_FILE to it for the LIO it starts).
+
+     FAST-LIO2 crashes (SIGSEGV) when it's stopped, on SIGINT and SIGTERM alike, so its DDS
+     participant never says goodbye and the other nodes keep it until its lease runs out
+     (Fast DDS: 20 s). In TEST-053's second batch that removal, 19.2 to 19.3 s after a
+     restart, cut GDN's lidar scans for 20 to 49 s in 3 of 10 flights. With a 2 s lease the
+     stopped LIO is gone 2 s after the signal (bench: 20.0 s before). Announced every 0.5 s,
+     so a running LIO is never taken for gone. -->
+<dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <profiles>
+    <participant profile_name="gdn_lio_short_lease" is_default_profile="true">
+      <rtps>
+        <builtin>
+          <discovery_config>
+            <leaseDuration><sec>2</sec></leaseDuration>
+            <leaseAnnouncement><sec>0</sec><nanosec>500000000</nanosec></leaseAnnouncement>
+          </discovery_config>
+        </builtin>
+      </rtps>
+    </participant>
+  </profiles>
+</dds>
