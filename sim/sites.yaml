@@ -20,6 +20,21 @@ defaults:
   map_m: 10000
   truth: terrain
 
+# The Nigerian sites (R3.7a) share these, merged into each entry (<<: *nigeria).
+# Nigeria has no open survey like swisstopo's, so they're built from open global data
+# (tools/global_terrain.py): the world's terrain from ALOS AW3D30 (30 m surface model,
+# optical stereo, 2006-2011), its photo from Sentinel-2 (10 m, the clearest dry-season
+# overpasses), GDN's map from GLO-30 as for the Swiss sites (radar, 2011-2015: a different
+# sensor and years, so the filter still never sees the world's terrain). 10 km worlds, not
+# 4: the Arsenio cruises at 26 to 40 m/s (R3.7b), and a 30 m source loses nothing on the
+# 9.8 m grid. The map covers 20 km, so an estimate that wanders off the world still has
+# a map under it.
+nigeria: &nigeria
+  size_m: 10000
+  grid: 1025            # 10000 m / 1024 = 9.8 m
+  map_m: 20000
+  truth: aw3d30
+
 sites:
   ch_zermatt:
     class: mountain
@@ -83,3 +98,44 @@ sites:
     truth: surface
     size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
     grid: 1025
+
+  # ---- Nigeria (R3.7a; open global data, see "nigeria" above) -------------------------
+  # Each pad is the levelest spot near where the world should sit, from a GLO-30 survey of
+  # 30 km around each place (heights within 90 m spanning 1 to 3 m), checked on the photo
+  # (open ground, not a road or a stream). Relief: the world's 1st to 99th height
+  # percentile, from that survey.
+  ng_abuja:
+    <<: *nigeria
+    class: built-up, with inselbergs
+    place: Abuja, the city centre and the Aso Rock massif to its north-east
+    centre: [9.0873, 7.5125]    # a sports field 3 km north-east of the Central Business District; relief 303 m
+  ng_kaduna:
+    <<: *nigeria
+    class: farmland, gently rolling
+    place: Kaduna plains, farmland south-west of the city
+    centre: [10.4000, 7.3305]   # 69 m relief in shallow valleys
+  ng_jos:
+    <<: *nigeria
+    class: rocky plateau and hills
+    place: Jos Plateau, with the Shere Hills to the north-east
+    centre: [9.9052, 8.9852]    # on the plateau at 1300 m; the hills rise to 1650 m; relief 435 m
+  ng_sambisa:
+    <<: *nigeria
+    class: flat, wooded
+    place: Sambisa Forest (Borno)
+    centre: [11.1992, 13.3995]  # 13 m relief over the whole 10 km: the flattest site
+  ng_niger_delta:
+    <<: *nigeria
+    class: water and mangrove
+    place: Niger Delta creeks (Bayelsa)
+    centre: [4.4954, 6.2505]    # a level patch beside a creek; 12% of the world is open creek, the rest mangrove (20 m relief: the trees)
+  ng_mambilla:
+    <<: *nigeria
+    class: mountain, escarpment
+    place: Mambilla Plateau (Taraba), at the foot of its western escarpment
+    centre: [6.7306, 11.1522]   # valley floor at 1200 m, west bank of a stream; the plateau 400 m above to the east; relief 481 m
+  ng_kainji:
+    <<: *nigeria
+    class: open water
+    place: Kainji Lake, west shore (Niger State)
+    centre: [10.1284, 4.4994]   # 3 m above the lake, which covers 43% of the world's terrain (57% in the photo); GDN's map has it 9 m lower (another year's level)

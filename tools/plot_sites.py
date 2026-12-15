@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Overview of the R2.2 simulation sites (sim/sites.yaml), one row per site:
 
-  1. the orthophoto draped on the world (SWISSIMAGE 2 m), with the default Stage A
-     route (tools/sim_fly.py, planned on the truth terrain) and the pad;
-  2. the world's terrain (the truth map: swissALTI3D, or swissSURFACE3D in town),
-     shaded, with its height range;
+  1. the orthophoto draped on the world (SWISSIMAGE 2 m; Sentinel-2 10 m outside
+     Switzerland), with the default Stage A route (tools/sim_fly.py, planned on the
+     truth terrain) and the pad;
+  2. the world's terrain (the truth map: swissALTI3D, or swissSURFACE3D in town; AW3D30
+     outside Switzerland), shaded, with its height range;
   3. GDN's onboard map (Copernicus GLO-30) minus the truth, in the world's frame: what
      the filter's map gets wrong. Trees and roofs show as GLO-30 higher (red).
 
     python3 tools/plot_sites.py --out docs/test_reports/test033_sites.png
     python3 tools/plot_sites.py ch_zurich --out zurich.png
+    python3 tools/plot_sites.py --prefix ng_ --out nigeria.png    # one set (R3.7a)
 """
 import argparse
 import math
@@ -24,6 +26,8 @@ from check_site import sample_map_frame                        # noqa: E402
 from gdn_paths import load_map                                 # noqa: E402
 
 INK, INK2, SURF = "#0b0b0b", "#52514e", "#fcfcfb"
+TRUTH_LABEL = {"terrain": "swissALTI3D, bare earth", "surface": "swissSURFACE3D, buildings and trees",
+               "aw3d30": "AW3D30, 30 m surface model"}
 
 
 def route(truth_path):
@@ -41,6 +45,7 @@ def route(truth_path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("sites", nargs="*")
+    ap.add_argument("--prefix", default="", help="only the sites whose name starts with this (e.g. ng_)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import matplotlib
@@ -49,7 +54,7 @@ def main():
     from matplotlib.colors import LightSource
     from PIL import Image
     sites = st.load_sites()
-    names = a.sites or list(sites)
+    names = a.sites or [nm for nm in sites if nm.startswith(a.prefix)]
     plt.rcParams.update({"font.size": 9, "text.color": INK, "axes.labelcolor": INK2, "xtick.color": INK2,
                          "ytick.color": INK2, "axes.edgecolor": "#d9d8d4"})
     fig, axs = plt.subplots(len(names), 3, figsize=(13, 4.25 * len(names)), facecolor=SURF, squeeze=False)
@@ -72,7 +77,7 @@ def main():
         ls = LightSource(azdeg=315, altdeg=40)
         ax.imshow(ls.shade(alt.astype(float), cmap=plt.get_cmap("terrain"), vert_exag=1.0, dx=cell, dy=cell,
                            blend_mode="soft"), extent=ext)
-        ax.set_title(f"world terrain ({'swissSURFACE3D, buildings and trees' if s['truth'] == 'surface' else 'swissALTI3D, bare earth'})\n"
+        ax.set_title(f"world terrain ({TRUTH_LABEL[s['truth']]})\n"
                      f"{alt.min():.0f} to {alt.max():.0f} m, {cell:.1f} m grid", loc="left", fontsize=9.5)
         ax = row[2]
         ob, oh = load_map(p["onboard"])

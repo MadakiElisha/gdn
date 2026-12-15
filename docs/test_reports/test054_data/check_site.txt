@@ -1,0 +1,126 @@
+== ng_sambisa (flat, wooded: Sambisa Forest (Borno))
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 4 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_sambisa_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 11.1992000 13.3995000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_sambisa_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 2.9 m, mean -2.8 m, 95th |diff| 3.8 m
+skip  registration: terrain too flat to tell (std 3.3 m)
+PASS  take-off pad is level (within 15 m): heights span 0.34 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_sambisa
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 19, 0.0% black
+SITE CHECK PASSED
+== ng_niger_delta (water and mangrove: Niger Delta creeks (Bayelsa))
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 10 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_niger_delta_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 4.4954000 6.2505000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_niger_delta_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.0 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 3.0 m, mean -1.4 m, 95th |diff| 6.3 m
+skip  registration: terrain too flat to tell (std 3.8 m)
+PASS  take-off pad is level (within 15 m): heights span 0.20 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_niger_delta
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 16, 0.0% black
+SITE CHECK PASSED
+== ng_kainji (open water: Kainji Lake, west shore (Niger State))
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 4 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_kainji_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 10.1284000 4.4994000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_kainji_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 6.7 m, mean -4.5 m, 95th |diff| 9.8 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 6.7 m in place, best shift (0, -15) m gives 6.7 m
+PASS  take-off pad is level (within 15 m): heights span 0.00 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_kainji
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 55, 0.0% black
+SITE CHECK PASSED
+== ng_kaduna (farmland, gently rolling: Kaduna plains, farmland south-west of the city)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 4 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_kaduna_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 10.4000000 7.3305000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_kaduna_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.0 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 1.8 m, mean -1.3 m, 95th |diff| 3.1 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 1.8 m in place, best shift (0, 15) m gives 1.8 m
+PASS  take-off pad is level (within 15 m): heights span 0.76 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_kaduna
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 42, 0.0% black
+SITE CHECK PASSED
+== ng_abuja (built-up, with inselbergs: Abuja, the city centre and the Aso Rock massif to its north-east)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 7 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_abuja_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 9.0873000 7.5125000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_abuja_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 2.2 m, mean -0.5 m, 95th |diff| 3.9 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 2.2 m in place, best shift (0, 15) m gives 2.5 m
+PASS  take-off pad is level (within 15 m): heights span 0.41 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_abuja
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 42, 0.0% black
+SITE CHECK PASSED
+== ng_jos (rocky plateau and hills: Jos Plateau, with the Shere Hills to the north-east)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 12 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_jos_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 9.9052000 8.9852000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_jos_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 2.2 m, mean -0.8 m, 95th |diff| 4.4 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 2.2 m in place, best shift (0, 15) m gives 2.4 m
+PASS  take-off pad is level (within 15 m): heights span 0.78 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_jos
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 40, 0.0% black
+SITE CHECK PASSED
+== ng_mambilla (mountain, escarpment: Mambilla Plateau (Taraba), at the foot of its western escarpment)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 4 source tiles are downloaded and match their sha256
+PASS  truth map exists: /home/bf-s2/gdn_workspace/data/maps/ng_mambilla_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 6.7306000 11.1522000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches AW3D30 at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: /home/bf-s2/gdn_workspace/data/maps/ng_mambilla_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 20 km: 20.1 x 20.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 2.5 m, mean +0.6 m, 95th |diff| 4.8 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 2.5 m in place, best shift (-15, 0) m gives 3.7 m
+PASS  take-off pad is level (within 15 m): heights span 0.34 m over 4 cells
+PASS  world is built: /home/bf-s2/gdn_workspace/data/sim/ng_mambilla
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 2048x2048 px, std 28, 0.0% black
+SITE CHECK PASSED
