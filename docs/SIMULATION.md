@@ -290,7 +290,10 @@ python3 tools/plot_sites.py --out sites.png   # one overview image of all five
   - scroll gently: zooming out far takes the camera past the 30 km drawing limit,
     and then you see only sky;
   - Gazebo's own start camera would sit inside the terrain, so `tools/gz_gui_config.py`
-    gives `view_site.sh` and `sim_run.sh` a start view and that drawing limit.
+    gives `view_site.sh` and `sim_run.sh` a start view and that drawing limit;
+  - `view_site.sh` opens close behind the drone on the pad (42 m south-west, 18 m up);
+    `view_site.sh --overview <site>` opens on the whole square instead, as `sim_run.sh`
+    does.
 - **A new site:** add an entry to `sim/sites.yaml`. If the pad isn't level,
   `check_site.py` suggests the nearest level spot; check it on the photo, since a
   lake is level too.

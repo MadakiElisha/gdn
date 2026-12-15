@@ -3,6 +3,7 @@
 camera that shows the world, and a far clip that reaches across it.
 
     python3 tools/gz_gui_config.py data/sim/ch_zurich /tmp/gui.config
+    python3 tools/gz_gui_config.py data/sim/ch_zurich /tmp/gui.config --pad   # start at the pad
     gz sim -g --gui-config /tmp/gui.config
 
 Why: Gazebo Harmonic's GUI ignores the world's <gui><camera> and starts at its own
@@ -12,7 +13,8 @@ above) is invisible. The GUI camera's default far clip is also too short for a 4
 world seen from a few km away. Both are set in the 3D view plugin (MinimalScene).
 
 Start camera: an R2.2 site (world_info has site_def) gets the whole square from the
-south-west, 1.4 km above the pad; any other world gets a view close behind the pad.
+south-west, 0.35 of its side above the pad; any other world, or --pad (tools/view_site.sh's
+default), gets a view close behind the pad: 42 m south-west and 18 m up, looking down at it.
 
 Follow: sim_adapter.py points the camera at the drone (/gui/follow) during a flight. The
 camera tracking plugin moves the camera only FOLLOW_PGAIN of the way to its target each
@@ -29,8 +31,10 @@ FOLLOW_PGAIN = 0.6
 DEFAULTS = ["/usr/share/gz/gz-sim8/gui/gui.config", str(Path.home() / ".gz/sim/8/gui.config")]
 
 
-def camera_pose(info):
+def camera_pose(info, pad=False):
     pad_z = float(info["pad_z"])
+    if pad:
+        return f"-30 -30 {pad_z + 18:.1f} 0 0.40 {math.pi / 4:.3f}"
     if "site_def" in info:
         side = max(float(info["size_e"]), float(info["size_n"]))
         d = 0.55 * side
@@ -39,9 +43,10 @@ def camera_pose(info):
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = [a for a in sys.argv[1:] if a != "--pad"]
+    if len(args) != 2:
         sys.exit(__doc__)
-    wdir, out = Path(sys.argv[1]), Path(sys.argv[2])
+    wdir, out = Path(args[0]), Path(args[1])
     info = dict(l.split("=", 1) for l in (wdir / "world_info.txt").read_text().split("\n") if "=" in l)
     src = next((Path(p) for p in DEFAULTS if Path(p).exists()), None)
     if src is None:
@@ -51,7 +56,7 @@ def main():
     if scene is None:
         sys.exit(f"gz_gui_config: no MinimalScene plugin in {src}")
     block = re.sub(r"\s*<camera_pose>.*?</camera_pose>|\s*<camera_clip>.*?</camera_clip>", "", scene.group(0), flags=re.S)
-    block = block.replace("</plugin>", f"  <camera_pose>{camera_pose(info)}</camera_pose>\n"
+    block = block.replace("</plugin>", f"  <camera_pose>{camera_pose(info, '--pad' in sys.argv)}</camera_pose>\n"
                                        "  <camera_clip><near>0.5</near><far>30000</far></camera_clip>\n</plugin>")
     text = text[:scene.start()] + block + text[scene.end():]
     track = re.search(r'<plugin filename="CameraTracking".*?</plugin>', text, re.S)
