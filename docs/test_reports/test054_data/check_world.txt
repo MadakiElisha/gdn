@@ -1,0 +1,58 @@
+# TEST-054: tools/check_sim_world.py (physics drop test) and tools/check_sim_radar.py (GPU
+# radar against the map) on each Nigerian world; the summary lines of each.
+== ng_sambisa
+settled probes: 30/30;  pad error 0.00 m;  median 0.05 m;  p90 0.18 m;  max 0.34 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (2 of 4)
+beam lands 2.18 +- 5.03 m from its aim (east +1.35, north -1.72); errors RMS 0.30 m, after removing it 0.30 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median +0.04 m, max |error| 0.79 m (at slope 0.0)
+PASS
+== ng_niger_delta
+settled probes: 30/30;  pad error 0.01 m;  median 0.03 m;  p90 0.31 m;  max 0.44 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (2 of 4)
+beam lands 0.52 +- 1.56 m from its aim (east +0.08, north +0.51); errors RMS 0.25 m, after removing it 0.25 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median -0.02 m, max |error| 0.79 m (at slope 0.0)
+PASS
+== ng_kainji
+settled probes: 30/30;  pad error 0.04 m;  median 0.01 m;  p90 0.31 m;  max 0.40 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (1 of 4)
+beam lands 1.90 +- 5.77 m from its aim (east +1.89, north +0.16); errors RMS 0.33 m, after removing it 0.32 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median -0.02 m, max |error| 0.74 m (at slope 0.0)
+PASS
+== ng_kaduna
+settled probes: 30/30;  pad error 0.07 m;  median 0.16 m;  p90 0.39 m;  max 0.66 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (2 of 4)
+beam lands 3.75 +- 2.93 m from its aim (east -3.33, north -1.73); errors RMS 0.35 m, after removing it 0.32 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median -0.05 m, max |error| 0.73 m (at slope 0.1)
+PASS
+== ng_abuja  (rechecked after its pad moved)
+settled probes: 30/30;  pad error 0.05 m;  median 0.31 m;  p90 0.86 m;  max 1.53 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (3 of 4)
+beam lands 0.93 +- 0.48 m from its aim (east -0.84, north -0.40); errors RMS 0.31 m, after removing it 0.27 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median +0.10 m, max |error| 0.74 m (at slope 0.0)
+PASS
+== ng_jos
+settled probes: 30/30;  pad error 0.03 m;  median 0.31 m;  p90 1.17 m;  max 3.40 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (3 of 4)
+beam lands 1.22 +- 0.50 m from its aim (east -1.18, north -0.30); errors RMS 0.37 m, after removing it 0.28 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median -0.07 m, max |error| 0.85 m (at slope 0.5)
+PASS
+== ng_mambilla  (rechecked after its pad moved)
+settled probes: 30/30;  pad error 0.06 m;  median 0.91 m;  p90 4.35 m;  max 5.51 m
+  PASS  pad within 0.2 m
+  PASS  median within 1.0 m
+  PASS  every control that can tell at least 10x worse (4 of 4)
+beam lands 1.14 +- 0.23 m from its aim (east -0.83, north -0.78); errors RMS 0.45 m, after removing it 0.25 m
+ogre2: 26/26 within 2.5 m + 1.5 m x slope; median -0.06 m, max |error| 0.96 m (at slope 0.6)
+PASS

@@ -1,0 +1,13 @@
+site,run,passed,rtf_min_30s,counts,route_s,cep95_5min_m,cep50_5min_m,max_m,final_m,over3sigma_pct,alt_p95_m
+ng_sambisa,20261215_113339,True,0.9945,True,260,1077.3,496.9,1500.9,1500.9,5.2,1.9
+ng_niger_delta,20261215_115926,True,0.9994,True,261,356.8,185.9,543.3,340.1,53.3,3.2
+ng_kainji,20261215_121229,True,0.9995,True,261,2998.8,921.1,3202.2,2959.2,87.6,7.4
+ng_kaduna,20261215_114008,True,0.9991,True,268,452.1,344.2,468.8,456.1,9.9,2.2
+ng_abuja,20261215_115317,True,0.9966,True,258,3531.6,1499.1,3561.3,3388.9,68.6,12.8
+ng_jos,20261215_114645,True,0.9989,True,254,1599.0,290.2,1610.8,1393.7,49.9,3.3
+ng_mambilla,20261215_120540,True,0.9995,True,277,752.6,95.7,763.2,741.6,55.0,7.4
+ch_zermatt,baseline (3 runs pooled); world std 335.5 m,,,True,,214.9,,,,44.7,6.5
+ch_emmental,baseline (3 runs pooled); world std 84.4 m,,,True,,769.7,,,,59.6,17.9
+ch_zurich,baseline (3 runs pooled); world std 41.4 m,,,True,,921.1,,,,67.5,5.5
+ch_neuchatel,baseline (3 runs pooled); world std 22.7 m,,,True,,978.2,,,,74.8,30.0
+ch_seeland,baseline (3 runs pooled); world std 53.1 m,,,True,,3560.9,,,,48.0,3.5

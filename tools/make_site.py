@@ -20,6 +20,10 @@ For each site:
   4. Photo, data/sim/<site>/photo.png: SWISSIMAGE 2 m over the world, for the mesh.
   5. The world: tools/make_sim_world.py with the truth map, the photo and the origin.
 
+Sites outside Switzerland (truth: aw3d30, R3.7a: the Nigerian sites) take steps 1, 2 and
+4 from open global data instead (tools/global_terrain.py): AW3D30 for the truth, read as
+windows, Sentinel-2 for the photo; the onboard map is GLO-30 as above.
+
 Check the result with tools/check_site.py.
 """
 import argparse
@@ -43,10 +47,22 @@ def lv95_box(lat_c, lon_c, half_m, margin=60.0):
     return E.min() - margin, N.min() - margin, E.max() + margin, N.max() + margin
 
 
+def is_global(site):
+    """Built from open global data (tools/global_terrain.py), not swisstopo."""
+    return site["truth"] == "aw3d30"
+
+
 def fetch(site, repin=False):
     name = site["name"]
     lat_c, lon_c = site["centre"]
     lock = st.read_lock()
+    if is_global(site):
+        import global_terrain as gt
+        pins = gt.fetch(site, lock.get(name, {}), repin)
+        lock = st.read_lock()                  # another site may have been pinned meanwhile
+        lock[name] = pins
+        st.write_lock(lock)
+        return pins
     pins = {} if repin else dict(lock.get(name, {}))
     half = site["size_m"] / 2.0
     box = lv95_box(lat_c, lon_c, half)
@@ -106,6 +122,9 @@ def block_tiles(paths, k):
 
 
 def build_truth(site, pins):
+    if is_global(site):
+        import global_terrain as gt
+        return gt.build_truth(site, pins)
     lat_c, lon_c = site["centre"]
     n = site["grid"]
     lat0, lon0, dlat, dlon = st.grid_for(lat_c, lon_c, site["size_m"], n)
@@ -148,7 +167,7 @@ def build_onboard(site, pins):
     ny, nx = s_lat0 - s_lat1 + 1, s_lon1 - s_lon0 + 1
     out = np.full((ny, nx), np.nan)
     for t in pins["glo30"]:
-        a, x0, y0, dx, dy = st.read_geotiff(st.CACHE / "glo30" / t["file"])
+        a, x0, y0, dx, dy = st.read_geotiff(st.CACHE / t.get("dir", "glo30") / t["file"])
         top = round((y0 - dy / 2) * 3600)          # seconds of row 0's centre
         left = round((x0 + dx / 2) * 3600)
         rows = np.arange(ny)
@@ -171,6 +190,9 @@ def build_photo(site, pins, px=2048):
     """The orthophoto over the world square, as the mesh's texture: pixel (r, c) at the
     same east/north extent the mesh spans (make_sim_world.heightmap_grid with
     oversample 1 = the truth grid's first to last sample)."""
+    if is_global(site):
+        import global_terrain as gt
+        return gt.build_photo(site, pins, px)
     from PIL import Image
     lat_c, lon_c = site["centre"]
     n = site["grid"]
@@ -194,6 +216,7 @@ def build_photo(site, pins, px=2048):
 
 
 CODE = [ROOT / "tools" / f for f in ("make_site.py", "make_sim_world.py", "swiss_terrain.py")]
+CODE_GLOBAL = CODE + [ROOT / "tools" / "global_terrain.py"]
 
 
 BUILD_KEYS = ("centre", "size_m", "grid", "map_m", "truth")    # what shapes the world (not its name)
@@ -210,7 +233,8 @@ def is_current(site):
     if not info.exists() or not sdf.exists():
         return False
     built = dict(l.split("=", 1) for l in info.read_text().split("\n") if "=" in l).get("site_def")
-    return built == site_def(site) and all(sdf.stat().st_mtime > c.stat().st_mtime for c in CODE)
+    code = CODE_GLOBAL if is_global(site) else CODE
+    return built == site_def(site) and all(sdf.stat().st_mtime > c.stat().st_mtime for c in code)
 
 
 def main():

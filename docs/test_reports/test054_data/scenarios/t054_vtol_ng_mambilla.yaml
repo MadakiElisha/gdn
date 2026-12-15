@@ -1,0 +1,11 @@
+# TEST-054 (R3.7a): does the Nigerian site fly, with GDN on its GLO-30 map? The standard
+# VTOL on the Swiss matrix's nominal route (low: 80 m clearance, 2 x 800 m), GNSS on for
+# PX4; GDN GNSS-free from the route's start, as in every SITL run.
+schema: 1
+name: t054_vtol_ng_mambilla
+description: 'TEST-054: standard_vtol over ng_mambilla, the matrix nominal route (80 m clearance, 2 x 800 m)'
+vehicle: standard_vtol
+world: ng_mambilla
+route: {legs: 2, leg_len_m: 800, clearance_m: 80}
+gnss: {loss: none}
+limits: {timeout_s: 1800}

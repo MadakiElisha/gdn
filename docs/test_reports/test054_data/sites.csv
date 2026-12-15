@@ -1,0 +1,8 @@
+site,cls,place,lat,lon,pad_m,min_m,max_m,relief_m,std_m,map_rms_m,map_mean_m,map_p95_m,water_pct,photo
+ng_sambisa,"flat, wooded",Sambisa Forest (Borno),11.1992,13.3995,366.1,358,375,13,3.3,2.9,-2.8,3.8,0.0,S2B_20241106T094155
+ng_niger_delta,water and mangrove,Niger Delta creeks (Bayelsa),4.4954,6.2505,5.1,-6,33,19,3.7,2.9,-1.4,6.2,11.9,S2B_20250111T095826
+ng_kainji,open water,"Kainji Lake, west shore (Niger State)",10.1284,4.4994,142.0,133,186,37,8.8,6.7,-4.5,9.7,57.0,S2B_20241125T101800
+ng_kaduna,"farmland, gently rolling","Kaduna plains, farmland south-west of the city",10.4,7.3305,636.6,565,658,69,16.0,1.8,-1.3,3.1,0.1,S2B_20250111T095826
+ng_abuja,"built-up, with inselbergs","Abuja, the city centre and the Aso Rock massif to its north-east",9.0873,7.5125,495.4,455,942,305,89.6,2.2,-0.5,3.9,0.2,S2A_20241127T100429
+ng_jos,rocky plateau and hills,"Jos Plateau, with the Shere Hills to the north-east",9.9052,8.9852,1303.1,1068,1678,438,72.9,2.1,-0.8,4.4,0.2,S2C_20241114T095518
+ng_mambilla,"mountain, escarpment","Mambilla Plateau (Taraba), at the foot of its western escarpment",6.7306,11.1522,1200.2,1102,1670,482,118.6,2.5,+0.6,4.8,0.0,S2A_20250110T093737

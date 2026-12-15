@@ -301,6 +301,59 @@ python3 tools/plot_sites.py --out sites.png   # one overview image of all five
     and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA;
     all rights reserved.
 
+### The Nigerian sites (R3.7a)
+
+Seven sites in Nigeria, beside the Swiss ones: nothing Swiss changed, and a run picks
+either set by name (`GDN_SITE=ng_jos` or `GDN_SITE=ch_zurich`). They're where our own
+airframe, the Arsenio (R3.7b), flies.
+
+| Site | Terrain class | Place | Relief |
+|---|---|---|---|
+| `ng_abuja` | built-up, with inselbergs | Abuja: a sports field 3 km north-east of the Central Business District, the Aso Rock massif to the north-east | 455 to 942 m |
+| `ng_kaduna` | farmland, gently rolling | Kaduna plains, south-west of the city | 565 to 658 m |
+| `ng_jos` | rocky plateau and hills | Jos Plateau, the Shere Hills to the north-east | 1068 to 1678 m |
+| `ng_sambisa` | flat, wooded | Sambisa Forest (Borno): 17 m over 10 km, the flattest | 358 to 375 m |
+| `ng_niger_delta` | water and mangrove | Niger Delta creeks (Bayelsa): 12% open creek, the rest mangrove | -6 to 33 m |
+| `ng_mambilla` | mountain, escarpment | Mambilla Plateau (Taraba): the pad on the valley floor, the plateau 400 m above it | 1102 to 1670 m |
+| `ng_kainji` | open water | Kainji Lake, west shore: the lake is 43% of the world's terrain (57% of the photo) | 133 to 186 m |
+
+```bash
+python3 tools/make_site.py ng_jos                     # or --all for both sets (in the dev image: rasterio)
+python3 tools/check_site.py ng_jos
+GDN_SITE=ng_jos GDN_VEHICLE=standard_vtol tools/sim_run.sh
+python3 tools/plot_sites.py --prefix ng_ --out nigeria.png
+```
+
+- **Nigeria has no open survey like swisstopo's,** so these come from open global data
+  (`tools/global_terrain.py`, used only for sites whose `truth` is `aw3d30`):
+  - **World terrain: ALOS AW3D30** (JAXA), a 30 m surface model from optical stereo
+    (2006-2011), in whole metres, sampled onto the world's grid.
+  - **Photo: Sentinel-2** at 10 m, the clearest dry-season overpass by its own cloud mask
+    over the world (later passes fill any cloud). All seven came from one pass each,
+    November 2024 to January 2025, 99.8 to 100% clear.
+  - **GDN's map: GLO-30**, as for the Swiss sites: radar, 2011-2015. A different sensor,
+    years and geoid from the world, so the filter still never sees the world's terrain.
+    It differs from it by 1.8 to 3.0 m RMS, and by 6.7 m at Kainji, where the lake is 9 m
+    lower in GLO-30 than in AW3D30: the reservoir's level from another year.
+- **They're coarser than the Swiss worlds.** Both the world and the map come from 30 m
+  data, so the world has no detail finer than GDN's map: no single buildings or trees,
+  smoother than the real ground, and the photo is 10 m against 2 m. TRN on them is
+  easier than over the real ground at the same place. The 1 km fine sites for LIO add
+  tree and building heights (R3.7d).
+- **10 km worlds, not 4,** and a 20 km map: the Arsenio cruises at 26 to 40 m/s. The mesh
+  has the same 1025 x 1025 samples (9.8 m apart), so Gazebo's load is the same; a 30 m
+  source loses nothing on it.
+- **Only the windows a site needs are downloaded,** 35 MB for all seven (data/terrain/
+  aw3d30, glo30w, s2), because the links can be slow: about 115 KB/s to AWS and 10 KB/s,
+  with stalls, to the Planetary Computer's AW3D30 in December 2026. Each window is pinned
+  in `sim/sites.lock` with its item, its pixel window and the sha256 of its pixel values.
+  A read that stalls under 500 B/s for a minute is retried.
+- **The pads** are the levelest spots near each place in a 30 km GLO-30 survey, checked on
+  the photo for open ground (two moved off a dual carriageway and a stream).
+- **Data credits:** AW3D30 © JAXA; Sentinel-2: contains modified Copernicus Sentinel data
+  2024-2025; GLO-30 as above. Through Microsoft's Planetary Computer and Element 84's Earth
+  Search.
+
 ## Vehicles (R2.3)
 
 Three vehicles, one payload. Each is PX4's own Gazebo model and airframe, with the GDN

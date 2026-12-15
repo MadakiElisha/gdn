@@ -6,9 +6,11 @@
 
 One PASS or FAIL line per check; exit 0 only if all pass. What it checks:
   - the WGS84 -> LV95 transform reproduces swisstopo's published example (1 m);
-  - every downloaded tile matches its sha256 in sim/sites.lock;
-  - the truth map (the world's terrain) is centred on the site, and matches swisstopo
-    at 400 random grid points, recomputed here from the source tiles (5 cm);
+  - every downloaded tile matches its sha256 in sim/sites.lock (for sites built from
+    global data, tools/global_terrain.py: every window's pixel values);
+  - the truth map (the world's terrain) is centred on the site, and matches its source
+    (swisstopo, or AW3D30) at 400 random grid points, recomputed here from the source
+    tiles (5 cm);
   - the onboard map is GLO-30 itself (exact pixels), covers map_m, and differs from the
     truth like a real onboard map: not zero (the filter must not see the truth), RMS
     under 30 m, mean under 10 m; and it's registered: no shift of half or one GLO-30
@@ -55,6 +57,8 @@ def block_mean(a, k, nodata=-9999.0):
 
 def truth_at(site, lock, lat, lon):
     """Heights at (lat, lon) recomputed from the source tiles, independently of make_site."""
+    if site["truth"] == "aw3d30":
+        return aw3d30_at(lock[site["name"]]["aw3d30"], lat, lon)
     prod = site["truth"]
     gsd = st.PRODUCTS[prod][1]
     k = max(1, round(site["size_m"] / (site["grid"] - 1) / gsd))
@@ -79,6 +83,26 @@ def truth_at(site, lock, lat, lon):
     return out
 
 
+def aw3d30_at(tiles, lat, lon):
+    """AW3D30 at (lat, lon), bilinear, from the cached windows through rasterio's own
+    georeferencing (not the builder's GeoTIFF reader)."""
+    import rasterio
+    lat, lon = np.asarray(lat, dtype=np.float64), np.asarray(lon, dtype=np.float64)
+    out = np.full(lat.shape, np.nan)
+    for t in tiles:
+        with rasterio.open(st.CACHE / t["dir"] / t["file"]) as ds:
+            a = ds.read(1).astype(np.float64)
+            fc, fr = ~ds.transform * (lon, lat)
+        fc, fr = fc - 0.5, fr - 0.5                     # pixel centres
+        ok = (fc >= 0) & (fc <= a.shape[1] - 1) & (fr >= 0) & (fr <= a.shape[0] - 1) & np.isnan(out)
+        c0 = np.minimum(np.floor(fc[ok]).astype(int), a.shape[1] - 2)
+        r0 = np.minimum(np.floor(fr[ok]).astype(int), a.shape[0] - 2)
+        tc, tr = fc[ok] - c0, fr[ok] - r0
+        out[ok] = ((1 - tr) * ((1 - tc) * a[r0, c0] + tc * a[r0, c0 + 1]) +
+                   tr * ((1 - tc) * a[r0 + 1, c0] + tc * a[r0 + 1, c0 + 1]))
+    return out
+
+
 def check_site(site, ck, rng):
     name = site["name"]
     paths = st.site_paths(name)
@@ -90,6 +114,15 @@ def check_site(site, ck, rng):
     bad, n_tiles = [], 0
     for prod, tiles in lock[name].items():
         for t in tiles:
+            if site["truth"] == "aw3d30":
+                import global_terrain as gt
+                files = ([(st.CACHE / "s2" / t[f"file_{k}"], t[f"sha256_{k}"]) for k in ("scl", "tci")]
+                         if prod == "photo" else [(st.CACHE / t["dir"] / t["file"], t["sha256"])])
+                for f, sha in files:
+                    n_tiles += 1
+                    if not f.exists() or gt.window_sha(f) != sha:
+                        bad.append(f.name)
+                continue
             n_tiles += 1
             p = st.CACHE / prod / t["file"]
             if not p.exists() or st.sha_file(p) != t["sha256"]:
@@ -110,7 +143,8 @@ def check_site(site, ck, rng):
     ref = truth_at(site, lock, hdr["lat0"] + i * hdr["dlat"], hdr["lon0"] + j * hdr["dlon"])
     err = np.abs(alt[i, j] - ref)
     ck(np.nanmax(err) < 0.05 and not np.isnan(ref).any(),
-       f"truth map matches swisstopo {site['truth']} at 400 random points (5 cm)",
+       f"truth map matches {'AW3D30' if site['truth'] == 'aw3d30' else 'swisstopo ' + site['truth']} "
+       "at 400 random points (5 cm)",
        f"max |diff| {np.nanmax(err):.3f} m")
 
     # Onboard map.
@@ -127,7 +161,7 @@ def check_site(site, ck, rng):
     lat, lon = ohdr["lat0"] + ii * ohdr["dlat"], ohdr["lon0"] + jj * ohdr["dlon"]
     worst = 0.0
     for t in lock[name]["glo30"]:
-        a, x0, y0, dx, dy = st.read_geotiff(st.CACHE / "glo30" / t["file"])
+        a, x0, y0, dx, dy = st.read_geotiff(st.CACHE / t.get("dir", "glo30") / t["file"])
         glo[t["file"]] = (a, x0, y0)
     for la, lo, v in zip(lat, lon, ob[ii, jj]):
         for a, x0, y0 in glo.values():
