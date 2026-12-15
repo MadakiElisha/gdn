@@ -322,6 +322,7 @@ python3 tools/make_site.py ng_jos                     # or --all for both sets (
 python3 tools/check_site.py ng_jos
 GDN_SITE=ng_jos GDN_VEHICLE=standard_vtol tools/sim_run.sh
 python3 tools/plot_sites.py --prefix ng_ --out nigeria.png
+tools/view_site.sh --all ng_                            # look at each in Gazebo (dev image: shell --gpu --gui)
 ```
 
 - **Nigeria has no open survey like swisstopo's,** so these come from open global data
