@@ -6,12 +6,16 @@
     python3 tools/check_vehicles.py --selfcheck        # the judging, on made-up tracks
 
 The models, for every vehicle in tools/sim_vehicles.py:
-  - sim/models/<model>/model.sdf merges PX4's own model, includes model://gdn_payload
-    exactly once and fixes it to base_link, with no truth publisher of its own (the
-    payload publishes the truth, gdn/truth_odom: the payload frame);
+  - sim/models/<model>/model.sdf merges PX4's own model (or is a model of our own, the
+    Arsenio's, R3.7b), includes model://gdn_payload exactly once and fixes it to
+    base_link, with no truth publisher of its own (the payload publishes the truth,
+    gdn/truth_odom: the payload frame);
   - no vehicle carries GDN sensors of its own: they all come from the payload;
   - PX4's airframe file exists and simulates the same PX4 model (if PX4 is installed:
     $PX4_DIR, default ~/PX4-Autopilot-1.16, or /opt/PX4-Autopilot in the dev image);
+  - our own airframe (sim/airframes/) matches our own model, motor by motor and servo
+    by servo: rotor positions (PX4's FRD from the model's FLU) and turning directions,
+    motor speed ranges, the number of servos and their travel within the joints';
   - with Gazebo installed, `gz sdf -p` resolves each model (payload included).
 
 A flight (sim_run.sh's log directory, holding run_info.txt, route.csv, fly.log,
@@ -79,6 +83,75 @@ def px4_dir():
 
 # --- the models ---
 
+def airframe_params(text):
+    """`param set-default NAME VALUE` lines of a PX4 airframe file -> {NAME: float}."""
+    return {m.group(1): float(m.group(2)) for m in re.finditer(r"^param set-default (\w+) (\S+)", text, re.M)}
+
+
+def check_own_airframe(name, v, sdf_nc):
+    """Our own airframe file against our own model (R3.7b): what PX4 is told about the
+    motors and servos is what Gazebo simulates."""
+    import xml.etree.ElementTree as ET
+    ok = True
+    af = ROOT / v.airframe_file
+    if not af.exists():
+        return ck(False, f"{name}: airframe {v.airframe_file} exists")
+    text = af.read_text()
+    m = re.search(r"PX4_SIM_MODEL:=(\w+)", text)
+    ok &= ck(af.name == v.airframe and m is not None and m.group(1) == v.model,
+             f"{name}: airframe {v.airframe_file} is {v.airframe} and simulates {v.model}",
+             f"{af.name}, PX4_SIM_MODEL {m.group(1) if m else 'missing'}")
+    P = airframe_params(text)
+    model = ET.fromstring(sdf_nc).find("model")
+    poses = {lk.get("name"): [float(x) for x in (lk.findtext("pose") or "0 0 0 0 0 0").split()]
+             for lk in model.findall("link")}
+    motors = [pl for pl in model.findall("plugin") if pl.get("name", "").endswith("MulticopterMotorModel")]
+    ok &= ck(P.get("CA_ROTOR_COUNT") == len(motors), f"{name}: as many rotors in the airframe as the model's motors",
+             f"CA_ROTOR_COUNT {P.get('CA_ROTOR_COUNT')}, {len(motors)} motors")
+    bad = []
+    for pl in motors:
+        n = int(pl.findtext("motorNumber"))
+        x, y, z, _, pitch, _ = poses[pl.findtext("linkName")]
+        lift = abs(pitch) < 0.1             # thrust up; else the pusher, thrust forward
+        want = {"PX": x, "PY": -y, "PZ": -z} if lift else {"PX": x, "PZ": -z}
+        for k, val in want.items():
+            if abs(P.get(f"CA_ROTOR{n}_{k}", 0.0) - val) > 0.02:
+                bad.append(f"rotor {n} {k} {P.get(f'CA_ROTOR{n}_{k}', 0.0):g} vs model {val:+.3f}")
+        if not lift and P.get(f"CA_ROTOR{n}_AX") != 1:
+            bad.append(f"rotor {n} pushes forward but CA_ROTOR{n}_AX isn't 1")
+        km = P.get(f"CA_ROTOR{n}_KM", 0.05)
+        if (km > 0) != (pl.findtext("turningDirection") == "ccw"):
+            bad.append(f"rotor {n} turns {pl.findtext('turningDirection')} but KM {km:g}")
+        if P.get(f"SIM_GZ_EC_MAX{n + 1}") != float(pl.findtext("maxRotVelocity")):
+            bad.append(f"rotor {n} SIM_GZ_EC_MAX{n + 1} {P.get(f'SIM_GZ_EC_MAX{n + 1}')} vs maxRotVelocity "
+                       f"{pl.findtext('maxRotVelocity')}")
+        if P.get(f"SIM_GZ_EC_FUNC{n + 1}") != 101 + n:
+            bad.append(f"rotor {n} isn't PX4's motor {n + 1} (SIM_GZ_EC_FUNC{n + 1})")
+    ok &= ck(not bad, f"{name}: rotor positions, directions and speed ranges as in the model", "; ".join(bad))
+    servos = {j.get("name"): j for j in model.findall("joint") if re.fullmatch(r"servo_\d+", j.get("name", ""))}
+    driven = {pl.findtext("sub_topic") for pl in model.findall("plugin")
+              if pl.get("name", "").endswith("JointPositionController")}
+    surfaces = {pl.findtext("control_joint_name") for pl in model.findall("plugin")
+                if pl.get("name", "").endswith("LiftDrag") and pl.findtext("control_joint_name")}
+    bad = []
+    if P.get("CA_SV_CS_COUNT") != len(servos):
+        bad.append(f"CA_SV_CS_COUNT {P.get('CA_SV_CS_COUNT')} vs {len(servos)} servo joints")
+    for s, j in servos.items():
+        n = int(s.split("_")[1])
+        upper = math.degrees(float(j.find("axis/limit/upper").text))
+        lower = math.degrees(float(j.find("axis/limit/lower").text))
+        if not (0 < P.get(f"SIM_GZ_SV_MAXA{n + 1}", 45) <= upper and lower <= P.get(f"SIM_GZ_SV_MINA{n + 1}", -45) < 0):
+            bad.append(f"{s} travels {P.get(f'SIM_GZ_SV_MINA{n + 1}', -45):g} to {P.get(f'SIM_GZ_SV_MAXA{n + 1}', 45):g} "
+                       f"deg, joint {lower:.0f} to {upper:.0f}")
+        if P.get(f"SIM_GZ_SV_FUNC{n + 1}") != 201 + n:
+            bad.append(f"{s} isn't PX4's servo {n + 1} (SIM_GZ_SV_FUNC{n + 1})")
+        if s not in driven or s not in surfaces:
+            bad.append(f"{s} {'not driven' if s not in driven else 'moves no surface'}")
+    ok &= ck(not bad, f"{name}: servos as in the model (count, travel within the joints, each moving a surface)",
+             "; ".join(bad))
+    return ok
+
+
 def check_models():
     ok = True
     payload = (ROOT / "sim/models/gdn_payload/model.sdf").read_text()
@@ -100,12 +173,18 @@ def check_models():
         joint = re.search(r'<joint name="\w+" type="fixed">\s*<parent>base_link</parent>\s*'
                           r'<child>gdn_payload::gdn_payload_link</child>', sdf_nc)
         own = re.findall(r"<topic>gdn/[^<]*</topic>", sdf_nc)
-        ok &= ck(base is not None, f"{name}: merges a PX4 model", base.group(1) if base else "none")
+        if v.airframe_file:
+            ok &= ck(base is None and "MulticopterMotorModel" in sdf_nc, f"{name}: a model of our own, with its motors",
+                     f"merges {base.group(1)}" if base else "")
+        else:
+            ok &= ck(base is not None, f"{name}: merges a PX4 model", base.group(1) if base else "none")
         ok &= ck(n_payload == 1 and joint is not None, f"{name}: includes gdn_payload once, fixed to base_link",
                  f"{n_payload} include(s), joint {'found' if joint else 'missing'}")
         ok &= ck(not own, f"{name}: no GDN sensors outside the payload", ", ".join(own) if own else "")
         ok &= ck("<odom_topic>" not in sdf_nc, f"{name}: no truth publisher of its own (the payload's is the truth)")
-        if px4 is not None:
+        if v.airframe_file:
+            ok &= check_own_airframe(name, v, sdf_nc)
+        elif px4 is not None:
             af = px4 / "ROMFS/px4fmu_common/init.d-posix/airframes" / v.airframe
             m = re.search(r"PX4_SIM_MODEL:=(\w+)", af.read_text()) if af.exists() else None
             ok &= ck(m is not None and base is not None and m.group(1) == base.group(1),
@@ -117,7 +196,7 @@ def check_models():
             r = subprocess.run(["gz", "sdf", "-p", str(f)], capture_output=True, text=True, env=env, timeout=60)
             text = r.stdout
             ok &= ck(r.returncode == 0 and "gdn_payload_link" in text and "gdn_agl_radar" in text
-                     and "magnetometer_sensor" in text and "air_pressure_sensor" in text,
+                     and f"name='{v.mag_sensor}'" in text and "air_pressure_sensor" in text,
                      f"{name}: gz sdf resolves it with the payload, magnetometer and barometer",
                      (r.stderr.strip().splitlines() or [""])[0][:160])
     if px4 is None:

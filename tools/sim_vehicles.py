@@ -6,8 +6,9 @@ each uses, and how tools/sim_fly.py flies it.
     eval "$(python3 tools/sim_vehicles.py shell standard_vtol)"      # VEHICLE_* variables
     python3 tools/sim_vehicles.py world rc_cessna data/sim/zermatt out.sdf [runway|catapult]
 
-Every vehicle is PX4's own Gazebo model with GDN's payload (sim/models/gdn_payload)
-included and fixed to its base_link: sim/models/<model>/model.sdf.
+Every vehicle carries GDN's payload (sim/models/gdn_payload), included and fixed to its
+base_link: sim/models/<model>/model.sdf. The first three are PX4's own Gazebo models and
+airframes; the Arsenio (R3.7b) is ours, model and airframe both.
 
   x500           quadrotor. Offboard position setpoints along the route, lands on the pad.
   standard_vtol  quadplane. Climbs like the x500, changes to fixed-wing flight towards
@@ -18,6 +19,14 @@ included and fixed to its base_link: sim/models/<model>/model.sdf.
                  Launch "catapult" instead (GDN_FW_LAUNCH=catapult): Gazebo pushes it
                  for about half a second (ApplyLinkWrench), PX4's launch detection sees
                  the push and it climbs out; it still lands on the runway.
+  arsenio        our tandem-wing quadplane, 38 kg, cruising at 30 m/s (R3.7b): model
+                 sim/models/arsenio_gdn (tools/make_arsenio.py), airframe
+                 sim/airframes/4901_gz_arsenio, which tools/sim_run.sh copies into
+                 PX4's build. Flies like the standard VTOL, but climbs on its rotors only
+                 until clear of the terrain round the pad, then as a plane, circling the
+                 pad up to the route's height; it comes down the same way and changes
+                 back on a straight leg in to the pad (its 300 and 1000 m heights would
+                 take minutes of hovering).
 
 The worlds (tools/make_sim_world.py) place the x500. `world` writes a copy for a run
 with the chosen vehicle in its place, the fixed-wing facing down the runway (or its
@@ -40,6 +49,24 @@ class Vehicle:
     speed: float           # m/s along the route (multirotor carrot; fixed-wing only for timing)
     climb_grad: float = 0.0   # steepest climb or descent the route may ask for (0: any)
     params: dict = field(default_factory=dict)   # PX4 parameters on top of COMMON_PARAMS
+    airframe_file: str = ""   # our own PX4 airframe (sim/airframes/), copied into PX4's build per run
+    plane_climb_m: float = 0.0   # > 0: climbs on rotors only this high (or clear of the terrain
+                                 # near the pad), then as a plane circling the pad (tools/sim_fly.py)
+    spawn_dz: float = 0.0     # m above the worlds' x500 spawn (0.3 m over the pad), for taller legs
+    follow_offset: str = "-1.8,0,0.7"   # Gazebo's camera behind the vehicle (sim_adapter.py), m
+    requirement: str = ""     # its REQ-NAV line, if not its kind's (tools/score_run.py)
+    descent_grad: float = 0.0   # steepest descent, if gentler than climb_grad: a clean plane
+                                # can't descend steeper than it glides without speeding up
+    turn_radius_m: float = 0.0  # > 0: the route turns no tighter than this, off the legs
+                                # (tools/route_shape.py plane_path)
+    back_transition_m: float = 350.0   # a VTOL changes back to hover this far before the pad
+    back_transition_to_pad: bool = False   # its Hold point for the back transition is the pad
+                                # (DO_REPOSITION), not where Hold began: PX4 steers it along
+                                # the line from where it starts to that point (tools/sim_fly.py)
+    mag_sensor: str = "magnetometer_sensor"   # the model's Gazebo magnetometer GDN reads. PX4's
+                                # bridge reads the one named magnetometer_sensor, as (-y, -x, z):
+                                # right level, wrong banked. The Arsenio's has another name, so
+                                # PX4 uses its own simulated one (SENS_EN_MAGSIM, its airframe)
 
     @property
     def autostart(self):
@@ -85,6 +112,13 @@ VEHICLES = {
     "standard_vtol": Vehicle("standard_vtol_gdn", "4004_gz_standard_vtol", "vtol", speed=15.0, climb_grad=0.25,
                              params={"VT_F_TRANS_THR": 0.6}),
     "rc_cessna": Vehicle("rc_cessna_gdn", "4003_gz_rc_cessna", "fixedwing", speed=15.0, climb_grad=0.17),
+    # R3.7b. Climb limit FW_T_CLMB_MAX 5 m/s at 30 m/s; the route asks at most half. Its feet
+    # are 0.36 m under base_link. REQ-NAV-004: cruise at 300 to 1000 m (provisional).
+    "arsenio": Vehicle("arsenio_gdn", "4901_gz_arsenio", "vtol", speed=30.0, climb_grad=0.08,
+                       airframe_file="sim/airframes/4901_gz_arsenio", plane_climb_m=60.0, spawn_dz=0.08,
+                       follow_offset="-9,0,3", requirement="REQ-NAV-004", descent_grad=0.06,
+                       turn_radius_m=250.0, back_transition_m=450.0, back_transition_to_pad=True,
+                       mag_sensor="gdn_magnetometer"),
 }
 
 
@@ -155,6 +189,7 @@ def write_world(name, wdir, out, launch="runway"):
         hdg, margin = launch_heading(alt.astype("float64"), hdr)
         yaw = math.radians(90.0 - hdg)       # ENU yaw from a compass heading
         note = f"; launch heading {hdg:.0f} deg (terrain at least {margin:.0f} m under a 12% climb)"
+    z = f"{float(z) + v.spawn_dz:.3f}" if v.spawn_dz else z
     block = (f"<include>\n      <uri>model://{v.model}</uri>\n      <name>{v.instance}</name>\n"
              f"      <pose>{x} {y} {z} 0 0 {yaw:.4f}</pose>\n    </include>")
     Path(out).write_text(sdf[:inc.start()] + block + sdf[inc.end():])
@@ -174,7 +209,8 @@ def main(argv):
             sys.exit(f"sim_vehicles: launch {launch!r} is runway or catapult")
         ps = " ".join(f"{k}={val}" for k, val in params(v, launch).items())
         print(f"VEHICLE_MODEL={v.model}\nVEHICLE_INSTANCE={v.instance}\nVEHICLE_AUTOSTART={v.autostart}\n"
-              f"VEHICLE_KIND={v.kind}\nVEHICLE_PARAMS='{ps}'")
+              f"VEHICLE_KIND={v.kind}\nVEHICLE_PARAMS='{ps}'\nVEHICLE_AIRFRAME_FILE='{v.airframe_file}'\n"
+              f"VEHICLE_FOLLOW_OFFSET='{v.follow_offset}'\nVEHICLE_MAG_SENSOR='{v.mag_sensor}'")
     elif argv[0] == "world" and len(argv) in (4, 5):
         write_world(*argv[1:])
     else:

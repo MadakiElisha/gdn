@@ -124,11 +124,13 @@ jobs:
 
       # R2.3: every simulated vehicle includes the GDN payload (no sensors of its own),
       # and the flight check's judging works on made-up tracks. The airframe and
-      # gz sdf checks need PX4 and Gazebo, so they run in the dev image, not here.
-      - name: Simulated vehicles and flight check self-check (R2.3)
+      # gz sdf checks need PX4 and Gazebo, so they run in the dev image, not here. R3.7b:
+      # the route a plane with a turn radius flies (Dubins turns off the legs).
+      - name: Simulated vehicles and flight check self-check (R2.3, R3.7b)
         run: |
           python3 tools/check_vehicles.py
           python3 tools/check_vehicles.py --selfcheck
+          python3 tools/route_shape.py --selfcheck
 
       # R2.4a/b/c: the payload's simulated sensors and their config match the real drivers'
       # topics and frames (the OAK-D Lite's cameras its geometry, the Mid-360S's lidar its

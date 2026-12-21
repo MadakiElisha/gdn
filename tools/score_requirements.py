@@ -8,7 +8,7 @@ place they are set. Give it the vehicle class and one or more mc_campaign output
     python3 tools/score_requirements.py --selfcheck      # CI
 
 What it scores, from what mc_campaign prints:
-  REQ-NAV-001..003  "GNSS-free 300 s / 600 s" lines (--gnss-loss): CEP95 against the limit,
+  REQ-NAV-001..004  "GNSS-free 300 s / 600 s" lines (--gnss-loss): CEP95 against the limit,
                     and the max rule: at least 99% of flights never over the max limit.
                     The MC counts flights never over 100 m, so a max limit other than
                     100 m can't be scored from it yet (multirotor, quadplane: SITL, R2.7).
@@ -35,7 +35,8 @@ import sys
 from pathlib import Path
 
 DOC = Path(__file__).resolve().parent.parent / "docs/requirements.md"
-CLASSES = {"multirotor": "REQ-NAV-001", "quadplane": "REQ-NAV-002", "fixed-wing": "REQ-NAV-003"}
+CLASSES = {"multirotor": "REQ-NAV-001", "quadplane": "REQ-NAV-002", "fixed-wing": "REQ-NAV-003",
+           "long-range-quadplane": "REQ-NAV-004"}      # R3.7b: the Arsenio
 FLIGHTS_SHARE = 0.99      # the max rule: at least this share of flights never over the limit
 MC_COUNT_LIMIT = 100.0    # mc_campaign counts flights against 100 m
 
@@ -43,7 +44,7 @@ MC_COUNT_LIMIT = 100.0    # mc_campaign counts flights against 100 m
 def read_limits(text):
     """Limits per requirement from the requirements document's tables."""
     lim = {}
-    for m in re.finditer(r"^\| (REQ-NAV-00[1-3]) \|[^|]*\|([^|]*)\|([^|]*)\|", text, re.M):
+    for m in re.finditer(r"^\| (REQ-NAV-00[1-4]) \|[^|]*\|([^|]*)\|([^|]*)\|", text, re.M):
         win = {}
         for dur, cell in ((300, m.group(2)), (600, m.group(3))):
             c = re.search(r"CEP95 at most ([\d.]+) m, max ([\d.]+) m", cell)

@@ -360,8 +360,9 @@ tools/view_site.sh --all ng_                            # look at each in Gazebo
 
 ## Vehicles (R2.3)
 
-Three vehicles, one payload. Each is PX4's own Gazebo model and airframe, with the GDN
-payload included through an SDF `<include>` and fixed to its body. Sensors are added to
+Four vehicles, one payload. Three are PX4's own Gazebo models and airframes; the
+fourth, the Arsenio, is ours (R3.7b, below). Each has the GDN payload included through
+an SDF `<include>` and fixed to its body. Sensors are added to
 `sim/models/gdn_payload` once and every vehicle carries them (see "Simulated sensors"). `tools/sim_vehicles.py` holds the table: model, PX4
 airframe, PX4 settings and how the vehicle flies.
 
@@ -370,10 +371,12 @@ airframe, PX4 settings and how the vehicle flies.
 | `x500` (default) | `x500_gdn` | 4001 `gz_x500` | climbs straight up, follows a setpoint ("carrot") sliding along the route at 10 m/s, with that velocity fed forward, lands on the pad |
 | `standard_vtol` | `standard_vtol_gdn` | 4004 `gz_standard_vtol` | climbs like the x500, changes to plane flight, flies the route at about 15 m/s, changes back 350 m before the pad and lands on it |
 | `rc_cessna` | `rc_cessna_gdn` | 4003 `gz_rc_cessna` | takes off along the runway, flies the route at about 15 m/s, lands back on the runway |
+| `arsenio` | `arsenio_gdn` (ours) | 4901 `gz_arsenio` (ours) | climbs on its rotors to 60 m above the ground near the pad, changes to plane flight, climbs round a 400 m circle to its height, flies the route at about 30 m/s with turns no tighter than 250 m, comes down round the circle, changes back on a 500 m final and lands on the pad |
 
 ```bash
 python3 tools/sim_vehicles.py --list
 GDN_VEHICLE=rc_cessna GDN_SITE=ch_emmental tools/sim_run.sh
+GDN_VEHICLE=arsenio GDN_SITE=ng_kaduna tools/sim_run.sh      # our quadplane (R3.7b)
 GDN_VEHICLE=rc_cessna GDN_FW_LAUNCH=catapult tools/sim_run.sh   # launched by catapult instead
 python3 tools/check_vehicles.py                   # the models and their airframes
 python3 tools/check_vehicles.py --run /tmp/gdn_sim # judge a flight (phases, route, terrain, radar)
@@ -403,6 +406,13 @@ python3 tools/check_vehicles.py --run /tmp/gdn_sim # judge a flight (phases, rou
   offboard once it's done. Front transition takes 7 to 8 s, back transition about 5.
   This is about offboard only: in its own modes (Hold, missions, a pilot's switch) PX4
   1.16 transitions normally.
+  - **The front transition is asked 1 s after PX4 is in Hold, not with it** (`pre_fw`,
+    `PRE_FW_HOLD_S`). At the transition's start PX4 fixes its aim 3 km ahead, along the
+    yaw of its current setpoint. In offboard that setpoint is a cleared one, with yaw 0,
+    not unset. Asked together, the transition sometimes started a few milliseconds
+    before Hold's own setpoint (yaw unset, so PX4 uses its heading) arrived. PX4 then
+    aimed due north and the plane swung up to 50 m towards it: 9 of the Arsenio's first
+    28 flights (OI-024, TEST-055).
 - **The VTOL's transition throttle is 0.6** (`VT_F_TRANS_THR`; the airframe's is 0.3).
   With 0.3 the pusher got it to only 7.7 to 8 m/s by the time PX4 checks (8 m/s after
   about 6.6 s), and one transition in five at Zermatt's 2600 m was aborted.
@@ -450,6 +460,111 @@ python3 tools/check_vehicles.py --run /tmp/gdn_sim # judge a flight (phases, rou
   altimeter input is metres off: 6 to 9.5 m RMS on the x500, which cruises tilted, and
   2 to 5 m on the planes (OI-016, TEST-034). `check_vehicles.py` checks the radar along
   its beam, where it matches the terrain to 0.4 to 0.7 m.
+
+### The Arsenio (R3.7b)
+
+Our own tandem-wing quadplane: two wings, four lift motors at the outer ends of two
+pods, a pusher at the tail. The model, the airframe and their numbers are ours, not
+PX4's.
+
+- **The model comes from our STL.** `tools/make_arsenio.py` measures the shape and
+  writes `sim/models/arsenio_gdn/model.sdf` from it. It measures:
+  - each wing's span, area, chords and centre of pressure (from its planform);
+  - the fins' side areas;
+  - the feet, the belly and the motor positions.
+
+  It also reduces the STL's 1.0 million triangles to 50,000 for the mesh
+  (`meshes/arsenio.stl`, committed). The full STL isn't committed; the script prints its
+  sha256. The SDF is generated: change the script and rerun it, don't edit the SDF.
+
+  ```bash
+  python3 tools/make_arsenio.py --stl path/to/Arsenio.stl              # the report only
+  python3 tools/make_arsenio.py --stl path/to/Arsenio.stl --write-mesh --write-model
+  ```
+- **Assumed, not measured** (agreed; the STL has no masses or aerodynamics):
+  - 38 kg, centre of gravity 0.88 m behind the nose, and the parts' masses (for the
+    inertia);
+  - the wings' lift curves, from thin-wing theory for their aspect ratios (16 and 18.5),
+    with a maximum lift coefficient of 1.40 (front) and 1.45 (rear), and a lift-to-drag
+    of 12;
+  - the motors: 176.5 N from each lift motor, 160 N from the pusher;
+  - the surfaces: ailerons on the front wing, elevons on the rear, ±25°, no rudder (the
+    fins only stabilise);
+  - PX4's gains, set in SITL (TEST-055).
+- **Stable by construction.** The neutral point is 0.07 m behind the centre of gravity
+  (34% of the mean chord). The front wing carries 46% of the lift and stalls first, at
+  19.9 m/s. PX4 flies it at 22 m/s minimum, 30 cruise, 40 maximum.
+- **The airframe is ours too:** `sim/airframes/4901_gz_arsenio`, based on PX4's 4004.
+  `sim_run.sh` copies it into PX4's airframes before PX4 starts. `check_vehicles.py`
+  checks it against the model: every motor's position, turning direction and top speed,
+  and every servo's range and the surface it moves.
+- **PX4's airspeed and magnetometer are its own, not the stock vehicles'** (TEST-055;
+  see "Things that were wrong" below).
+  - **A pitot:** Gazebo's airspeed sensor on `airspeed_link` at the nose
+    (`SENS_EN_ARSPDSIM 0`).
+  - **PX4's simulated magnetometer** (`SENS_EN_MAGSIM 1`). The model's magnetometer is
+    `gdn_magnetometer`, which only GDN reads.
+  - **Why:** with the stock setup, PX4's heading estimate drifted up to 32° in the long
+    circles, and on Mambilla at 1000 m it lost its airspeed. It then changed back to
+    hover 925 m from the pad.
+- **It climbs and comes down as a plane.** Hovering up to 1000 m on four lift motors
+  would take more than 5 minutes at full power. So the rotor climb is short: to 60 m
+  above the highest ground within 1.1 km of the pad, where it manoeuvres (at least 60 m
+  above the pad). Then it:
+  1. changes over on a straight 250 m run-out from the pad, and turns onto a 400 m
+     circle about the pad;
+  2. climbs round the circle at a 10% gradient to the route's height;
+  3. flies the route;
+  4. comes down round the circle at 6%;
+  5. turns onto a straight 500 m final, changes back 450 m out and lands on the pad.
+
+  `route.csv` marks these parts in a `phase` column (0 run-out and climb, 1 route,
+  2 descent and final). `check_scenario.py` judges the route's length and clearance on
+  the route alone.
+- **Its back transition is gentle, and on the final** (`VT_B_DEC_MSS` 0.65, 25 s at
+  most; `back_transition_to_pad`).
+  - **Where PX4 steers it:** in Hold, PX4 flies the back transition along the line from
+    where it starts to Hold's point, and slows to stop at that point. Plain Hold puts
+    the point where Hold began, a step behind. Then the line either has no length (PX4
+    holds its course) or points back, and PX4 banks 35 degrees to turn round: at
+    Kaduna, 1000 m, it turned 175 degrees, in about one back transition in seven. PX4
+    also brakes as for a point already passed, at twice `VT_B_DEC_MSS`. So
+    `sim_fly.py` puts Hold's point on the pad (`DO_REPOSITION`), 450 m ahead on the
+    final, and the line is the final.
+  - **How hard it slows:** PX4 asks for v²/2d, about 1.0 m/s² from 450 m at 30 m/s, at
+    most twice `VT_B_DEC_MSS` (1.3). It slows on its own drag at 0.8, so it pitches up
+    about 12 degrees as it slows, with the rotors carrying it. At 2, with Hold's point
+    behind (4 m/s² asked), the Arsenio pitched up 15 to 28 degrees, past its wings'
+    stall, and one back transition in four rolled off to 38 degrees.
+  - It reaches PX4's 5 m/s 11 to 15 m from the pad, with its yaw within 6 degrees of
+    the final (TEST-055's 14 counted flights). The standard VTOL keeps plain Hold and
+    changes back 350 m out (`back_transition_m`).
+- **Its descents are gentler than its climbs** (`descent_grad` 6%, on the route and
+  round the circle). With a lift-to-drag of 12 it glides at about 8% with the motor
+  idle, so it can't come down any steeper at its cruise speed. In the first 1000 m trial
+  the circle came down at 10%: it sped up to 65 m/s, couldn't hold the circle and fell
+  behind the route's height. It changed back to hover 490 m up and hovered down for
+  7 minutes.
+- **Its route turns as it can** (`turn_radius_m` 250 m, `tools/route_shape.py`).
+  - **The problem:** at 33 m/s and 35 degrees of bank it needs a 160 m turn. The first
+    trials joined the parts with corners: 165 degrees where the lines from the pad met
+    the legs, and 90 degrees where the route left and rejoined the circle and where the
+    leg in to the pad began. It swung 150 to 300 m wide at each of them. The back
+    transition also began in that last turn, and it hovered 150 m sideways to the pad.
+  - **Now:** each leg is flown on its line from end to end. Every other join is a
+    Dubins path (the shortest path with that turn radius), along the path on both
+    sides: the run-out to the circle, the circle to the legs and back, the legs to each
+    other, and the circle to the final.
+  - **Clearance:** terrain clearance is planned along the path as flown.
+  - **The other vehicles' routes are unchanged,** point for point.
+- **The payload sits under its belly,** 0.127 m below the centre of gravity. Its profile,
+  `config/vehicles/arsenio.yaml`, has the mounts there. It is scored against REQ-NAV-004
+  (`requirement` in `sim_vehicles.py`), not the quadplane line.
+- **The radar is one ray, fixed to the body** (OI-023). At 1000 m a few degrees of
+  pitch move where it hits the ground by 50 to 90 m, and a bank by hundreds of metres.
+  Over hills GDN's AGL input is then tens of metres off, and GDN rejects it. A real
+  radar altimeter's wide beam returns the nearest ground, so GDN's results at 1000 m
+  are worse than a real one would give, until R8.4a models the beam.
 
 ## Simulated sensors (R2.4)
 
@@ -1086,9 +1201,30 @@ something looks off on a new world or a new PX4 version.
   so the adapter just rotates FLU to FRD, and `sim_run.sh` passes the matching
   reference (north 0.9, east 22.5, down -41.8 uT for Zermatt). `adapter.log` prints
   the field in NED every 10 s. If it changes as the drone turns, the mapping is
-  wrong. Set `GDN_MAG_REF="n e d"` for another world. PX4's own bridge reads the
-  same sensor as a reflection, which is only right at one heading. PX4 doesn't care,
-  because it flies on GPS here.
+  wrong. Set `GDN_MAG_REF="n e d"` for another world.
+- **PX4's magnetometer (R3.7b).** PX4's own bridge reads the same sensor as
+  (−y, −x, z). For our sites' small declinations, that's right at any heading while
+  level. Banked, it isn't: over the Nigerian sites it's up to 21° off at 15° of bank,
+  and 42° at 30°, depending on the heading.
+  - **Short turns:** PX4 doesn't notice, because it flies on GPS.
+  - **Long circles:** the Arsenio climbs and descends in circles lasting minutes, and
+    there PX4's heading estimate drifted 11° to 32° (TEST-055).
+  - **The fix, for the Arsenio:** its magnetometer is named `gdn_magnetometer`, which
+    only GDN reads (`Vehicle.mag_sensor`; `sim_run.sh` bridges it). PX4 uses its own
+    simulated one (`SENS_EN_MAGSIM 1`, from the true attitude and the world magnetic
+    model).
+  - **The other vehicles** still give PX4 the bridge's reading (OI-025).
+- **PX4's airspeed (R3.7b).** PX4's simulated airspeed (`SENS_EN_ARSPDSIM`, which the
+  stock VTOL and RC Cessna airframes turn on) works out the pressure from PX4's own
+  attitude estimate, not the true attitude. It also takes the air density at the true
+  height above sea level, while PX4 converts back with its barometer's density.
+  - **The loop:** an attitude error makes the airspeed read low. PX4 explains that as
+    wind, and its no-sideslip fusion then turns the heading towards that wind.
+  - **What it did on the Arsenio:** it read 0.78 of true speed in Mambilla's descending
+    circle. PX4 idled the pusher as the aircraft sped up, then rejected the sensor and
+    ran the pusher at full power: 84 m/s in a 39° bank.
+  - **The fix:** the Arsenio has a pitot instead, Gazebo's airspeed sensor on
+    `airspeed_link` at the nose. It reads 0.98 to 1.00 of true speed.
 - **IMU rate.** uXRCE-DDS forwards at most 100 Hz per topic, and PX4 integrates the
   IMU at 250 Hz by default. Each message GDN got covered 4 ms of every 10 ms.
   `sim_run.sh` sets `IMU_INTEG_RATE 100`, and `eskf_node` now logs an error if

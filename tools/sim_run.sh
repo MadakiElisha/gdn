@@ -10,7 +10,8 @@
 #   GDN_SITE=ch_zurich tools/sim_run.sh   # an R2.2 site (sim/sites.yaml): swisstopo world,
 #                                         # GDN on its GLO-30 map (tools/make_site.py)
 #   GDN_VEHICLE=standard_vtol tools/sim_run.sh   # R2.3: x500 (default), standard_vtol or
-#                                         # rc_cessna (tools/sim_vehicles.py --list)
+#                                         # rc_cessna (tools/sim_vehicles.py --list); R3.7b:
+#                                         # arsenio, our own (GDN_SITE=ng_jos, say)
 #   GDN_VEHICLE=rc_cessna GDN_FW_LAUNCH=catapult tools/sim_run.sh   # the fixed-wing takes
 #                                         # off from the runway unless launched by catapult
 #   GDN_BAG_IMAGES=1 tools/sim_run.sh     # R2.4b: record the OAK-D Lite's images too, in
@@ -33,6 +34,8 @@
 #                                         # (tools/sim_odom.py), noise m/s per axis, scale error
 #   GDN_ODOM=lio tools/sim_run.sh        # R3.2b: the same, from FAST-LIO2 live on the Mid-360S
 #   tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml   # R2.6a: a whole scenario
+#   GDN_KEEP_ULOG=1 tools/sim_run.sh      # R3.7b: keep PX4's own flight log (setpoints, guidance,
+#                                         # estimator; about 14 MB a minute) as $LOG/px4.ulg
 #   GDN_SIM_CPU=1 tools/sim_run.sh        # no GPU: leave out the OAK-D Lite's cameras and
 #                                         # the Mid-360S lidar, which Gazebo can't render
 #                                         # fast enough on the processor (the CPU
@@ -154,6 +157,14 @@ stop_sim() {
 cleanup() {
   echo; echo "sim_run: stopping"
   stop_sim
+  if [ "${GDN_KEEP_ULOG:-0}" = 1 ] && [ -n "${PX4_STARTED:-}" ]; then   # PX4's own log, written
+    u=$(ls -t "$PX4_DIR"/build/px4_sitl_default/rootfs/log/*/*.ulg 2>/dev/null | head -1)   # where the
+    if [ -n "$u" ] && [ "$(stat -c %Y "$u")" -ge "$PX4_STARTED" ]; then                   # container drops it
+      cp "$u" "$LOG/px4.ulg" && echo "sim_run: PX4's log in $LOG/px4.ulg"
+    else
+      echo "sim_run: no PX4 log from this run to keep"
+    fi
+  fi
   echo "sim_run: logs in $LOG"
 }
 trap cleanup EXIT INT TERM
@@ -310,7 +321,15 @@ fi
 # (0.10 m/s2 accelerometer offset), every cessna after that crash did too, and GDN reads
 # that corrected IMU. dataman holds the last flight's mission.
 rm -f "$PX4_DIR"/build/px4_sitl_default/rootfs/{parameters.bson,parameters_backup.bson,dataman}
+# R3.7b: our own airframe (the Arsenio's, sim/airframes/) isn't in PX4: copied into its
+# build, where PX4's startup looks for the airframe by number, on every run (the dev
+# image's copy of PX4 is new each time).
+if [ -n "$VEHICLE_AIRFRAME_FILE" ]; then
+  cp "$ROOT/$VEHICLE_AIRFRAME_FILE" "$PX4_DIR/build/px4_sitl_default/etc/init.d-posix/airframes/" \
+    || die "couldn't copy $VEHICLE_AIRFRAME_FILE into PX4's build ($PX4_DIR)"
+fi
 echo "sim_run: starting PX4 (airframe $VEHICLE_AUTOSTART, its defaults, attaching to $MODEL_INSTANCE)"
+PX4_STARTED=$(date +%s)
 ( cd "$PX4_DIR" && env "${PX4_GPS_ENV[@]}" LD_LIBRARY_PATH="$GZ_LD" PX4_SYS_AUTOSTART="$VEHICLE_AUTOSTART" PX4_GZ_STANDALONE=1 PX4_GZ_MODEL_NAME="$MODEL_INSTANCE" \
     PX4_GZ_WORLD="$WORLD" ./build/px4_sitl_default/bin/px4 -d > "$LOG/px4.log" 2>&1 ) & PIDS+=($!)
 
@@ -352,7 +371,7 @@ cat > "$LOG/bridge.yaml" <<YAML
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
 - ros_topic_name: /gdn/sim/mag
-  gz_topic_name: $SENS/magnetometer_sensor/magnetometer
+  gz_topic_name: $SENS/${VEHICLE_MAG_SENSOR:-magnetometer_sensor}/magnetometer
   ros_type_name: sensor_msgs/msg/MagneticField
   gz_type_name: gz.msgs.Magnetometer
   direction: GZ_TO_ROS
@@ -405,7 +424,8 @@ done
 ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:="$LOG/bridge.yaml" > "$LOG/bridge.log" 2>&1 & PIDS+=($!)
 ros2 run gdn_fusion sim_sensors --ros-args --params-file "$ROOT/config/sim/sensors.yaml" "${SIM_SENSOR_ARGS[@]}" \
   > "$LOG/sensors.log" 2>&1 & PIDS+=($!)
-python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p gz_model:="$MODEL_INSTANCE" "${ADAPTER_FAULTS[@]}" "${ADAPTER_ODOM[@]}" ${GDN_SIM_ADAPTER_ARGS:-} \
+python3 tools/sim_adapter.py --ros-args -p world_info:="$WDIR/world_info.txt" -p gz_model:="$MODEL_INSTANCE" \
+  -p gz_follow_offset:="$VEHICLE_FOLLOW_OFFSET" "${ADAPTER_FAULTS[@]}" "${ADAPTER_ODOM[@]}" ${GDN_SIM_ADAPTER_ARGS:-} \
   > "$LOG/adapter.log" 2>&1 & PIDS+=($!)
 # R3.2b: FAST-LIO2 live (GPL-2.0, its own process, built in the dev image; R3.1) on the
 # Mid-360S's lidar and IMU, with config/lio/fast_lio_mid360s.yaml as R3.1 replayed it,

@@ -1,0 +1,12 @@
+# TEST-055 (R3.7b): does the Arsenio fly the stack over ng_niger_delta at 300 m? Two 4 km legs, 1 km
+# apart, centred on the pad (300 m clearance over the terrain under them); it climbs and
+# comes down as a plane round a 400 m circle about the pad (tools/sim_fly.py). GNSS on for
+# PX4; GDN GNSS-free from the route's start, as in every SITL run.
+schema: 1
+name: t055_arsenio_ng_niger_delta_300
+description: 'TEST-055: arsenio over ng_niger_delta at 300 m, 2 x 4 km legs 1 km apart'
+vehicle: arsenio
+world: ng_niger_delta
+route: {legs: 2, leg_len_m: 4000, spacing_m: 1000, clearance_m: 300}
+gnss: {loss: none}
+limits: {timeout_s: 2400}

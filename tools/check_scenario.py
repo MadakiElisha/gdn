@@ -11,7 +11,8 @@ for the bag and GDN's run log (the dev image).
   - the run is the scenario's: vehicle and world (run_info.txt);
   - PX4 flew the route and landed (fly.log), and the runner's limits held (result.json);
   - the route is the scenario's: its planned length from the legs, leg length and spacing
-    within 1%, and never lower than the clearance asked over the terrain (route.csv);
+    within 1%, and never lower than the clearance asked over the terrain (route.csv; for a
+    VTOL that climbs as a plane, R3.7b, the route proper, without its circles);
   - GNSS: with "cut", PX4 lost GPS no earlier than asked and within 30 s of it (its own
     position estimate in GDN's run log: invalid, or eph over 10 m); with "none", it never did;
     with "spoof" (R2.6b), PX4's position followed the truth until the spoof, then walked off
@@ -540,8 +541,32 @@ def check_run(run, sc):
     # Route.
     r = sc["route"]
     route = np.genfromtxt(run / "route.csv", delimiter=",", names=True)
-    length = float(np.sum(np.hypot(np.diff(route["north_m"]), np.diff(route["east_m"]))))
-    want = planned_length(r["legs"], r["leg_len_m"], r["spacing_m"])
+    # R3.7b: a VTOL that climbs as a plane has circles about the pad before and after the
+    # route (phase 0 and 2); the route proper starts and ends where it crosses the circle,
+    # and the straight lines from the pad to there make up what it leaves out.
+    # With a turn radius as well (the Arsenio), the route proper runs from the circle back to
+    # it, joined to it along it (route_shape.plane_path with the circle): its length is
+    # from the circle to the circle, nothing added.
+    import route_shape
+    turn_r = sim_vehicles.get(sc["vehicle"]).turn_radius_m
+    if "phase" in route.dtype.names and np.any(route["phase"] != 1):
+        on = np.nonzero(route["phase"] == 1)[0]
+        if turn_r > 0:
+            span = route[max(on[0] - 1, 0):on[-1] + 2]      # from the circle (the climb's last point) to it
+            ends = 0.0
+        route = route[on]
+        if turn_r <= 0:
+            span = route
+            ends = np.hypot(route["north_m"][[0, -1]], route["east_m"][[0, -1]]).sum()
+    else:
+        span, ends = route, 0.0
+    length = float(np.sum(np.hypot(np.diff(span["north_m"]), np.diff(span["east_m"])))) + ends
+    if turn_r > 0:          # R3.7b: legs joined by turns no tighter than that (route_shape.py)
+        circle = route_shape.PLANE_CIRCLE_M if sim_vehicles.get(sc["vehicle"]).plane_climb_m > 0 else 0.0
+        want = route_shape.length(route_shape.plane_path(r["legs"], r["leg_len_m"], r["spacing_m"], radius=turn_r,
+                                                         circle_m=circle))
+    else:
+        want = planned_length(r["legs"], r["leg_len_m"], r["spacing_m"])
     ok &= ck(abs(length - want) <= 0.01 * want, "the route's length is the scenario's legs, leg length and spacing",
              f"{length:.0f} m planned, {want:.0f} m asked")
     clear = float(np.min(-route["z_ned_m"] - route["ground_above_pad_m"]))

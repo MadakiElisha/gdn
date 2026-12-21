@@ -17,7 +17,8 @@ From GDN's run log (its state after every input, at 10 Hz here) against the trut
 (Gazebo's pose, /gdn/sim/truth_odom in the bag):
   - accuracy: horizontal error CEP50, CEP95 and max per window, against the vehicle
     class's REQ-NAV limits read from docs/requirements.md (x500 multirotor REQ-NAV-001,
-    standard_vtol quadplane REQ-NAV-002, rc_cessna fixed-wing REQ-NAV-003). One run
+    standard_vtol quadplane REQ-NAV-002, rc_cessna fixed-wing REQ-NAV-003, arsenio
+    long-range quadplane REQ-NAV-004 (R3.7b, provisional)). One run
     scores its own CEP95 and max; the requirement pools a set of runs (CEP95 over all
     samples, the max rule over flights), which the multi-run form prints;
   - vertical (REQ-NAV-010): altitude error p95, GDN's NED down against the truth's;
@@ -247,8 +248,12 @@ def score(d):
     import sim_vehicles
     from score_requirements import DOC, read_limits
     sc = d["scenario"]
-    kind = sim_vehicles.get(sc["vehicle"]).kind
+    v = sim_vehicles.get(sc["vehicle"])
+    kind = v.kind
     req, cls = CLASS[kind]
+    if v.requirement:                   # R3.7b: the Arsenio has a line of its own
+        from score_requirements import CLASSES
+        req, cls = v.requirement, next(c for c, r in CLASSES.items() if r == v.requirement)
     lim = read_limits(DOC.read_text())
     t0 = d["t0"]
     s = d["state"]

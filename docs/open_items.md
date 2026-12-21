@@ -312,7 +312,91 @@ while FAST-LIO2 and the bag recorder, on the same topic, got them all.
   (Cyclone DDS) or Fast DDS without shared memory for the lidar; as a guard in GDN, report
   a lidar that stops reaching it while the LIO's odometry still arrives.
 
+### OI-023: the simulated radar altimeter has no beam, which matters at 1000 m (accepted)
+Raised for R3.7b (agreed then: record it, model it later). The simulated radar altimeter
+(`sim/models/gdn_payload`) is one ray along body down, with 0.3 m of noise out to its
+1500 m. A real radar altimeter returns the nearest ground anywhere in its beam, a cone
+some tens of degrees wide: at 1000 m above ground, a patch hundreds of metres across.
+- **Why it matters:** over hills it reads short (the nearest slope, not the ground below),
+  and its noise grows with height. GDN's terrain matching also assumes straight down. The
+  Arsenio's 1000 m height (REQ-NAV-004) is where this is largest. At the other vehicles'
+  20 to 300 m it's smaller, but not zero over slopes (see OI-016 for the tilt part).
+- **Found in R3.7b's first 1000 m trial (Mambilla): the ray makes GDN's results there
+  pessimistic, not optimistic as first written here.** The ray is fixed to the body.
+  - **What happened:** as a plane, GDN's AGL input differed from the map's height under
+    the vehicle by 5 to 115 m RMS (per 10 s); hovering, 0.3 m.
+  - **Why:** at 1000 m, a few degrees of pitch move where the ray hits the ground 50 to
+    90 m along the track, and the bank in the circles moves it hundreds of metres to the
+    side. `sim_adapter.py` then turns the slant range into a height as if the ground were
+    flat (OI-016).
+  - **What it did to GDN:** its AGL gate (40 m) rejected the input. With no terrain
+    information it ran on its IMU alone and was 101 km off by the end.
+
+  A real radar altimeter returns the nearest ground in its beam, nearly straight down
+  whatever the attitude, so it wouldn't do this. Until R8.4a, GDN's numbers at 1000 m
+  over hills say more about the simulated radar than about GDN (TEST-055).
+- **Along its own ray the simulated radar agrees with the world** to 0.3 m RMS below
+  100 m, and to about 3 m RMS above 900 m (0.3% of the range, over Mambilla's plateau).
+  A time offset doesn't explain it: shifting the truth by 25 to 100 ms makes it no
+  better. It's small next to the 10 m GDN allows the AGL, so it isn't what breaks GDN.
+  But `check_vehicles.py`'s 1.0 m limit for it, set at 20 to 300 m, fails at 1000 m.
+- **Next:** R8.4a models the beam (the nearest return in a cone, noise that grows with
+  range), with the beam width of the altimeter chosen in R8.4; then GDN's measurement
+  model for it.
+
+### OI-025: the stock VTOL and Cessna give PX4 a wrong airspeed and magnetometer when banked (open)
+Raised in R3.7b, where the Arsenio's setup was fixed (TEST-055; `docs/SIMULATION.md`,
+"Things that were wrong").
+- **What the stock vehicles do:** the standard VTOL and the RC Cessna fly PX4's stock
+  airframes (4004, 4003). Those use PX4's simulated airspeed (`SENS_EN_ARSPDSIM 1`),
+  which works out the pressure from PX4's own attitude estimate. Their magnetometer is
+  the model's `magnetometer_sensor`, which PX4's Gazebo bridge reads as (−y, −x, z):
+  right while level, but up to 21° off at 15° of bank over the Nigerian sites.
+- **What it did on the Arsenio:** in its minutes-long circles, PX4's heading estimate
+  drifted 11° to 32° from the truth. The airspeed read as low as 0.78 of true speed. On
+  Mambilla at 1000 m PX4 rejected the airspeed, sped up to 84 m/s in a 39° bank, and
+  changed back to hover 925 m from the pad.
+- **Why it matters little for the stock vehicles so far:** they turn for seconds, not
+  minutes, and fly on GPS. GDN doesn't use PX4's estimate: it reads its own sensors
+  through `sim_adapter.py`. So their earlier results stand, but their PX4 flights are
+  less true to life in long turns.
+- **Not measured yet:** how far their heading estimate drifts in their own turns. No
+  stock-vehicle flight was flown or changed in R3.7b; only the Arsenio flies in
+  Nigeria for now.
+- **Next:** when a stock vehicle next flies, give it the Arsenio's fix: a pitot on
+  `airspeed_link` with `SENS_EN_ARSPDSIM 0`, its magnetometer renamed
+  (`Vehicle.mag_sensor`), and `SENS_EN_MAGSIM 1`. Its own airframe file then replaces
+  the stock one.
+
 ## Closed
+
+### OI-024: the Arsenio's front transition sometimes aimed due north (closed)
+Found and fixed in R3.7b (TEST-055).
+- **What happened:** in 9 of the first 28 flights, the plane swung 29 to 50 m off the
+  run-out line during the front transition, rolling 14° to 36°: 3 of 14 in batch 1 and 6
+  of 14 in batch 2. The swing was always towards due north. It caused 7 route misses: the
+  vehicle check's "whole route flown" allows 60 m to every route point, and these were
+  worst at 61 to 162 m. That is all 5 misses in batch 2 and 2 of the 3 in batch 1 (the
+  third was the airspeed fault, OI-025).
+- **Why:** `sim_fly.py` sent Hold and the front transition together.
+  - **PX4's aim:** in offboard, PX4's fixed-wing controller keeps a cleared setpoint whose
+    yaw is 0, not unset. At the transition's start it fixes its aim, 3 km ahead
+    (`HDG_HOLD_DIST_NEXT`), along that setpoint's yaw. If the yaw is unset, it aims along
+    the plane's heading.
+  - **The race:** Hold's own setpoint (yaw unset) took a few milliseconds to arrive. When
+    the transition started first, the aim was yaw 0, due north. Whether it lost the race
+    depended on timing, not on the site.
+- **Fix:** a `pre_fw` phase in `sim_fly.py`. It sends Hold, waits until the navigator has
+  been in Hold (`AUTO_LOITER`) for `PRE_FW_HOLD_S` (1.0 s), then sends the transition.
+- **Proof:**
+  - **4 short flights:** Hold came 1.08 to 1.09 s before the transition, and the navigator
+    published its setpoint at Hold. PX4's path-following bearing equalled the heading.
+    The roll setpoint stayed within 1.3°, and the plane within 3 m of the line.
+  - **The counted batch (batch 3, 14 flights):** every front transition ended within 2 m
+    of the line, rolling 2° or less until offboard took over. There were no route misses.
+  - The data is in `docs/test_reports/test055_data/transitions.csv`.
+- **Also affected:** `sim_fly.py`'s change also applies to the standard VTOL. It wasn't
+  flown in R3.7b.
 
 ### OI-007: Gazebo heightmap visuals broken (closed)
 First seen under WSL2 software rendering. On the dev PC (native Ubuntu, RTX 5060) it
