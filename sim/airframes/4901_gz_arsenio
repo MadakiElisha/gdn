@@ -1,0 +1,168 @@
+#!/bin/sh
+#
+# @name Arsenio (GDN, Gazebo)
+#
+# @type Standard VTOL
+#
+# @maintainer GDN
+#
+# Our tandem-wing quadplane in Gazebo (roadmap R3.7b): sim/models/arsenio_gdn, written by
+# tools/make_arsenio.py. Not part of PX4: tools/sim_run.sh copies this file into PX4's
+# build (etc/init.d-posix/airframes) before each run, and tools/check_vehicles.py checks
+# that the rotor and servo layout here is the model's.
+#
+# Based on PX4's 4004_gz_standard_vtol, with the Arsenio's layout (lift motors at the ends
+# of the pods, a pusher, ailerons on the front wing and elevons on the rear), its motor
+# and servo ranges, its airspeeds (38 kg: minimum 22 m/s, cruise 30, maximum 40) and
+# gains for its size. An approximate model: the gains were set in SITL (TEST-055), not
+# on the aircraft.
+
+. ${R}etc/init.d/rc.vtol_defaults
+
+PX4_SIMULATOR=${PX4_SIMULATOR:=gz}
+PX4_GZ_WORLD=${PX4_GZ_WORLD:=default}
+PX4_SIM_MODEL=${PX4_SIM_MODEL:=arsenio_gdn}
+
+param set-default SIM_GZ_EN 1
+# Its airspeed comes from the model's pitot (Gazebo's sensor, airspeed_link), not PX4's simulated
+# one: that builds the reading from PX4's own attitude estimate, and in long circles the loop
+# turned the estimate's heading 11 to 32 degrees off and lost the airspeed (TEST-055).
+param set-default SENS_EN_ARSPDSIM 0
+# Its magnetometer is PX4's simulated one (true attitude, the WMM). PX4's Gazebo bridge reads the
+# model's as (-y, -x, z), right level but wrong banked: in long circles its heading drifted 11 to
+# 32 degrees (TEST-055). The model's (gdn_magnetometer) is GDN's alone.
+param set-default SENS_EN_MAGSIM 1
+
+param set-default FD_ACT_EN 0
+param set-default FD_ACT_MOT_TOUT 500
+param set-default FD_ESCS_EN 0
+
+param set-default CA_AIRFRAME 2
+param set-default COM_PREARM_MODE 2
+param set-default COM_RC_IN_MODE 1
+
+# Rotors, FRD (x forward, y right, z down) from the centre of gravity, as in the model
+# (base_link is x forward, y left, z up). Quad X order; KM > 0 turns counter-clockwise.
+param set-default CA_ROTOR_COUNT 5
+param set-default CA_ROTOR0_PX 0.82
+param set-default CA_ROTOR0_PY 0.63
+param set-default CA_ROTOR0_PZ -0.01
+param set-default CA_ROTOR0_KM 0.05
+param set-default CA_ROTOR1_PX -0.91
+param set-default CA_ROTOR1_PY -0.63
+param set-default CA_ROTOR1_PZ -0.12
+param set-default CA_ROTOR1_KM 0.05
+param set-default CA_ROTOR2_PX 0.82
+param set-default CA_ROTOR2_PY -0.63
+param set-default CA_ROTOR2_PZ -0.01
+param set-default CA_ROTOR2_KM -0.05
+param set-default CA_ROTOR3_PX -0.91
+param set-default CA_ROTOR3_PY 0.63
+param set-default CA_ROTOR3_PZ -0.12
+param set-default CA_ROTOR3_KM -0.05
+param set-default CA_ROTOR4_AX 1
+param set-default CA_ROTOR4_AZ 0
+param set-default CA_ROTOR4_PX -1.04
+param set-default CA_ROTOR4_PZ -0.01
+param set-default CA_ROTOR4_KM -0.02
+
+# Motor speed commands, rad/s: the model's maxRotVelocity (lift 600, pusher 750).
+param set-default SIM_GZ_EC_FUNC1 101
+param set-default SIM_GZ_EC_MIN1 10
+param set-default SIM_GZ_EC_MAX1 600
+param set-default SIM_GZ_EC_FUNC2 102
+param set-default SIM_GZ_EC_MIN2 10
+param set-default SIM_GZ_EC_MAX2 600
+param set-default SIM_GZ_EC_FUNC3 103
+param set-default SIM_GZ_EC_MIN3 10
+param set-default SIM_GZ_EC_MAX3 600
+param set-default SIM_GZ_EC_FUNC4 104
+param set-default SIM_GZ_EC_MIN4 10
+param set-default SIM_GZ_EC_MAX4 600
+param set-default SIM_GZ_EC_FUNC5 105
+param set-default SIM_GZ_EC_MIN5 0
+param set-default SIM_GZ_EC_MAX5 750
+
+# Control surfaces: front ailerons (roll), rear elevons (roll and pitch), 25 degrees
+# either way (the model's joints allow 27).
+param set-default CA_SV_CS_COUNT 4
+param set-default CA_SV_CS0_TYPE 1
+param set-default CA_SV_CS0_TRQ_R -0.5
+param set-default CA_SV_CS1_TYPE 2
+param set-default CA_SV_CS1_TRQ_R 0.5
+param set-default CA_SV_CS2_TYPE 5
+param set-default CA_SV_CS2_TRQ_R -0.5
+param set-default CA_SV_CS2_TRQ_P 0.5
+param set-default CA_SV_CS3_TYPE 6
+param set-default CA_SV_CS3_TRQ_R 0.5
+param set-default CA_SV_CS3_TRQ_P 0.5
+param set-default SIM_GZ_SV_FUNC1 201
+param set-default SIM_GZ_SV_FUNC2 202
+param set-default SIM_GZ_SV_FUNC3 203
+param set-default SIM_GZ_SV_FUNC4 204
+param set-default SIM_GZ_SV_MINA1 -25
+param set-default SIM_GZ_SV_MAXA1 25
+param set-default SIM_GZ_SV_MINA2 -25
+param set-default SIM_GZ_SV_MAXA2 25
+param set-default SIM_GZ_SV_MINA3 -25
+param set-default SIM_GZ_SV_MAXA3 25
+param set-default SIM_GZ_SV_MINA4 -25
+param set-default SIM_GZ_SV_MAXA4 25
+
+# Hover. A 38 kg aircraft turns slowly for its motors' thrust: rate gains scaled up
+# from the standard VTOL's (the K multipliers scale P, I and D together).
+param set-default MC_AIRMODE 1
+param set-default MC_ROLLRATE_K 2.0
+param set-default MC_PITCHRATE_K 3.0
+param set-default MC_YAWRATE_K 2.0
+param set-default MC_ROLLRATE_P 0.3
+param set-default MC_YAW_P 1.6
+param set-default MPC_THR_HOVER 0.55
+param set-default MPC_XY_P 0.8
+param set-default MPC_XY_VEL_P_ACC 3
+param set-default MPC_XY_VEL_I_ACC 4
+param set-default MPC_XY_VEL_D_ACC 0.1
+param set-default MPC_TILTMAX_AIR 30
+param set-default MIS_TAKEOFF_ALT 20
+
+# Plane: airspeeds for 38 kg on 1.28 m2 (stall about 20 m/s), the engine's throttle.
+param set-default FW_AIRSPD_STALL 19
+param set-default FW_AIRSPD_MIN 22
+param set-default FW_AIRSPD_TRIM 30
+param set-default FW_AIRSPD_MAX 40
+param set-default FW_THR_TRIM 0.45
+param set-default FW_THR_MAX 1.0
+param set-default FW_THR_MIN 0.05
+param set-default FW_T_CLMB_MAX 5
+param set-default FW_T_CLMB_R_SP 4
+param set-default FW_T_SINK_MAX 5
+param set-default FW_T_SINK_MIN 2.5
+param set-default FW_T_SINK_R_SP 3
+param set-default FW_PSP_OFF 0
+param set-default FW_P_LIM_MIN -15
+param set-default FW_P_LIM_MAX 20
+param set-default FW_R_LIM 35
+param set-default FW_PR_FF 0.3
+param set-default FW_PR_P 1.2
+param set-default FW_RR_FF 0.15
+param set-default FW_RR_P 0.45
+param set-default NPFG_PERIOD 20
+param set-default NAV_LOITER_RAD 250
+param set-default NAV_ACC_RAD 30
+
+param set-default NAV_DLL_ACT 2
+
+# Transitions: the pusher at 90% to 24 m/s (blend from 18). Back: sim_fly puts Hold's point
+# on the pad ahead (DO_REPOSITION), so PX4 asks for v^2/2d, 1.0 m/s2 from 450 m at 30 m/s,
+# and at most 2 x VT_B_DEC_MSS = 1.3. It slows on its own drag at 0.8, so it pitches up
+# about 12 deg as it slows, the rotors carrying it. At 2, with Hold's point behind (4 m/s2
+# asked), it pitched up 15 to 28 deg, past the wings' stall, and one in four rolled off
+# (TEST-055). It reaches MPC_XY_CRUISE in 22 to 24 s, 11 to 15 m from the pad.
+param set-default VT_TYPE 2
+param set-default VT_FWD_THRUST_EN 4
+param set-default VT_F_TRANS_THR 0.9
+param set-default VT_ARSP_TRANS 24
+param set-default VT_ARSP_BLEND 18
+param set-default VT_TRANS_TIMEOUT 30
+param set-default VT_B_TRANS_DUR 25
+param set-default VT_B_DEC_MSS 0.65

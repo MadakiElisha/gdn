@@ -10,13 +10,16 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
     tier: full                        # optional (R2.8): smoke | nightly | full (default full);
                                       #   tools/run_scenario.py --tier T runs every scenario up to T
     matrix: {...}                     # optional (R2.8): the matrix levels it was generated from
-    vehicle: x500                     # tools/sim_vehicles.py: x500 | standard_vtol | rc_cessna
-    world: ch_emmental                # an R2.2 site (sim/sites.yaml), or zermatt
-    route:                            # tools/sim_fly.py's lawnmower, centred on the pad
+    vehicle: x500                     # tools/sim_vehicles.py: x500 | standard_vtol | rc_cessna | arsenio
+    world: ch_emmental                # an R2.2 or R3.7a site (sim/sites.yaml), or zermatt
+    route:                            # tools/sim_fly.py's lawnmower, centred on the pad; it may
+                                      #   reach 1800 m from it, or on a bigger world to 200 m
+                                      #   inside its edge (4800 m on the 10 km Nigerian ones)
       legs: 2
       leg_len_m: 800
       spacing_m: 250                  # optional, default 250
-      clearance_m: 40                 # optional: height above the terrain envelope (default 60)
+      clearance_m: 40                 # optional: height above the terrain envelope (default 60,
+                                      #   at most 1500)
       lookahead_m: 20                 # optional (R3.1): metres of track either side the envelope
                                       #   takes its highest ground from (default sim_fly's 200);
                                       #   short follows the terrain, for a low lidar height
@@ -90,6 +93,16 @@ def _worlds():
     return names | {"zermatt"}
 
 
+def _reach_m(world):
+    """How far from the pad a route may reach: 1800 m, as it always was (the R2.2 sites are
+    4 km across), or 200 m inside the edge of a bigger world (the 10 km Nigerian ones,
+    R3.7: 4800 m)."""
+    import yaml
+    sites = (yaml.safe_load((ROOT / "sim/sites.yaml").read_text()) or {}).get("sites") or {}
+    size = float((sites.get(world) or {}).get("size_m", 4000.0))
+    return max(1800.0, 0.5 * size - 200.0)
+
+
 def _num(d, key, where, lo=None, hi=None, default=None, required=True, integer=False, allow_null=False):
     if key not in d:
         if required:
@@ -142,9 +155,9 @@ def parse(data, label="scenario", check_names=True):
     _keys(r, f"{label}.route", ("legs", "leg_len_m", "spacing_m", "clearance_m", "lookahead_m", "speed_mps",
                                 "launch"))
     w = f"{label}.route"
-    out["route"] = {"legs": _num(r, "legs", w, 1, 40, integer=True), "leg_len_m": _num(r, "leg_len_m", w, 50, 3600),
+    out["route"] = {"legs": _num(r, "legs", w, 1, 40, integer=True), "leg_len_m": _num(r, "leg_len_m", w, 50, 9600),
                     "spacing_m": _num(r, "spacing_m", w, 20, 1000, default=250.0, required=False),
-                    "clearance_m": _num(r, "clearance_m", w, 10, 500, default=60.0, required=False),
+                    "clearance_m": _num(r, "clearance_m", w, 10, 1500, default=60.0, required=False),
                     "lookahead_m": _num(r, "lookahead_m", w, 10, 1000, required=False),
                     "speed_mps": _num(r, "speed_mps", w, 2, 40, required=False, allow_null=True),
                     "launch": r.get("launch", "runway")}
@@ -152,9 +165,10 @@ def parse(data, label="scenario", check_names=True):
         raise ScenarioError(f"{w}.launch: runway or catapult (is {out['route']['launch']!r})")
     half = 0.5 * out["route"]["leg_len_m"]
     across = 0.5 * (out["route"]["legs"] - 1) * out["route"]["spacing_m"]
-    if half > 1800 or across > 1800:
-        raise ScenarioError(f"{w}: the pattern reaches {max(half, across):.0f} m from the pad; the worlds are "
-                            "4 km across (keep it within 1800 m)")
+    reach = _reach_m(out["world"])
+    if half > reach or across > reach:
+        raise ScenarioError(f"{w}: the pattern reaches {max(half, across):.0f} m from the pad; on "
+                            f"{out['world']} keep it within {reach:.0f} m")
     g = data["gnss"]
     w = f"{label}.gnss"
     _keys(g, w, ("loss", "at_s", "rate_mps", "bearing_deg"))

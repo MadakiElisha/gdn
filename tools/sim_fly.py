@@ -12,6 +12,27 @@
                  topic offboard setpoints arrive on, so in offboard the plane controller
                  sees no valid setpoint, gives no forward thrust, and the VTOL hangs and
                  sinks until PX4 aborts the transition (its quad-chute, 20 m lost).
+  arsenio        (R3.7b) as the standard VTOL, but climbs on its rotors only to its
+                 change-over height: 60 m above the pad, or 60 m over the highest ground
+                 within 1.1 km of it (where it manoeuvres). Hovering up to 1000 m would
+                 take minutes. Then, as a plane, nowhere turning tighter than 250 m:
+                 - a straight 250 m run-out from the pad (the front transition), and the
+                   shortest turn from it onto a 400 m circle about the pad, along it;
+                 - round the circle, clockwise, climbing 10 m per 100 m flown, to the
+                   route's height where the route leaves it;
+                 - the route: the lawnmower with each leg flown on its line end to end,
+                   the legs joined to each other and to the circle by the shortest turns
+                   (Dubins paths, route_shape.py), leaving and rejoining it along it;
+                 - down round the circle, 6 m per 100 m (it glides at about 8; at 10 it
+                   sped up to 65 m/s and fell behind the route's height), to the
+                   change-over height;
+                 - the shortest turn onto a straight 500 m final to the pad, where it
+                   changes back, 450 m out (it slows gently, about 20 s and 330 m: see
+                   its airframe), and lands.
+                 Every join is along the path (the first trials' 90 and 165 degree corners
+                 it swung 150 to 300 m wide). The route's start (its clock, the GPS cut) is
+                 the top of the climb: at cruise height, as for the others. route.csv marks
+                 each point's phase (0 run-out and climb, 1 route, 2 descent and final).
   rc_cessna      PX4's runway take-off (Takeoff mode) along the world's runway, the
                  route as a plane, then a landing mission onto the runway: an approach
                  point on PX4's 8 degree glide path, from whichever end has more terrain
@@ -76,6 +97,7 @@ from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint, VehicleComman
                           VehicleLocalPosition, VehicleStatus)
 
 from gdn_paths import ROOT, load_map
+import route_shape
 import sim_vehicles
 
 
@@ -83,28 +105,24 @@ OBSTACLE_HALF_WIDTH_M = 20.0   # either side of the route, terrain it must clear
 OBSTACLE_MARGIN_M = 10.0       # by at least this much
 
 
-def plan_route(alt, hdr, legs, leg_len, spacing, centre, clearance, lookahead, step=10.0, climb_grad=0.0):
+def plan_route(alt, hdr, legs, leg_len, spacing, centre, clearance, lookahead, step=10.0, climb_grad=0.0,
+               descent_grad=0.0, turn_radius=0.0, circle_m=0.0):
     """Lawnmower in local NED. Returns (N, 3) points every `step` m: north, east, z (NED).
 
-    climb_grad > 0 (fixed-wing): the height never changes faster than that per metre
-    of track, climbs starting early enough and descents waiting until they're clear."""
+    climb_grad > 0 (fixed-wing): the height never climbs faster than that per metre of
+    track (climbs start early enough), nor descends faster than descent_grad (if set,
+    else climb_grad; descents wait until they're clear). turn_radius > 0 (R3.7b): the
+    legs are joined by turns no tighter than that, off the legs (route_shape.plane_path),
+    from the pad and back, or with circle_m from that circle about the pad and back to it
+    (along it, clockwise: add_circles_dubins); otherwise straight lines between the
+    corners."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from make_sim_world import sample_map
-    cn, ce = centre
-    corners = [(0.0, 0.0)]
-    for k in range(legs):
-        e = ce + (k - (legs - 1) / 2.0) * spacing
-        n0, n1 = (cn - leg_len / 2, cn + leg_len / 2) if k % 2 == 0 else (cn + leg_len / 2, cn - leg_len / 2)
-        corners += [(n0, e), (n1, e)]
-    corners.append((0.0, 0.0))
-    pts = []
-    for (a_n, a_e), (b_n, b_e) in zip(corners[:-1], corners[1:]):
-        d = math.hypot(b_n - a_n, b_e - a_e)
-        for s in np.arange(0.0, d, step):
-            f = s / d
-            pts.append((a_n + f * (b_n - a_n), a_e + f * (b_e - a_e)))
-    pts.append(corners[-1])
-    pts = np.array(pts)
+    import route_shape
+    if turn_radius > 0:
+        pts = route_shape.plane_path(legs, leg_len, spacing, centre, turn_radius, step, circle_m)
+    else:
+        pts = route_shape.polyline(route_shape.lawnmower_corners(legs, leg_len, spacing, centre), step)
     base = float(sample_map(alt, hdr, np.array(0.0), np.array(0.0)))
     ground = np.array([float(sample_map(alt, hdr, np.array(e), np.array(n))) for n, e in pts]) - base
     w = max(1, int(lookahead / step))
@@ -123,18 +141,155 @@ def plan_route(alt, hdr, legs, leg_len, spacing, centre, clearance, lookahead, s
         dz = climb_grad * step
         for i in range(len(env) - 2, -1, -1):      # climbs: be high enough before the hill
             env[i] = max(env[i], env[i + 1] - dz)
+        dz = (descent_grad if descent_grad > 0 else climb_grad) * step
         for i in range(1, len(env)):               # descents: only as fast as allowed
             env[i] = max(env[i], env[i - 1] - dz)
     z_ned = -(env + clearance)
     return np.column_stack([pts, z_ned]), ground
 
 
+def add_circles(alt, hdr, route, ground, min_up, radius=None, grad=None, down_grad=None, step=10.0):
+    """R3.7b, a VTOL that climbs and comes down as a plane. The route (plan_route's)
+    without its parts inside the circle about the pad; before them a climb round the
+    circle, clockwise, from the change-over height to the route's height where it leaves
+    the circle; after them a descent round it back to the change-over height and a straight
+    leg in to the pad; the climb at grad, the descent at down_grad (default grad). The
+    change-over height: min_up above the pad, or PLANE_CIRCLE_CLEAR_M
+    over the highest ground within the circle and 100 m beyond. Returns route, ground,
+    phase (0 climb, 1 route, 2 descent and the leg in) and the change-over height."""
+    from make_sim_world import sample_map
+    radius = PLANE_CIRCLE_M if radius is None else radius
+    grad = PLANE_CIRCLE_GRAD if grad is None else grad
+    down_grad = grad if down_grad is None else down_grad
+    base = float(sample_map(alt, hdr, np.array(0.0), np.array(0.0)))
+    rr, th = np.meshgrid(np.arange(0.0, radius + 101.0, 20.0), np.radians(np.arange(0.0, 360.0, 5.0)))
+    near = float(sample_map(alt, hdr, (rr * np.sin(th)).ravel(), (rr * np.cos(th)).ravel()).max()) - base
+    h_up = max(min_up, near + PLANE_CIRCLE_CLEAR_M)
+    out = np.nonzero(np.hypot(route[:, 0], route[:, 1]) >= radius)[0]
+    if len(out) == 0:
+        sys.exit(f"sim_fly: the route never leaves the {radius:.0f} m circle about the pad")
+    i0, i1 = int(out[0]), int(out[-1])
+
+    def circle(bearing0, h0, h1, grad, ending=False):
+        """Clockwise round the circle while the height goes h0 -> h1 at grad; ending:
+        bearing0 is where it ends, not where it starts. Returns points and the last bearing."""
+        n = max(1, int(math.ceil(abs(h1 - h0) / grad / step)))
+        s = np.linspace(0.0, abs(h1 - h0) / grad, n + 1)
+        b = (bearing0 - s[-1] / radius if ending else bearing0) + s / radius
+        h = h0 + (h1 - h0) * s / max(s[-1], 1e-9)
+        return np.column_stack([radius * np.cos(b), radius * np.sin(b), -h]), float(b[-1])
+
+    bearing = lambda p: math.atan2(p[1], p[0])      # noqa: E731  (from north, clockwise)
+    up, _ = circle(bearing(route[i0]), h_up, max(h_up, -route[i0, 2]), grad, ending=True)
+    down, b_end = circle(bearing(route[i1]), -route[i1, 2], h_up, down_grad)
+    k = np.arange(step, radius, step)[::-1]
+    leg_in = np.column_stack([k * math.cos(b_end), k * math.sin(b_end), np.full(len(k), -h_up)])
+    leg_in = np.vstack([leg_in, [0.0, 0.0, -h_up]])
+    new = np.vstack([up, route[i0:i1 + 1], down[1:], leg_in])
+    phase = np.concatenate([np.zeros(len(up)), np.ones(i1 + 1 - i0), np.full(len(down) - 1 + len(leg_in), 2)])
+    g = np.array([float(sample_map(alt, hdr, np.array(e), np.array(n))) for n, e in new[:, :2]]) - base
+    g[len(up):len(up) + i1 + 1 - i0] = ground[i0:i1 + 1]
+    return new, g, phase.astype(int), h_up
+
+
+def add_circles_dubins(alt, hdr, route, ground, min_up, turn_radius, down_grad, radius=None, grad=None,
+                       step=10.0):
+    """R3.7b, a VTOL that climbs and comes down as a plane and turns no tighter than
+    turn_radius. The route (plan_route's with circle_m) starts and ends on the circle
+    about the pad, along it. Before it:
+    - a straight PLANE_RUNOUT_M from the pad, where the front transition runs;
+    - the shortest Dubins path from there onto the circle, along it;
+    - the climb round the circle (clockwise, at grad) from the change-over height to the
+      route's height at its start.
+    After it, the descent round the circle (at down_grad) to the change-over height, the
+    shortest Dubins path onto a straight PLANE_APPROACH_M final to the pad, and that final
+    (the back transition starts on it). The change-over height: min_up above the pad, or
+    PLANE_CIRCLE_CLEAR_M over the highest ground within PLANE_MANOEUVRE_M of the pad (all of
+    the above lies inside it; checked). Returns route, ground, phase (0 the run-out and
+    climb, 1 route, 2 descent and approach) and the change-over height."""
+    from make_sim_world import sample_map
+    radius = PLANE_CIRCLE_M if radius is None else radius
+    grad = PLANE_CIRCLE_GRAD if grad is None else grad
+    base = float(sample_map(alt, hdr, np.array(0.0), np.array(0.0)))
+
+    def ground_at(ne):
+        return sample_map(alt, hdr, ne[:, 1], ne[:, 0]) - base
+    rr, th = np.meshgrid(np.arange(0.0, PLANE_MANOEUVRE_M + 1.0, 20.0), np.radians(np.arange(0.0, 360.0, 2.0)))
+    near = float(ground_at(np.column_stack([(rr * np.cos(th)).ravel(), (rr * np.sin(th)).ravel()])).max())
+    h_up = max(min_up, near + PLANE_CIRCLE_CLEAR_M)
+    bearing = lambda p: math.atan2(p[1], p[0])      # noqa: E731  (from north, clockwise)
+    h0, h1 = -route[0, 2], -route[-1, 2]
+
+    def arc(b0, length):
+        """Clockwise round the circle from bearing b0 for length m: points every step m."""
+        s = np.linspace(0.0, length, max(1, int(math.ceil(length / step))) + 1)
+        return np.column_stack([radius * np.cos(b0 + s / radius), radius * np.sin(b0 + s / radius)]), s
+    # The climb ends where the route starts, so it starts its length of circle before.
+    # (Where the route starts lower than the change-over height, it comes down to it
+    # instead, at down_grad; likewise at the end.)
+    up_len = abs(h0 - h_up) / (grad if h0 >= h_up else down_grad)
+    b_start = bearing(route[0]) - up_len / radius
+    climb, s_up = arc(b_start, up_len)
+    climb_h = h_up + (h0 - h_up) * s_up / max(up_len, 1e-9)
+    # Onto the circle's start: the run-out heading whose Dubins path there is shortest.
+    target = route_shape.on_circle(b_start, radius)
+    best = None
+    for hd in np.radians(np.arange(0.0, 360.0, 5.0)):
+        q = (PLANE_RUNOUT_M * math.cos(hd), PLANE_RUNOUT_M * math.sin(hd), hd)
+        tot = PLANE_RUNOUT_M + route_shape.dubins_length(q, target, turn_radius)
+        if best is None or tot < best[0]:
+            best = (tot, q)
+    q = best[1]
+    runout = np.column_stack([np.linspace(0.0, q[0], 2), np.linspace(0.0, q[1], 2)])
+    entry = route_shape.resample(np.vstack([runout, route_shape.dubins(q, target, turn_radius)[1:]]), step)
+    # Down round the circle from where the route ends.
+    down_len = abs(h1 - h_up) / (down_grad if h1 >= h_up else grad)
+    down, s_dn = arc(bearing(route[-1]), down_len)
+    down_h = h1 + (h_up - h1) * s_dn / max(down_len, 1e-9)
+    b_end = bearing(route[-1]) + down_len / radius
+    # Off the circle onto the final: its heading the one with the shortest Dubins path.
+    leave = route_shape.on_circle(b_end, radius)
+    best = None
+    for hd in np.radians(np.arange(0.0, 360.0, 5.0)):
+        f = (-PLANE_APPROACH_M * math.cos(hd), -PLANE_APPROACH_M * math.sin(hd), hd)
+        tot = route_shape.dubins_length(leave, f, turn_radius)
+        if best is None or tot < best[0]:
+            best = (tot, f)
+    f = best[1]
+    approach = route_shape.resample(np.vstack([route_shape.dubins(leave, f, turn_radius),
+                                               np.column_stack([np.linspace(f[0], 0.0, 2), np.linspace(f[1], 0.0, 2)])[1:]]),
+                                    step)
+    level_up = np.column_stack([entry, np.full(len(entry), -h_up)])
+    up = np.column_stack([climb, -climb_h])
+    dn = np.column_stack([down, -down_h])
+    level_dn = np.column_stack([approach, np.full(len(approach), -h_up)])
+    new = np.vstack([level_up, up[1:], route[1:-1], dn, level_dn[1:]])
+    n0 = len(level_up) + len(up) - 1
+    phase = np.concatenate([np.zeros(n0), np.ones(len(route) - 2), np.full(len(dn) + len(level_dn) - 1, 2)])
+    g = ground_at(new[:, :2])
+    g[n0:n0 + len(route) - 2] = ground[1:-1]
+    flat = phase != 1
+    far = float(np.hypot(new[flat, 0], new[flat, 1]).max())
+    if far > PLANE_MANOEUVRE_M:
+        sys.exit(f"sim_fly: the climb or approach reaches {far:.0f} m from the pad, past the "
+                 f"{PLANE_MANOEUVRE_M:.0f} m its change-over height was taken over")
+    return new, g, phase.astype(int), h_up
+
+
 FW_LEAD = 6                    # route points (60 m) ahead of the vehicle's place on the route
-VTOL_BACK_TRANSITION_M = 350.0 # track left when the VTOL changes back to hover
+PLANE_CIRCLE_M = route_shape.PLANE_CIRCLE_M   # R3.7b: the circle a VTOL with plane_climb_m climbs and
+                                              # descends on (400 m)
+PLANE_RUNOUT_M = 250.0         # straight from the pad, where its front transition runs (7 s, about 150 m)
+PLANE_APPROACH_M = 500.0       # straight final to the pad (the back transition starts 350 m out)
+PLANE_MANOEUVRE_M = 1100.0     # its run-out, circle and approach lie within this of the pad
+PLANE_CIRCLE_GRAD = 0.10       # height per metre flown round it climbing (3 m/s at 30 m/s; PX4 climbs at up
+                               # to 4); the descent at the vehicle's descent_grad
+PLANE_CIRCLE_CLEAR_M = 60.0    # the change-over height is this far over the highest ground near the pad
 CATAPULT_ACCEL = 40.0          # m/s2 of push (PX4 detects a launch at 30)
 CATAPULT_SPEED = 16.0          # m/s at which the push stops
 CATAPULT_MASS = 1.6            # kg, the rc_cessna with the payload
 FW_HOLD_S = 30.0               # fixed-wing circling over the pad at the end (no runway)
+PRE_FW_HOLD_S = 1.0            # a VTOL hovers in Hold this long before its front transition (vtol_transition)
 LAND_TOUCHDOWN_M = 50.0        # touchdown this far into the runway
 LAND_APPROACH_M = 600.0        # approach point this far before the touchdown (at least)
 LAND_CLEARANCE_M = 20.0        # terrain at least this far under the glide path
@@ -158,7 +313,27 @@ class Flyer(Node):
         alt, hdr = load_map(a.map)
         self.route, self.ground = plan_route(alt.astype(np.float64), hdr, a.legs, a.leg_len, a.spacing,
                                              (a.centre_n, a.centre_e), a.clearance, a.lookahead,
-                                             climb_grad=self.v.climb_grad)
+                                             climb_grad=self.v.climb_grad, descent_grad=self.v.descent_grad,
+                                             turn_radius=self.v.turn_radius_m,
+                                             circle_m=PLANE_CIRCLE_M if self.v.plane_climb_m > 0 else 0.0)
+        self.phases = np.ones(len(self.route), dtype=int)
+        self.n_up = 0                   # route points before the route proper (a plane's climb)
+        self.takeoff_timeout_s = TAKEOFF_TIMEOUT_S
+        if self.v.plane_climb_m > 0:
+            if self.v.turn_radius_m > 0:
+                self.route, self.ground, self.phases, h_up = add_circles_dubins(
+                    alt.astype(np.float64), hdr, self.route, self.ground, self.v.plane_climb_m, self.v.turn_radius_m,
+                    self.v.descent_grad or PLANE_CIRCLE_GRAD)
+            else:
+                self.route, self.ground, self.phases, h_up = add_circles(alt.astype(np.float64), hdr, self.route,
+                                                                         self.ground, self.v.plane_climb_m,
+                                                                         down_grad=self.v.descent_grad or None)
+            self.n_up = int(np.argmax(self.phases == 1))
+            up_m = float(np.sum(np.linalg.norm(np.diff(self.route[:self.n_up + 1, :2], axis=0), axis=1)))
+            self.takeoff_timeout_s = TAKEOFF_TIMEOUT_S + 1.5 * up_m / self.speed
+            self.get_logger().info(f"climbs on its rotors to {h_up:.0f} m above the pad, then as a plane round "
+                                   f"{PLANE_CIRCLE_M:.0f} m circles to {-self.route[self.n_up, 2]:.0f} m "
+                                   f"({up_m / 1000:.1f} km); comes down the same way")
         seg = np.linalg.norm(np.diff(self.route[:, :2], axis=0), axis=1)
         self.left = np.concatenate([np.cumsum(seg[::-1])[::-1], [0.0]])   # track left from each point, m
         self.get_logger().info(f"{a.vehicle} ({self.kind}); route: {len(self.route)} points, "
@@ -166,8 +341,9 @@ class Flyer(Node):
                                f"{self.speed:g} m/s; height above pad {-self.route[:, 2].max():.0f} to "
                                f"{-self.route[:, 2].min():.0f} m")
         if a.route_out:
-            np.savetxt(a.route_out, np.column_stack([self.route, self.ground]), delimiter=",", fmt="%.2f",
-                       header="north_m,east_m,z_ned_m,ground_above_pad_m", comments="")
+            np.savetxt(a.route_out, np.column_stack([self.route, self.ground, self.phases]), delimiter=",",
+                       fmt=["%.2f"] * 4 + ["%d"], header="north_m,east_m,z_ned_m,ground_above_pad_m,phase",
+                       comments="")
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                          history=HistoryPolicy.KEEP_LAST, depth=1)
         self.pub_mode = self.create_publisher(OffboardControlMode, "/fmu/in/offboard_control_mode", qos)
@@ -189,9 +365,10 @@ class Flyer(Node):
         self.in_transition = False
         # climb (take-off), route_mc (carrot), route_fw (as a plane), to_pad (VTOL after
         # its back transition), landing, hold (fixed-wing at the end); the VTOL's
-        # to_fw and to_mc (transitions, in Hold)
+        # pre_fw (in Hold, before the front transition), to_fw and to_mc (transitions, in Hold)
         self.phase = "climb"
         self.phase_k = 0
+        self.hold_seen_k = None   # pre_fw: the tick PX4 first reported Hold
         self.idx = 0
         self.s_along = 0.0
         self.carrot_moving = False
@@ -302,11 +479,28 @@ class Flyer(Node):
             self.start_landing()
 
     def back_transition(self):
-        self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
+        """In Hold. PX4 steers the back transition along the line from where it starts to
+        Hold's point, and slows for that point. Plain Hold puts it where Hold began, a step
+        behind: the line points back (PX4 then turns hard to fly it, in about one in seven;
+        TEST-055) or has no length (it holds its course), and PX4 brakes as for a point
+        passed. With back_transition_to_pad, Hold's point is the pad (DO_REPOSITION), on the
+        final ahead: the line is the final, and it slows to stop there."""
+        to_pad = self.v.back_transition_to_pad and self.ref is not None
+        if to_pad:
+            lat, lon = self.local_to_ll(*self.route[-1, :2])
+            self.command(VehicleCommand.VEHICLE_CMD_DO_REPOSITION, -1, 1, p5=lat, p6=lon)   # Hold, at the
+            # pad, at the height it flies (param 2 bit 0: change to Hold; no speed, yaw or height)
+        else:
+            self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)        # AUTO / LOITER: Hold
         self.command(VehicleCommand.VEHICLE_CMD_DO_VTOL_TRANSITION, 3)
         self.set_phase("to_mc")
-        self.get_logger().info(f"back transition requested (to hover, in Hold), {self.left[self.idx]:.0f} m "
-                               "of route left")
+        self.get_logger().info(f"back transition requested (to hover, in Hold{', towards the pad' if to_pad else ''}), "
+                               f"{self.left[self.idx]:.0f} m of route left")
+
+    def local_to_ll(self, n, e):
+        """PX4's local north/east (m) to latitude/longitude (deg), from its EKF origin."""
+        lat0, lon0, _ = self.ref
+        return (lat0 + math.degrees(n / EARTH_R), lon0 + math.degrees(e / (EARTH_R * math.cos(math.radians(lat0)))))
 
     def start_landing(self):
         self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 4)     # AUTO / MISSION: the landing
@@ -316,12 +510,13 @@ class Flyer(Node):
     def now_us(self):
         return int(self.get_clock().now().nanoseconds / 1000)
 
-    def command(self, cmd, p1=0.0, p2=0.0, p3=0.0):
+    def command(self, cmd, p1=0.0, p2=0.0, p3=0.0, p5=float("nan"), p6=float("nan")):
         m = VehicleCommand()
         m.timestamp = self.now_us()
         m.command = cmd
         m.param1, m.param2, m.param3 = float(p1), float(p2), float(p3)
-        m.param4 = m.param5 = m.param6 = m.param7 = float("nan")
+        m.param4 = m.param7 = float("nan")
+        m.param5, m.param6 = float(p5), float(p6)         # latitude, longitude (deg) for DO_REPOSITION
         m.target_system, m.target_component = 1, 1
         m.source_system, m.source_component = 1, 1
         m.from_external = True
@@ -371,9 +566,9 @@ class Flyer(Node):
                 self.done = True
                 self.get_logger().info(f"still armed {FAILSAFE_WAIT_S:.0f} s after the fail-safe, done")
             return
-        if self.t_takeoff is None and self.k > TAKEOFF_TIMEOUT_S * 10:
+        if self.t_takeoff is None and self.k > self.takeoff_timeout_s * 10:
             self.done = True
-            self.get_logger().error(f"not at cruise height after {TAKEOFF_TIMEOUT_S:.0f} s (phase {self.phase}, "
+            self.get_logger().error(f"not at cruise height after {self.takeoff_timeout_s:.0f} s (phase {self.phase}, "
                                     f"nav_state {self.nav_state}, armed {self.armed}): giving up")
             return
         if self.phase == "regain":
@@ -388,7 +583,7 @@ class Flyer(Node):
             return
         if self.kind == "fixedwing" and self.phase == "climb":
             self.fw_takeoff()
-        elif self.phase in ("to_fw", "to_mc"):
+        elif self.phase in ("pre_fw", "to_fw", "to_mc"):
             self.vtol_transition()
         elif self.phase == "route_fw":
             self.fw_step()
@@ -420,7 +615,11 @@ class Flyer(Node):
         if self.phase == "to_pad":
             target = self.route[-1]
         yaw = float("nan")
-        if self.phase != "to_pad" and self.idx + 1 < len(self.route):
+        if self.phase == "climb" and self.n_up > 0:
+            d = self.route[1] - self.route[0]            # along the run-out (or towards the circle's start, if the
+            yaw = math.atan2(d[1], d[0]) if np.hypot(*self.route[0, :2]) < 1.0 else \
+                math.atan2(self.route[0, 1], self.route[0, 0])    # route starts there): the transition runs there
+        elif self.phase != "to_pad" and self.idx + 1 < len(self.route):
             d = self.route[self.idx + 1] - self.route[self.idx]
             yaw = math.atan2(d[1], d[0])
         self.setpoint(target, vel=vel, yaw=yaw)
@@ -437,13 +636,17 @@ class Flyer(Node):
         err = target - self.pos
         if self.phase == "climb":
             if abs(err[2]) < 3.0 and self.armed:
-                self.start_route()
-                self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), starting the route")
+                if self.n_up > 0:
+                    self.get_logger().info(f"at the change-over height ({-self.pos[2]:.0f} m above pad): to plane "
+                                           "flight, then climbing round the circle")
+                else:
+                    self.start_route()
+                    self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), starting the route")
                 if self.kind == "vtol":
+                    # Hold first, the transition once Hold is in (vtol_transition, pre_fw)
                     self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)    # AUTO / LOITER: Hold
-                    self.command(VehicleCommand.VEHICLE_CMD_DO_VTOL_TRANSITION, 4)
-                    self.set_phase("to_fw")
-                    self.get_logger().info("front transition requested (to fixed-wing flight, in Hold)")
+                    self.set_phase("pre_fw")
+                    self.hold_seen_k = None
                 else:
                     self.set_phase("route_mc")
             return
@@ -489,9 +692,17 @@ class Flyer(Node):
         self.fw_setpoint()
         if self.pos is None:
             return
+        if self.t_takeoff is None:
+            if self.idx < self.n_up:
+                if self.k % 100 == 0:
+                    self.get_logger().info(f"climbing round the circle: {-self.pos[2]:.0f} of "
+                                           f"{-self.route[self.n_up, 2]:.0f} m above pad")
+                return
+            self.start_route()
+            self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), starting the route")
         self.maybe_cut_gps(self.t_flight())
         if self.kind == "vtol":
-            if self.left[self.idx] < VTOL_BACK_TRANSITION_M and self.regain_gps("back_transition"):
+            if self.left[self.idx] < self.v.back_transition_m and self.regain_gps("back_transition"):
                 self.back_transition()
         elif self.left[self.idx] < 2 * FW_LEAD * 10.0 and self.landing_uploaded:
             if self.regain_gps("landing"):
@@ -515,11 +726,30 @@ class Flyer(Node):
 
     def vtol_transition(self):
         """In Hold while PX4 changes over; no setpoints (they'd clobber Hold's own). Back
-        to offboard once it flies the other way."""
+        to offboard once it flies the other way.
+
+        The front transition waits PRE_FW_HOLD_S in Hold first. PX4's fixed-wing controller,
+        in offboard, keeps a cleared setpoint whose yaw is 0, not unset; at the transition's
+        start it fixes its aim 3 km ahead along that setpoint's yaw. Asked together, Hold and
+        the transition raced Hold's own setpoint (yaw unset: PX4 then uses its heading) by a
+        few milliseconds. In 9 of TEST-055's first 28 flights PX4 aimed due north and swung 29 to
+        50 m towards it (OI-024)."""
         fw = self.vehicle_type == VehicleStatus.VEHICLE_TYPE_FIXED_WING and not self.in_transition
         mc = self.vehicle_type == VehicleStatus.VEHICLE_TYPE_ROTARY_WING and not self.in_transition
         waited = (self.k - self.phase_k) / 10.0
-        if self.phase == "to_fw" and fw:
+        if self.phase == "pre_fw":
+            if self.nav_state == VehicleStatus.NAVIGATION_STATE_AUTO_LOITER:
+                if self.hold_seen_k is None:
+                    self.hold_seen_k = self.k
+                if (self.k - self.hold_seen_k) / 10.0 >= PRE_FW_HOLD_S:
+                    self.command(VehicleCommand.VEHICLE_CMD_DO_VTOL_TRANSITION, 4)
+                    self.set_phase("to_fw")
+                    self.get_logger().info(f"front transition requested (to fixed-wing flight, in Hold for "
+                                           f"{waited:.1f} s first)")
+            elif waited > 5.0 and int(waited * 10) % 50 == 0:
+                self.get_logger().warning(f"not in Hold after {waited:.0f} s (nav_state {self.nav_state}): asking again")
+                self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1, 4, 3)
+        elif self.phase == "to_fw" and fw:
             self.get_logger().info(f"front transition done after {waited:.0f} s, flying as a plane: offboard, "
                                    "following the route")
             self.fw_setpoint()

@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DO NOT EDIT: written by tools/make_arsenio.py --write-model (roadmap R3.7b), from the
+  Arsenio's STL (sha256 812f097be07f087b...) and the design numbers in the tool.
+
+  The Arsenio: our tandem-wing quadplane, 38 kg. An approximate flight model, not a
+  validated one: masses, centre of gravity, motors and aerodynamics are assumed (see the
+  tool). base_link is at the centre of gravity, x forward, y left, z up.
+  - Visual: the airframe's STL reduced to about 50 000 triangles (meshes/arsenio.stl).
+  - Contacts: the two front feet and the ventral fin's bottom (the rear foot), plus a
+    box around the fuselage.
+  - Lift motors 0 to 3 at the outer ends of the four pods, quad X order (PX4's airframe
+    sim/airframes/4901_gz_arsenio has the same positions); the pusher, motor 4, behind the tail.
+    176.5 N each at 600 rad/s; the pusher 160 N at 750 rad/s.
+  - Lift and drag: Gazebo's LiftDrag on each wing half and on each fin. The front wing
+    carries ailerons (servo_0, servo_1), the rear one elevons (servo_2, servo_3); no
+    rudder. Surfaces move 25 degrees either way.
+  - GDN's payload (model://gdn_payload) on the belly under the centre of gravity, fixed
+    to base_link; it publishes the truth (gdn/truth_odom).
+  - PX4's sensors (IMU, barometer, GNSS) at base_link, as on PX4's models, and a pitot
+    (Gazebo's airspeed sensor) on airspeed_link at the nose. The magnetometer there is
+    gdn_magnetometer, for GDN; PX4 simulates its own (SENS_EN_MAGSIM).
+-->
+<sdf version="1.9">
+  <model name="arsenio_gdn">
+    <pose>0 0 0.3757 0 0 0</pose>
+    <link name="base_link">
+      <inertial>
+        <mass>37.75</mass>
+        <inertia><ixx>8.1955</ixx><ixy>0</ixy><ixz>0.6237</ixz><iyy>13.8171</iyy><iyz>0</iyz><izz>21.5234</izz></inertia>
+      </inertial>
+      <visual name="airframe">
+        <geometry><mesh><uri>model://arsenio_gdn/meshes/arsenio.stl</uri></mesh></geometry>
+        <material><ambient>0.80 0.80 0.78 1</ambient><diffuse>0.85 0.85 0.83 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
+      </visual>
+      <collision name="foot_front_left"><pose>0.6055 0.2989 -0.3357 0 0 0</pose><geometry><sphere><radius>0.02</radius></sphere></geometry><surface><contact><ode><kp>100000</kp><kd>1.0</kd><max_vel>0.1</max_vel><min_depth>0.001</min_depth></ode></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <collision name="foot_front_right"><pose>0.6054 -0.2989 -0.3357 0 0 0</pose><geometry><sphere><radius>0.02</radius></sphere></geometry><surface><contact><ode><kp>100000</kp><kd>1.0</kd><max_vel>0.1</max_vel><min_depth>0.001</min_depth></ode></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <collision name="foot_rear"><pose>-0.8341 0 -0.3457 0 0 0</pose><geometry><box><size>0.1357 0.02 0.02</size></box></geometry><surface><contact><ode><kp>100000</kp><kd>1.0</kd><max_vel>0.1</max_vel><min_depth>0.001</min_depth></ode></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <collision name="fuselage"><pose>-0.06 0 0.025 0 0 0</pose><geometry><box><size>1.8 0.3 0.28</size></box></geometry><surface><contact><ode><kp>100000</kp><kd>1.0</kd><max_vel>0.1</max_vel><min_depth>0.001</min_depth></ode></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="motor_front_right"><pose>0.82 -0.63 -0.025 0 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.15 0.15 0.15 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <visual name="motor_rear_left"><pose>-0.91 0.63 0.085 0 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.15 0.15 0.15 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <visual name="motor_front_left"><pose>0.82 0.63 -0.025 0 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.15 0.15 0.15 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <visual name="motor_rear_right"><pose>-0.91 -0.63 0.085 0 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.15 0.15 0.15 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <sensor name="imu_sensor" type="imu">
+        <always_on>1</always_on>
+        <update_rate>250</update_rate>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.0003394</stddev><dynamic_bias_stddev>3.8785e-05</dynamic_bias_stddev><dynamic_bias_correlation_time>1000</dynamic_bias_correlation_time></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.0003394</stddev><dynamic_bias_stddev>3.8785e-05</dynamic_bias_stddev><dynamic_bias_correlation_time>1000</dynamic_bias_correlation_time></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.0003394</stddev><dynamic_bias_stddev>3.8785e-05</dynamic_bias_stddev><dynamic_bias_correlation_time>1000</dynamic_bias_correlation_time></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.004</stddev><dynamic_bias_stddev>0.006</dynamic_bias_stddev><dynamic_bias_correlation_time>300</dynamic_bias_correlation_time></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.004</stddev><dynamic_bias_stddev>0.006</dynamic_bias_stddev><dynamic_bias_correlation_time>300</dynamic_bias_correlation_time></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.004</stddev><dynamic_bias_stddev>0.006</dynamic_bias_stddev><dynamic_bias_correlation_time>300</dynamic_bias_correlation_time></noise></z>
+          </linear_acceleration>
+        </imu>
+      </sensor>
+      <sensor name="air_pressure_sensor" type="air_pressure">
+        <always_on>1</always_on>
+        <update_rate>50</update_rate>
+        <air_pressure><pressure><noise type="gaussian"><mean>0</mean><stddev>0.01</stddev></noise></pressure></air_pressure>
+      </sensor>
+      <sensor name="gdn_magnetometer" type="magnetometer">
+        <always_on>1</always_on>
+        <update_rate>100</update_rate>
+        <magnetometer>
+          <x><noise type="gaussian"><stddev>0.0001</stddev></noise></x>
+          <y><noise type="gaussian"><stddev>0.0001</stddev></noise></y>
+          <z><noise type="gaussian"><stddev>0.0001</stddev></noise></z>
+        </magnetometer>
+      </sensor>
+      <sensor name="navsat_sensor" type="navsat">
+        <always_on>1</always_on>
+        <update_rate>30</update_rate>
+      </sensor>
+    </link>
+    <link name="rotor_0">
+      <pose>0.82 -0.63 0.01 0 0 0</pose>
+      <inertial><mass>0.05</mass><inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia></inertial>
+      <visual name="rotor_0_disc"><geometry><cylinder><radius>0.28</radius><length>0.004</length></cylinder></geometry><material><ambient>0.2 0.2 0.25 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material><transparency>0.6</transparency></visual>
+      <visual name="blade"><geometry><box><size>0.56 0.035 0.006</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <joint name="rotor_0_joint" type="revolute"><child>rotor_0</child><parent>base_link</parent><axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis></joint>
+    <link name="rotor_1">
+      <pose>-0.91 0.63 0.12 0 0 0</pose>
+      <inertial><mass>0.05</mass><inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia></inertial>
+      <visual name="rotor_1_disc"><geometry><cylinder><radius>0.28</radius><length>0.004</length></cylinder></geometry><material><ambient>0.2 0.2 0.25 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material><transparency>0.6</transparency></visual>
+      <visual name="blade"><geometry><box><size>0.56 0.035 0.006</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <joint name="rotor_1_joint" type="revolute"><child>rotor_1</child><parent>base_link</parent><axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis></joint>
+    <link name="rotor_2">
+      <pose>0.82 0.63 0.01 0 0 0</pose>
+      <inertial><mass>0.05</mass><inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia></inertial>
+      <visual name="rotor_2_disc"><geometry><cylinder><radius>0.28</radius><length>0.004</length></cylinder></geometry><material><ambient>0.2 0.2 0.25 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material><transparency>0.6</transparency></visual>
+      <visual name="blade"><geometry><box><size>0.56 0.035 0.006</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <joint name="rotor_2_joint" type="revolute"><child>rotor_2</child><parent>base_link</parent><axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis></joint>
+    <link name="rotor_3">
+      <pose>-0.91 -0.63 0.12 0 0 0</pose>
+      <inertial><mass>0.05</mass><inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.001</iyy><iyz>0</iyz><izz>0.002</izz></inertia></inertial>
+      <visual name="rotor_3_disc"><geometry><cylinder><radius>0.28</radius><length>0.004</length></cylinder></geometry><material><ambient>0.2 0.2 0.25 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material><transparency>0.6</transparency></visual>
+      <visual name="blade"><geometry><box><size>0.56 0.035 0.006</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <joint name="rotor_3_joint" type="revolute"><child>rotor_3</child><parent>base_link</parent><axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis></joint>
+    <link name="rotor_pusher">
+      <pose>-1.04 0 0.01 0 1.5707963 0</pose>
+      <inertial><mass>0.05</mass><inertia><ixx>0.0011</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.0011</iyy><iyz>0</iyz><izz>0.0022</izz></inertia></inertial>
+      <visual name="rotor_pusher_disc"><geometry><cylinder><radius>0.3</radius><length>0.004</length></cylinder></geometry><material><ambient>0.45 0.30 0.15 1</ambient><diffuse>0.45 0.30 0.15 1</diffuse></material><transparency>0.6</transparency></visual>
+      <visual name="blade"><geometry><box><size>0.6 0.035 0.006</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+    </link>
+    <joint name="rotor_pusher_joint" type="revolute"><child>rotor_pusher</child><parent>base_link</parent><axis><xyz>0 0 1</xyz><limit><lower>-1e+16</lower><upper>1e+16</upper></limit></axis></joint>
+    <link name="surface_front_left"><pose>0.5903 0.6071 -0.0836 0 0 0</pose><inertial><mass>1e-6</mass><inertia><ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz></inertia></inertial></link>
+    <joint name="servo_0" type="revolute"><parent>base_link</parent><child>surface_front_left</child><axis><xyz>0 1 0</xyz><limit><lower>-0.4712</lower><upper>0.4712</upper></limit><dynamics><damping>1.0</damping></dynamics></axis><physics><ode><implicit_spring_damper>1</implicit_spring_damper></ode></physics></joint>
+    <link name="surface_front_right"><pose>0.5903 -0.6071 -0.0836 0 0 0</pose><inertial><mass>1e-6</mass><inertia><ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz></inertia></inertial></link>
+    <joint name="servo_1" type="revolute"><parent>base_link</parent><child>surface_front_right</child><axis><xyz>0 1 0</xyz><limit><lower>-0.4712</lower><upper>0.4712</upper></limit><dynamics><damping>1.0</damping></dynamics></axis><physics><ode><implicit_spring_damper>1</implicit_spring_damper></ode></physics></joint>
+    <link name="surface_rear_left"><pose>-0.5 0.8258 0.0678 0 0 0</pose><inertial><mass>1e-6</mass><inertia><ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz></inertia></inertial></link>
+    <joint name="servo_2" type="revolute"><parent>base_link</parent><child>surface_rear_left</child><axis><xyz>0 1 0</xyz><limit><lower>-0.4712</lower><upper>0.4712</upper></limit><dynamics><damping>1.0</damping></dynamics></axis><physics><ode><implicit_spring_damper>1</implicit_spring_damper></ode></physics></joint>
+    <link name="surface_rear_right"><pose>-0.5 -0.8258 0.0678 0 0 0</pose><inertial><mass>1e-6</mass><inertia><ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz></inertia></inertial></link>
+    <joint name="servo_3" type="revolute"><parent>base_link</parent><child>surface_rear_right</child><axis><xyz>0 1 0</xyz><limit><lower>-0.4712</lower><upper>0.4712</upper></limit><dynamics><damping>1.0</damping></dynamics></axis><physics><ode><implicit_spring_damper>1</implicit_spring_damper></ode></physics></joint>
+    <!-- wing halves: cp at the quarter chord of each half's centroid; ailerons front, elevons rear -->
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.11074</a0><cla>5.5868</cla><cda>0.4656</cda><cma>0.0</cma>
+      <alpha_stall>0.2506</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>0.5903 0.6071 -0.0836</cp><area>0.2549</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
+      <control_joint_name>servo_0</control_joint_name><control_joint_rad_to_cl>-1.600</control_joint_rad_to_cl>
+    </plugin>
+    <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController"><joint_name>servo_0</joint_name><sub_topic>servo_0</sub_topic></plugin>
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.11074</a0><cla>5.5868</cla><cda>0.4656</cda><cma>0.0</cma>
+      <alpha_stall>0.2506</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>0.5903 -0.6071 -0.0836</cp><area>0.2549</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
+      <control_joint_name>servo_1</control_joint_name><control_joint_rad_to_cl>-1.600</control_joint_rad_to_cl>
+    </plugin>
+    <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController"><joint_name>servo_1</joint_name><sub_topic>servo_1</sub_topic></plugin>
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.08498</a0><cla>5.6699</cla><cda>0.4725</cda><cma>0.0</cma>
+      <alpha_stall>0.2557</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>-0.5 0.8258 0.0678</cp><area>0.3864</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
+      <control_joint_name>servo_2</control_joint_name><control_joint_rad_to_cl>-1.800</control_joint_rad_to_cl>
+    </plugin>
+    <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController"><joint_name>servo_2</joint_name><sub_topic>servo_2</sub_topic></plugin>
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.08498</a0><cla>5.6699</cla><cda>0.4725</cda><cma>0.0</cma>
+      <alpha_stall>0.2557</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>-0.5 -0.8258 0.0678</cp><area>0.3864</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
+      <control_joint_name>servo_3</control_joint_name><control_joint_rad_to_cl>-1.800</control_joint_rad_to_cl>
+    </plugin>
+    <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController"><joint_name>servo_3</joint_name><sub_topic>servo_3</sub_topic></plugin>
+    <!-- fins above and below the tail (no rudder): side force, for yaw stability -->
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.00000</a0><cla>2.0000</cla><cda>0.2000</cda><cma>0.0</cma>
+      <alpha_stall>0.3500</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>-0.7718 0 0.2179</cp><area>0.0853</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 1 0</upward><link_name>base_link</link_name>
+    </plugin>
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <a0>0.00000</a0><cla>2.0000</cla><cda>0.2000</cda><cma>0.0</cma>
+      <alpha_stall>0.3500</alpha_stall><cla_stall>-2.0</cla_stall><cda_stall>1.5</cda_stall><cma_stall>0</cma_stall>
+      <cp>-0.7279 0 -0.2301</cp><area>0.1095</area><air_density>1.2041</air_density>
+      <forward>1 0 0</forward><upward>0 1 0</upward><link_name>base_link</link_name>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_0_joint</jointName><linkName>rotor_0</linkName><turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.03</timeConstantUp><timeConstantDown>0.05</timeConstantDown><maxRotVelocity>600</maxRotVelocity>
+      <motorConstant>4.9028e-04</motorConstant><momentConstant>0.05</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic><motorNumber>0</motorNumber>
+      <rotorDragCoefficient>0.000106428</rotorDragCoefficient><rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim><motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_1_joint</jointName><linkName>rotor_1</linkName><turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.03</timeConstantUp><timeConstantDown>0.05</timeConstantDown><maxRotVelocity>600</maxRotVelocity>
+      <motorConstant>4.9028e-04</motorConstant><momentConstant>0.05</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic><motorNumber>1</motorNumber>
+      <rotorDragCoefficient>0.000106428</rotorDragCoefficient><rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim><motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_2_joint</jointName><linkName>rotor_2</linkName><turningDirection>cw</turningDirection>
+      <timeConstantUp>0.03</timeConstantUp><timeConstantDown>0.05</timeConstantDown><maxRotVelocity>600</maxRotVelocity>
+      <motorConstant>4.9028e-04</motorConstant><momentConstant>0.05</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic><motorNumber>2</motorNumber>
+      <rotorDragCoefficient>0.000106428</rotorDragCoefficient><rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim><motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_3_joint</jointName><linkName>rotor_3</linkName><turningDirection>cw</turningDirection>
+      <timeConstantUp>0.03</timeConstantUp><timeConstantDown>0.05</timeConstantDown><maxRotVelocity>600</maxRotVelocity>
+      <motorConstant>4.9028e-04</motorConstant><momentConstant>0.05</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic><motorNumber>3</motorNumber>
+      <rotorDragCoefficient>0.000106428</rotorDragCoefficient><rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim><motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_pusher_joint</jointName><linkName>rotor_pusher</linkName><turningDirection>cw</turningDirection>
+      <timeConstantUp>0.05</timeConstantUp><timeConstantDown>0.08</timeConstantDown><maxRotVelocity>750</maxRotVelocity>
+      <motorConstant>2.8444e-04</motorConstant><momentConstant>0.02</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic><motorNumber>4</motorNumber>
+      <rotorDragCoefficient>0.000106428</rotorDragCoefficient><rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim><motorType>velocity</motorType>
+    </plugin>
+    <link name="airspeed_link">
+      <pose>0.84 0 0.025 0 0 0</pose>
+      <inertial><mass>0.001</mass><inertia><ixx>1e-7</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-7</iyy><iyz>0</iyz><izz>1e-7</izz></inertia></inertial>
+      <sensor name="air_speed" type="air_speed">
+        <always_on>1</always_on>
+        <update_rate>50</update_rate>
+        <air_speed><pressure><noise type="gaussian"><mean>0</mean><stddev>0.01</stddev></noise></pressure></air_speed>
+      </sensor>
+    </link>
+    <joint name="airspeed_joint" type="fixed"><parent>base_link</parent><child>airspeed_link</child></joint>
+    <include>
+      <uri>model://gdn_payload</uri>
+      <pose relative_to="base_link">0 0 -0.127 0 0 0</pose>
+    </include>
+    <joint name="gdn_payload_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>gdn_payload::gdn_payload_link</child>
+    </joint>
+    <static>0</static>
+  </model>
+</sdf>

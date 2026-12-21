@@ -47,8 +47,15 @@ requirement is honesty, not accuracy (see Integrity).
 | REQ-NAV-001 | Multirotor, low (5 to 40 m above ground), 0 to 15 m/s. **Provisional** | CEP95 at most 15 m, max 30 m (99% of flights) | CEP95 at most 25 m, max 50 m (99% of flights) |
 | REQ-NAV-002 | Quadplane, cruise at 80 to 150 m above ground, plus hover phases. **Provisional** | CEP95 at most 40 m, max 80 m (99% of flights) | CEP95 at most 60 m, max 120 m (99% of flights) |
 | REQ-NAV-003 | Fixed-wing, cruise at 100 to 300 m above ground | CEP95 at most 50 m, max 100 m (99% of flights) | CEP95 at most 75 m, max 100 m (99% of flights) |
+| REQ-NAV-004 | Long-range quadplane (our Arsenio, R3.7), cruise at 300 to 1000 m above ground, plus hover phases. **Provisional**: REQ-NAV-003's limits until the Nigerian matrix (R3.7c) gives evidence | CEP95 at most 50 m, max 100 m (99% of flights) | CEP95 at most 75 m, max 100 m (99% of flights) |
 
 The fixed-wing 10-minute maximum keeps the original REQ-P-001 figure of 100 m.
+
+REQ-NAV-004 (agreed for R3.7b) reuses the fixed-wing numbers for now. At 1000 m the
+radar altimeter's beam covers hundreds of metres of ground. The simulated one is a single
+ray fixed to the body (OI-023), so SITL results at that height don't stand for a real
+altimeter until R8.4a models the beam. Over hills they come out worse than a real one
+would give.
 
 For scale: the Monte Carlo's fixed-wing flight covers 9 km in 5 minutes and 18 km in 10
 (30 m/s), so 75 m is 0.4% of the distance flown. The multirotor's 25 m at 15 m/s is
