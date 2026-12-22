@@ -161,8 +161,9 @@ jobs:
       # config/scenario_matrix.yaml and every pair of levels flies (TEST-044), and the
       # pairwise cover on made-up factors. R3.2a: the simulated LIO's odometry (velocity
       # from consecutive poses back to the truth's, its noise and scale error as asked).
+      # R3.7c: the Nigerian matrix (config/scenario_matrix_ng.yaml) the same way.
       # The runs need the simulation.
-      - name: Scenario files and scenario check self-check (R2.6a, R2.6b, R3.2a)
+      - name: Scenario files and scenario check self-check (R2.6a, R2.6b, R3.2a, R3.7c)
         run: |
           python3 tools/scenario.py --check
           python3 tools/scenario_matrix.py --selfcheck

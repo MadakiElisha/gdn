@@ -1,0 +1,10 @@
+run,event,t_s,value
+cut 1 (COM_POS_FS_EPH 50),route start,0.0,
+cut 1 (COM_POS_FS_EPH 50),GPS cut,60.0,
+cut 1 (COM_POS_FS_EPH 50),PX4 left offboard (fail-safe),223.7,
+cut 2 (COM_POS_FS_EPH 400),route start,0.0,
+cut 2 (COM_POS_FS_EPH 400),GPS cut,60.0,
+cut 2 (COM_POS_FS_EPH 400),"legs done, GPS back",464.3,
+cut 2 (COM_POS_FS_EPH 400),back transition,619.2,
+cut 2 (COM_POS_FS_EPH 400),landed,700.6,
+cut 2 (COM_POS_FS_EPH 400),PX4 position reset,465.3,304.6

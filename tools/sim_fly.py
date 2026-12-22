@@ -54,7 +54,9 @@ position: the fixed-wing's runway landing and the VTOL's hover to the pad both n
 (TEST-045: no landing, or PX4's fail-safe holding it in the air). So at the route's end a
 plane gets GPS back (EKF2_GPS_CTRL as it was) and stays in offboard until PX4's position is
 good again (eph under 5 m, at most 60 s), then lands as usual. The cut lasts from its time
-to the route's end; GDN uses no GNSS either way.
+to the route's end; GDN uses no GNSS either way. A plane that comes down round its circle
+(the Arsenio) gets GPS back where its legs end, before the descent, and comes down on
+it: waiting on the final, 450 m out at 30 m/s, it would pass the pad (R3.7c).
 
 The cut sets PX4's EKF2_GPS_CTRL to 0 (through px4-param in --px4-dir), so PX4's
 estimator stops using GPS. PX4's failure injection (VEHICLE_CMD_INJECT_FAILURE, the
@@ -318,6 +320,7 @@ class Flyer(Node):
                                              circle_m=PLANE_CIRCLE_M if self.v.plane_climb_m > 0 else 0.0)
         self.phases = np.ones(len(self.route), dtype=int)
         self.n_up = 0                   # route points before the route proper (a plane's climb)
+        self.n_end = None               # the route proper's last point, with a descent after it
         self.takeoff_timeout_s = TAKEOFF_TIMEOUT_S
         if self.v.plane_climb_m > 0:
             if self.v.turn_radius_m > 0:
@@ -329,6 +332,7 @@ class Flyer(Node):
                                                                          self.ground, self.v.plane_climb_m,
                                                                          down_grad=self.v.descent_grad or None)
             self.n_up = int(np.argmax(self.phases == 1))
+            self.n_end = len(self.phases) - 1 - int(np.argmax(self.phases[::-1] == 1))   # the legs' last point
             up_m = float(np.sum(np.linalg.norm(np.diff(self.route[:self.n_up + 1, :2], axis=0), axis=1)))
             self.takeoff_timeout_s = TAKEOFF_TIMEOUT_S + 1.5 * up_m / self.speed
             self.get_logger().info(f"climbs on its rotors to {h_up:.0f} m above the pad, then as a plane round "
@@ -378,6 +382,7 @@ class Flyer(Node):
         self.gps_off_proc = None
         self.gps_ctrl_before = sim_vehicles.COMMON_PARAMS["EKF2_GPS_CTRL"]   # from the cut's reply, once known
         self.gps_on_proc = None
+        self.gps_back_sent = False      # GPS given back (at the route's end)
         self.route_over = False         # no GPS cut from here on
         self.regain_next = None         # once GPS is back: "back_transition" or "landing"
         self.eph = None
@@ -453,15 +458,37 @@ class Flyer(Node):
         self.route_over = True
         if not self.gps_off_sent:
             return True
+        if self.gps_back_sent:           # given back where the legs ended (gps_back_at_legs_end)
+            if self.gps_on_proc is None and self.pos_valid and self.eph is not None and self.eph < GPS_BACK_EPH_M:
+                return True
+            self.get_logger().warn(f"PX4's position not good yet (eph {self.eph}) with GPS back since the route's "
+                                   f"end: offboard until it is (at most {GPS_BACK_TIMEOUT_S:.0f} s)")
+        else:
+            self.give_gps_back()
+            self.get_logger().warn(f"route done {self.t_flight():.0f} s in: GPS back for PX4 (EKF2_GPS_CTRL "
+                                   f"{self.gps_ctrl_before}) so it can land; offboard on the route's end until its "
+                                   f"position is good (eph under {GPS_BACK_EPH_M:g} m, at most "
+                                   f"{GPS_BACK_TIMEOUT_S:.0f} s)")
+        self.regain_next = then
+        self.set_phase("regain")
+        return False
+
+    def give_gps_back(self):
         self.gps_on_proc = subprocess.Popen([str(self.px4_param), "set", "EKF2_GPS_CTRL", str(self.gps_ctrl_before)],
                                             cwd=self.px4_param.parent.parent / "rootfs",
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        self.regain_next = then
-        self.set_phase("regain")
-        self.get_logger().warn(f"route done {self.t_flight():.0f} s in: GPS back for PX4 (EKF2_GPS_CTRL "
-                               f"{self.gps_ctrl_before}) so it can land; offboard on the route's end until its position "
-                               f"is good (eph under {GPS_BACK_EPH_M:g} m, at most {GPS_BACK_TIMEOUT_S:.0f} s)")
-        return False
+        self.gps_back_sent = True
+
+    def gps_back_at_legs_end(self):
+        """A plane that comes down round its circle: the route ends where its legs do. No GPS
+        cut from here, and after one GPS is back now, so PX4's position is good by the final."""
+        if self.n_end is None or self.idx < self.n_end or self.route_over:
+            return
+        self.route_over = True
+        if self.gps_off_sent and not self.gps_back_sent:
+            self.give_gps_back()
+            self.get_logger().warn(f"legs done {self.t_flight():.0f} s in: GPS back for PX4 (EKF2_GPS_CTRL "
+                                   f"{self.gps_ctrl_before}); it comes down round the circle on it")
 
     def regain_step(self):
         waited = (self.k - self.phase_k) / 10.0
@@ -700,6 +727,7 @@ class Flyer(Node):
                 return
             self.start_route()
             self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), starting the route")
+        self.gps_back_at_legs_end()
         self.maybe_cut_gps(self.t_flight())
         if self.kind == "vtol":
             if self.left[self.idx] < self.v.back_transition_m and self.regain_gps("back_transition"):

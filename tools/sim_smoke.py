@@ -10,6 +10,8 @@ tier and writes the nightly report (tools/nightly_report.py).
     tools/sim_smoke.py --tier nightly --power-wait-min 60   # the nightly tier (about 4 h), and its report
     tools/sim_smoke.py --tier nightly --out D --resume      # carry on an attempt at D that was cut short
     tools/sim_smoke.py --rescore DIR --baseline B --out D   # score a previous check's runs again, no flights
+    tools/sim_smoke.py --suite ng --power-wait-min 60       # the Nigerian matrix's smoke (R3.7c, by hand), into
+                                                            #   log/ci/ng_smoke/, against config/baselines/sitl_ng.json
     tools/sim_smoke.py --selfcheck              # its decisions on made-up runs (CI, no simulation)
 
 It runs on the host, not in the dev image: it has to see the whole machine (power, and
@@ -475,7 +477,10 @@ def main():
                     "mains (default 0: stop at once, no verdict)")
     ap.add_argument("--retries", type=int, default=2, help="flights again for a run whose timing wasn't reliable")
     ap.add_argument("--busy-wait-min", type=float, default=15.0, help="wait this long for a running simulation")
-    ap.add_argument("--baseline", help="compare with this baseline file (default config/baselines/sitl.json)")
+    ap.add_argument("--suite", default="ch", choices=list(scn.SUITES), help="the tier's suite (R3.7c): ch, the "
+                    "Swiss sites (default; the PR check and the nightly), or ng, the Nigerian matrix (by hand)")
+    ap.add_argument("--baseline", help="compare with this baseline file (default the suite's: "
+                    "config/baselines/sitl.json, or sitl_ng.json)")
     ap.add_argument("--rescore", help="score these runs again (a previous --out) instead of flying: the verdict only")
     ap.add_argument("--summary", help="append the report to this file too ($GITHUB_STEP_SUMMARY)")
     ap.add_argument("--resume", action="store_true", help="--out already holds runs of an attempt cut short (the "
@@ -485,9 +490,11 @@ def main():
     if a.selfcheck:
         return selfcheck()
     log = print
-    files = a.scenarios or [str(f) for f in scn.tier_files(a.tier)]
+    files = a.scenarios or [str(f) for f in scn.tier_files(a.tier, a.suite)]
+    if a.suite != "ch" and not a.baseline:
+        a.baseline = str(scn.baseline_path(a.suite).relative_to(ROOT))
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
-    base = ROOT / "log/ci" / a.tier
+    base = ROOT / "log/ci" / (a.tier if a.suite == "ch" else f"{a.suite}_{a.tier}")
     out = Path(a.out).resolve() if a.out else base / stamp
     prune(base, KEEP.get(a.tier, 3) - 1, out)    # CI's own runs: the newest few kept, and this one
 
@@ -498,7 +505,7 @@ def main():
         verdict_word = {PASS: "PASSED", FAIL: "FAILED", NO_VERDICT: "NO VERDICT"}[code]
         (out / "summary.json").write_text(json.dumps({"code": code, "verdict": verdict_word, "why": why,
                                                       "tier": a.tier, "scenarios": list(results)}, indent=1))
-        if a.tier != "smoke" and (out / "set" / "set.json").exists():
+        if a.tier != "smoke" and a.suite == "ch" and (out / "set" / "set.json").exists():   # the Swiss report
             subprocess.run([str(ROOT / "tools/docker_dev.sh"), "run", "--", "python3", "tools/nightly_report.py",
                             str(out)], cwd=ROOT)
             if (out / "nightly.md").exists():

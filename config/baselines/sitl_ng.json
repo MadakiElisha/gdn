@@ -1,0 +1,81 @@
+{
+ "about": "The accepted SITL baseline (roadmap R2.7b): per scenario, each accepted run's metrics (tools/score_set.py METRICS). Change it only with tools/score_set.py --accept, in a PR.",
+ "scenarios": {
+  "smoke_arsenio_kaduna": {
+   "accepted_at_commit": "4630eb0-dirty",
+   "accepted_utc": "2026-12-21T19:31:32Z",
+   "note": "R3.7c-a: the Nigerian smoke (Arsenio, Kaduna, 300 m), 3 runs on mains, rtf 0.996-0.997 (TEST-056)",
+   "pooled": {
+    "alt_p95_m": 15.125658734715778,
+    "cep95_10min_m": 2790.7389551653896,
+    "cep95_5min_m": 1796.4324841648372,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 91.0199467011225
+   },
+   "runs": [
+    {
+     "gdn_version": "4630eb0-dirty",
+     "run_dir": "log/r37c/smoke_1/smoke_arsenio_kaduna/20261221_173610",
+     "started_utc": "20261221_173610",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 21.285292,
+      "cep95_10min": 2352.372607,
+      "cep95_5min": 1915.913361,
+      "cpu_mean": 2.992071,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2478.085742,
+      "max_5min": 2081.917014,
+      "nees_dev": 2.423623,
+      "over3sigma": 100.0,
+      "proc_p95": 0.03314,
+      "rss_max": 47.1
+     }
+    },
+    {
+     "gdn_version": "4630eb0-dirty",
+     "run_dir": "log/r37c/smoke_2/smoke_arsenio_kaduna/20261221_174715",
+     "started_utc": "20261221_174715",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.843881,
+      "cep95_10min": 1583.552539,
+      "cep95_5min": 1339.12703,
+      "cpu_mean": 3.013247,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1593.622812,
+      "max_5min": 1353.124411,
+      "nees_dev": 2.203606,
+      "over3sigma": 96.874243,
+      "proc_p95": 0.032187,
+      "rss_max": 45.5
+     }
+    },
+    {
+     "gdn_version": "4630eb0-dirty",
+     "run_dir": "log/r37c/smoke_3/smoke_arsenio_kaduna/20261221_175820",
+     "started_utc": "20261221_175820",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.703359,
+      "cep95_10min": 3378.080903,
+      "cep95_5min": 1705.991797,
+      "cpu_mean": 3.149929,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3799.812179,
+      "max_5min": 2001.843286,
+      "nees_dev": 3.044611,
+      "over3sigma": 76.163919,
+      "proc_p95": 0.032425,
+      "rss_max": 45.5
+     }
+    }
+   ],
+   "scenario_sha": "8e36a853d504aa46"
+  }
+ },
+ "schema": 1
+}

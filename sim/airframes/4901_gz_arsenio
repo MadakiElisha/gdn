@@ -32,6 +32,11 @@ param set-default SENS_EN_ARSPDSIM 0
 # model's as (-y, -x, z), right level but wrong banked: in long circles its heading drifted 11 to
 # 32 degrees (TEST-055). The model's (gdn_magnetometer) is GDN's alone.
 param set-default SENS_EN_MAGSIM 1
+# Without GPS it dead-reckons on its pitot, PX4's position error growing about 1.1 m/s. PX4's
+# plane default (rc.vtol_defaults, 50) drops the position at 2.5 x that, 125 m, about 2.5 min
+# after a cut, and its fail-safe takes over mid-route. 400 (PX4's most) drops it at 1000 m, so
+# it flies its 8-minute legs on dead reckoning and lands on GPS given back (R3.7c, agreed).
+param set-default COM_POS_FS_EPH 400
 
 param set-default FD_ACT_EN 0
 param set-default FD_ACT_MOT_TOUT 500

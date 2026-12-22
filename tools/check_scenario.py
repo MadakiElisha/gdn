@@ -590,11 +590,14 @@ def check_run(run, sc):
         if sc["gnss"]["loss"] == "spoof":
             ok &= check_spoof(sc, runlog, read_truth(run / "sitl_bag"), route_start_time(run), t_land)
         elif sc["gnss"]["loss"] == "cut":
-            ask = (t_route0 or 0) + sc["gnss"]["at_s"]
+            # From the route's start as sim_fly.py times the cut (/gdn/sim/route_start), not the
+            # front transition: the Arsenio climbs round its circle between them (R3.7c).
+            t_cut0 = route_start_time(run) or t_route0 or 0
+            ask = t_cut0 + sc["gnss"]["at_s"]
             first = lost[0] if lost else None
             ok &= ck(first is not None and ask - 1.0 <= first <= ask + GNSS_LATE_S,
                      f"PX4 lost GPS as asked, {sc['gnss']['at_s']:g} s into the route",
-                     "never" if first is None else f"at {first - (t_route0 or 0):.1f} s into the route")
+                     "never" if first is None else f"at {first - t_cut0:.1f} s into the route")
         else:
             ok &= ck(not lost, "PX4 kept GPS throughout (no GNSS loss asked)",
                      f"{len(lost)} samples lost of {len(lp)}" if lost else f"{len(lp)} samples, eph under {GNSS_EPH_LOST:g} m")
