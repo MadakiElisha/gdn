@@ -9,6 +9,9 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
     description: free text
     tier: full                        # optional (R2.8): smoke | nightly | full (default full);
                                       #   tools/run_scenario.py --tier T runs every scenario up to T
+    suite: ch                         # optional (R3.7c): ch (the Swiss sites, default) | ng (the
+                                      #   Nigerian matrix); a tier runs one suite's files, each
+                                      #   suite with its own baseline (SUITES)
     matrix: {...}                     # optional (R2.8): the matrix levels it was generated from
     vehicle: x500                     # tools/sim_vehicles.py: x500 | standard_vtol | rc_cessna | arsenio
     world: ch_emmental                # an R2.2 or R3.7a site (sim/sites.yaml), or zermatt
@@ -59,11 +62,13 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
 Every key is checked: unknown keys, missing required keys and values out of range are
 errors, with the file and key named. Spoofing, faults and lighting came with R2.6b; tiers
 and the generated matrix (config/scenarios/matrix/, tools/scenario_matrix.py) with R2.8;
-odometry with R3.2a, FAST-LIO2 live as its source with R3.2b.
+odometry with R3.2a, FAST-LIO2 live as its source with R3.2b; suites, and the Nigerian
+matrix (config/scenarios/matrix_ng/), with R3.7c.
 
     python3 tools/scenario.py config/scenarios/x500_emmental_gnss_cut.yaml   # read and print
     python3 tools/scenario.py --list                                          # every scenario
     python3 tools/scenario.py --tier nightly                                  # the files a tier runs
+    python3 tools/scenario.py --tier nightly --suite ng                       #   in the Nigerian suite
     python3 tools/scenario.py --check                                         # all read cleanly (CI)
 """
 import math
@@ -74,6 +79,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 SCHEMA = 1
 TIERS = ("smoke", "nightly", "full")      # each runs everything before it too
+# R3.7c: the suites, each with its accepted baseline (tools/score_set.py). The Swiss sites'
+# suite is the default, so the files before R3.7c, the PR check and the nightly are as they were.
+SUITES = {"ch": "config/baselines/sitl.json", "ng": "config/baselines/sitl_ng.json"}
 
 
 class ScenarioError(ValueError):
@@ -128,8 +136,8 @@ def _keys(d, where, allowed):
 
 def parse(data, label="scenario", check_names=True):
     """A checked scenario as a plain dict with every default filled in."""
-    top = ("schema", "name", "description", "tier", "matrix", "vehicle", "world", "route", "gnss", "start_error",
-           "wind", "faults", "lighting", "odometry", "limits")
+    top = ("schema", "name", "description", "tier", "suite", "matrix", "vehicle", "world", "route", "gnss",
+           "start_error", "wind", "faults", "lighting", "odometry", "limits")
     _keys(data, label, top)
     for k in ("schema", "name", "vehicle", "world", "route", "gnss", "limits"):
         if k not in data:
@@ -140,6 +148,9 @@ def parse(data, label="scenario", check_names=True):
     out["tier"] = data.get("tier", "full")
     if out["tier"] not in TIERS:
         raise ScenarioError(f"{label}.tier: {' | '.join(TIERS)} (is {out['tier']!r})")
+    out["suite"] = data.get("suite", "ch")
+    if out["suite"] not in SUITES:
+        raise ScenarioError(f"{label}.suite: {' | '.join(SUITES)} (is {out['suite']!r})")
     mx = data.get("matrix")
     if mx is not None and (not isinstance(mx, dict) or
                            not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in mx.values())):
@@ -310,22 +321,31 @@ def files():
     return sorted((ROOT / "config/scenarios").rglob("*.yaml"))
 
 
-def tier_files(tier):
-    """The scenario files a tier runs: those tagged with it or an earlier one."""
+def tier_files(tier, suite="ch"):
+    """The scenario files a tier runs: those of the suite tagged with it or an earlier one."""
     if tier not in TIERS:
         raise ScenarioError(f"tier: {' | '.join(TIERS)} (is {tier!r})")
+    if suite not in SUITES:
+        raise ScenarioError(f"suite: {' | '.join(SUITES)} (is {suite!r})")
     out = []
     for f in files():
         s = load(f)
-        if TIERS.index(s["tier"]) <= TIERS.index(tier):
+        if s["suite"] == suite and TIERS.index(s["tier"]) <= TIERS.index(tier):
             out.append(f)
     return out
 
 
+def baseline_path(suite="ch"):
+    """The suite's accepted baseline (R3.7c), an absolute path."""
+    if suite not in SUITES:
+        raise ScenarioError(f"suite: {' | '.join(SUITES)} (is {suite!r})")
+    return ROOT / SUITES[suite]
+
+
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--tier":
+    if len(sys.argv) in (3, 5) and sys.argv[1] == "--tier" and (len(sys.argv) == 3 or sys.argv[3] == "--suite"):
         try:
-            for f in tier_files(sys.argv[2]):
+            for f in tier_files(sys.argv[2], sys.argv[4] if len(sys.argv) == 5 else "ch"):
                 print(f.relative_to(ROOT))
         except ScenarioError as e:
             sys.exit(f"ERROR: {e}")
@@ -346,7 +366,7 @@ def main():
         for f in files():
             try:
                 s = load(f)
-                print(f"{s['name']:42s} {s['tier']:7s} {s['vehicle']:14s} {s['world']:13s} gnss {s['gnss']['loss']:5s} "
+                print(f"{s['name']:42s} {s['suite']} {s['tier']:7s} {s['vehicle']:14s} {s['world']:13s} gnss {s['gnss']['loss']:5s} "
                       f"start {s['start_error']['distance_m']:g} m, wind {s['wind']['speed_mps']:g} m/s, "
                       f"{len(s['faults'])} faults" + (f", sun x{s['lighting']['intensity']:g}" if s["lighting"] else "") +
                       (odom_label(s["odometry"]) if s["odometry"] else ""))

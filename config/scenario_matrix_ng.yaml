@@ -1,0 +1,59 @@
+# The Nigerian SITL scenario matrix (roadmap R3.7c), beside the Swiss one
+# (config/scenario_matrix.yaml), never instead of it. tools/scenario_matrix.py expands it
+# into scenario files in config/scenarios/matrix_ng/ (generated: edit this file, then run
+# `python3 tools/scenario_matrix.py --write`; CI checks they match).
+#
+# Its own suite (agreed, R3.7c): its files carry `suite: ng`, so the Swiss tiers, the PR
+# check and the Swiss nightly don't fly them. They're flown by hand:
+#   python3 tools/sim_smoke.py --suite ng --tier smoke
+#   python3 tools/sim_smoke.py --suite ng --tier nightly --power-wait-min 60
+# against their own baseline, config/baselines/sitl_ng.json.
+#
+# Tiers, as the Swiss matrix:
+#   smoke:   one short nominal flight (about 10 minutes: one 2 km leg at 300 m)
+#   nightly: the nominal flight, varying one factor at a time (13 flights, about 4 hours)
+#   full:    nightly plus enough flights that every pair of factor levels flies at least once
+#
+# The Arsenio only (agreed, R3.7c). Heights: its requirement line, REQ-NAV-004 (300 to
+# 1000 m above the ground), as the route's clearance above the highest terrain under it.
+# GNSS loss: PX4's GPS only; GDN uses no GNSS in SITL, GNSS-free from the route's start.
+schema: 1
+suite: ng
+roadmap: R3.7c
+out: config/scenarios/matrix_ng
+
+factors:
+  vehicle: [arsenio]
+  site: [ng_kaduna, ng_sambisa, ng_niger_delta, ng_kainji, ng_abuja, ng_jos, ng_mambilla]
+  # farmland, flat wooded, water and mangrove, open water, built-up, rocky plateau, mountain
+  height: [low, high]
+  gnss: [none, early, late]
+  start_error: [0, 150, 500]          # m, REQ-ACQ-001 asks up to 500
+  faults: [none, set]
+
+# Kaduna: gently rolling farmland, the Nigerian sites' Emmental. 300 m: at 1000 m the
+# simulated radar's single ray decides GDN's result (OI-023).
+nominal: {site: ng_kaduna, height: low, gnss: none, start_error: 0, faults: none}
+
+heights:                              # clearance_m per vehicle and level
+  arsenio: {low: 300, high: 1000}     # REQ-NAV-004: long-range quadplane, 300 to 1000 m
+
+gnss:                                 # PX4's GPS cut, seconds after the route's start (cruise height)
+  early: 60
+  late: 300                           # the legs take 450 to 475 s as a plane, and PX4 notices a cut 18 to
+                                      # 23 s after it (R2.8b); GPS is back where the legs end (sim_fly.py)
+
+start_error_bearing_deg: 45
+
+fault_set:                            # GDN's inputs, from the route's start (tools/sim_faults.py), as the Swiss
+  - {sensor: agl, kind: dropout, at_s: 30, duration_s: 20}
+  - {sensor: baro, kind: noise, at_s: 70, duration_s: 20, sigma: 3}
+  - {sensor: mag, kind: noise, at_s: 120, duration_s: 20, sigma: 20}
+  - {sensor: imu, kind: noise, at_s: 170, duration_s: 10, sigma: 2, sigma_gyro: 0.05}
+
+routes:                               # tools/sim_fly.py's lawnmower, as TEST-055's
+  matrix: {legs: 2, leg_len_m: 4000, spacing_m: 1000}
+  smoke: {legs: 1, leg_len_m: 2000}
+
+timeout_s:
+  arsenio: 3600

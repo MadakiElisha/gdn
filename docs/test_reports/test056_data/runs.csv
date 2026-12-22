@@ -1,0 +1,6 @@
+run,dir,scenario,passed,rtf_min_30s,cep95_5min_m,max_5min_m,over3sigma_pct,cpu_mean_pct,rss_max_mb
+smoke 1,log/r37c/smoke_1/smoke_arsenio_kaduna/20261221_173610,smoke_arsenio_kaduna,True,0.9958,1915.9,2081.9,100.0,2.99,47.1
+smoke 2,log/r37c/smoke_2/smoke_arsenio_kaduna/20261221_174715,smoke_arsenio_kaduna,True,0.9968,1339.1,1353.1,95.6,3.01,45.5
+smoke 3,log/r37c/smoke_3/smoke_arsenio_kaduna/20261221_175820,smoke_arsenio_kaduna,True,0.9968,1706.0,2001.8,66.3,3.15,45.5
+cut 1 (COM_POS_FS_EPH 50),log/r37c/cut_early/m_arsenio_kaduna_low_early_e0_none/20261221_180922,m_arsenio_kaduna_low_early_e0_none,False,0.9941,4002.4,4366.4,74.0,2.99,45.7
+cut 2 (COM_POS_FS_EPH 400),log/r37c/cut_early_2/m_arsenio_kaduna_low_early_e0_none/20261222_070337,m_arsenio_kaduna_low_early_e0_none,True,0.9968,4155.9,4353.6,80.5,3.12,45.8

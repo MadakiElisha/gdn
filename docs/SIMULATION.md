@@ -1013,6 +1013,56 @@ python3 tools/nightly_report.py log/ci/nightly/<run>      # the report again fro
   on touchdown, and a simulation freeze) and one start-error figure from a single run.
   The "done when" is met.
 
+### The Nigerian matrix (R3.7c)
+
+The Nigerian sites have their own matrix, beside the Swiss one and never instead of it:
+`config/scenario_matrix_ng.yaml`, expanded by the same `tools/scenario_matrix.py` into
+`config/scenarios/matrix_ng/` (CI checks both matrices).
+
+```bash
+python3 tools/scenario_matrix.py --spec config/scenario_matrix_ng.yaml --list
+python3 tools/scenario.py --tier nightly --suite ng                 # the files its nightly runs
+tools/sim_smoke.py --suite ng --power-wait-min 60                   # its smoke, by hand (about 15 min)
+tools/sim_smoke.py --suite ng --tier nightly --power-wait-min 60    # its nightly, by hand (about 4 h)
+```
+
+- **Its own suite.** Its files carry `suite: ng` (`tools/scenario.py`; no key means `ch`,
+  the Swiss sites). A tier runs one suite: `--tier` alone, the PR check and the Swiss
+  nightly fly the Swiss files as before, and `--suite ng` flies the Nigerian ones.
+- **Its own baseline,** `config/baselines/sitl_ng.json`. `sim_smoke.py --suite ng` compares
+  with it, and so does `run_scenario.py` when a set's runs are all of the `ng` suite.
+- **Flown by hand only (agreed).** An Arsenio flight takes 10 to 26 minutes, so it isn't in
+  the check every PR runs.
+- **The factors (agreed: the Arsenio only):**
+  - the seven Nigerian sites, Kaduna nominal (gently rolling farmland, like Emmental);
+  - 300 and 1000 m above the terrain under the route (REQ-NAV-004), 300 m nominal: at
+    1000 m the simulated radar's single ray decides GDN's result (OI-023);
+  - PX4's GNSS cut: none, at 60 s or at 300 s after the route's start;
+  - start error 0, 150 or 500 m, and faults none or the Swiss set.
+- **The tiers:**
+  - **smoke (1):** one 2 km leg at 300 m over Kaduna;
+  - **nightly (13):** TEST-055's route (two 4 km legs), one factor varied at a time from
+    the nominal. 12 flights at 300 m and one at 1000 m, about 4 hours;
+  - **full (12 more):** every pair of levels at least once, 25 flights against the full
+    factorial's 252.
+- **PX4's GNSS cut on the Arsenio ends where its legs end.** The cut lasts to the route's
+  end on every vehicle, and a plane then waits in offboard until PX4's position is good
+  again. The Arsenio's route goes on: it comes down round its circle and changes back to
+  hover on a final 450 m out. So `sim_fly.py` gives it GPS back where its legs end, and it
+  comes down on it, instead of waiting on the final at 30 m/s, where it would pass the
+  pad. The late cut is at 300 s: the legs take 450 to 475 s as a plane, and PX4 notices a
+  cut 18 to 23 s after it.
+- **PX4 keeps its dead-reckoned position for the Arsenio's whole route**
+  (`COM_POS_FS_EPH` 400 in its airframe; agreed).
+  - **Why:** PX4's plane default, 50, drops the position at 2.5 times that, 125 m. On the
+    Arsenio, about 2.5 minutes after a cut, its fail-safe took over mid-route and it never
+    landed (TEST-056).
+  - **Now:** it flies its legs on dead reckoning, its eph growing about 1.1 m/s. With the
+    early cut, PX4's position had drifted 305 m by the end of the legs.
+- **The scenario check times a cut from the route's start** (`/gdn/sim/route_start`), as
+  sim_fly cuts. Before R3.7c it timed it from a VTOL's front transition, 108 s early for
+  the Arsenio.
+
 ## LIO: FAST-LIO2 on the simulated Mid-360S (R3.1)
 
 FAST-LIO2 (hku-mars, `ROS2` branch, pinned in `docker/fast_lio/build.sh`) is built into

@@ -7,6 +7,7 @@ GPU (tools/docker_dev.sh run --gpu -- ...).
     tools/run_scenario.py config/scenarios/*.yaml                  # one after another
     tools/run_scenario.py config/scenarios/*.yaml --runs 3         # each three times, then the set scored
     tools/run_scenario.py --tier smoke                             # a tier (R2.8): smoke, nightly or full
+    tools/run_scenario.py --tier smoke --suite ng                  #   of the Nigerian matrix (R3.7c)
     tools/run_scenario.py SCENARIO --out log/scenarios --gui       # with Gazebo and RViz windows
     tools/run_scenario.py --tier nightly --drop-bags               # a passing run's bag deleted once scored
 
@@ -25,7 +26,8 @@ For each scenario (tools/scenario.py: the file format):
      temperature, load, on battery) into host.csv (R2.9a). A score is a measurement, not a
      verdict on the scenario: it doesn't change PASSED or FAILED.
   7. with more than one run: tools/score_set.py (R2.7b) pools them per scenario and compares
-     them with the accepted baseline (config/baselines/sitl.json), into OUT/set_<UTC time>/.
+     them with the accepted baseline (config/baselines/sitl.json; a set of the Nigerian
+     suite's scenarios, sitl_ng.json, R3.7c), into OUT/set_<UTC time>/.
      --runs N flies the list N times over (all scenarios, then all again), so a set's runs
      are spread over the session. The comparison is reported, not part of the exit code
      (tools/score_set.py's own exit code says WORSE).
@@ -273,6 +275,8 @@ def main():
     ap.add_argument("scenarios", nargs="*", help="scenario files (config/scenarios/*.yaml)")
     ap.add_argument("--tier", choices=scn.TIERS, help="every scenario up to this tier (R2.8: tools/scenario.py "
                                                        "--tier lists them), after any files given")
+    ap.add_argument("--suite", default="ch", choices=list(scn.SUITES), help="--tier: the suite's (R3.7c; default "
+                    "ch, the Swiss sites; ng, the Nigerian matrix)")
     ap.add_argument("--out", default=str(ROOT / "log/scenarios"), help="where run directories go")
     ap.add_argument("--gui", action="store_true", help="Gazebo and RViz windows (default headless)")
     ap.add_argument("--runs", type=int, default=1, help="fly the list this many times over (default 1)")
@@ -281,11 +285,10 @@ def main():
     a = ap.parse_args()
     try:
         if a.tier:
-            a.scenarios += [str(f) for f in scn.tier_files(a.tier) if str(f) not in a.scenarios]
+            a.scenarios += [str(f) for f in scn.tier_files(a.tier, a.suite) if str(f) not in a.scenarios]
         if not a.scenarios:
             ap.error("give scenario files or --tier")
-        for f in a.scenarios:
-            scn.load(f)
+        suites = {scn.load(f)["suite"] for f in a.scenarios}
     except (scn.ScenarioError, OSError) as e:
         print(f"run_scenario: {e}")
         return 2
@@ -316,7 +319,8 @@ def main():
         scored = [str(r) for _, _, r in results if (r / "series.npz").exists()]
         if len(scored) > 1:
             out = Path(a.out) / f"set_{stamp}"
-            ss = subprocess.run([sys.executable, str(ROOT / "tools/score_set.py"), *scored, "--out", str(out)],
+            bl = ["--baseline", str(scn.baseline_path(suites.pop()))] if len(suites) == 1 else []
+            ss = subprocess.run([sys.executable, str(ROOT / "tools/score_set.py"), *scored, "--out", str(out), *bl],
                                 capture_output=True, text=True, cwd=ROOT)
             print(ss.stdout.rstrip() or ss.stderr.rstrip())
     return 0 if results and not full and all(ok for _, ok, _ in results) else 1
