@@ -97,6 +97,19 @@ replayed exactly (`gdn_replay`) with one change at a time:
   PX4's failure injection isn't acted on under Gazebo Harmonic. The cut now uses
   `EKF2_GPS_CTRL`, and `tools/check_gps_cut.py` checks it.
 
+**TEST-057 (2026-12-23, R3.7c-b, the Arsenio over Nigeria, 42 flights).**
+- **The runaway, faster and on most long flights:** over its 12 to 18 minute routes,
+  GDN's worst error was 14 km at the median and 149 km at the most. Only 11 of 39
+  long-route flights stayed under 6 km.
+- **Speed:** on the worst flights the error grew at 89 to 211 m/s, against the Arsenio's
+  30 m/s, so GDN's velocity was off by several times what the aircraft can fly. On the
+  x500 this runaway was 20 to 40 m/s.
+- **Overconfident throughout:** on pass 3's 1000 m flight, the 3 sigma was about 400 m at
+  14 km off.
+- **Run to run, up to 10.7 x on the same scenario** (the 1000 m flight: 1.2, 1.7 and
+  12.3 km CEP95 over 5 minutes). The Nigerian baseline (`config/baselines/sitl_ng.json`)
+  gates GDN's cost only, as the Swiss one does.
+
 ### OI-013: filter IMU white noise not yet set from in-flight data (open, bias part settled)
 The H30WP's bench fit (TEST-024, `config/imu/h30wp.yaml`) settled the bias random walks.
 The accel white noise still needs the IMU in flight.
@@ -251,6 +264,9 @@ Found by TEST-045 (R2.8b). An x500 in SITL hit a spire and spun at 34 rad/s, up 
   scored.
 - **Nothing caught it:** no check on the IMU's range, on a state or covariance going
   non-finite, or on a velocity no vehicle of the class can fly.
+- **Also seen without a crash (TEST-057):** on the Arsenio's long routes, GDN's error grew
+  at up to 211 m/s, seven times the aircraft's speed, and nothing flagged it (OI-012).
+  A check on the velocity against the class's limit would have.
 - **Fix (R4.x integrity):** reject or flag IMU samples beyond the sensor's range;
   check the state and covariance are finite after each step and, if not, declare the
   solution lost and re-initialise; keep the run log closed cleanly on any exit.
