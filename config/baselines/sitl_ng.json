@@ -1,76 +1,1051 @@
 {
  "about": "The accepted SITL baseline (roadmap R2.7b): per scenario, each accepted run's metrics (tools/score_set.py METRICS). Change it only with tools/score_set.py --accept, in a PR.",
  "scenarios": {
-  "smoke_arsenio_kaduna": {
-   "accepted_at_commit": "4630eb0-dirty",
-   "accepted_utc": "2026-12-21T19:31:32Z",
-   "note": "R3.7c-a: the Nigerian smoke (Arsenio, Kaduna, 300 m), 3 runs on mains, rtf 0.996-0.997 (TEST-056)",
+  "m_arsenio_abuja_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
    "pooled": {
-    "alt_p95_m": 15.125658734715778,
-    "cep95_10min_m": 2790.7389551653896,
-    "cep95_5min_m": 1796.4324841648372,
+    "alt_p95_m": 34.736809146865575,
+    "cep95_10min_m": 21197.479347929675,
+    "cep95_5min_m": 4981.820613690974,
     "flights_under_max_5min": 0,
-    "over3sigma_pct": 91.0199467011225
+    "over3sigma_pct": 95.93542260208928
    },
    "runs": [
     {
-     "gdn_version": "4630eb0-dirty",
-     "run_dir": "log/r37c/smoke_1/smoke_arsenio_kaduna/20261221_173610",
-     "started_utc": "20261221_173610",
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_abuja_low_none_e0_none/20261222_103725",
+     "started_utc": "20261222_103725",
      "values": {
       "acq_120s": null,
-      "alt_p95": 21.285292,
-      "cep95_10min": 2352.372607,
-      "cep95_5min": 1915.913361,
-      "cpu_mean": 2.992071,
+      "alt_p95": 11.759634,
+      "cep95_10min": 9478.929546,
+      "cep95_5min": 3814.959749,
+      "cpu_mean": 2.990097,
       "int_detect": 100.0,
       "int_false": 0.0,
-      "max_10min": 2478.085742,
-      "max_5min": 2081.917014,
-      "nees_dev": 2.423623,
+      "max_10min": 10777.38218,
+      "max_5min": 3905.093638,
+      "nees_dev": 3.044329,
       "over3sigma": 100.0,
       "proc_p95": 0.03314,
+      "rss_max": 46.6
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_abuja_low_none_e0_none/20261222_143205",
+     "started_utc": "20261222_143205",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 38.318183,
+      "cep95_10min": 5134.699392,
+      "cep95_5min": 5037.0599,
+      "cpu_mean": 2.988631,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 5205.448204,
+      "max_5min": 5146.172923,
+      "nees_dev": 3.903735,
+      "over3sigma": 96.473767,
+      "proc_p95": 0.033617,
+      "rss_max": 46.1
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_abuja_low_none_e0_none/20261223_073711",
+     "started_utc": "20261223_073711",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.456735,
+      "cep95_10min": 25642.693387,
+      "cep95_5min": 5380.413171,
+      "cpu_mean": 3.017822,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 28100.830116,
+      "max_5min": 6505.297716,
+      "nees_dev": 3.740705,
+      "over3sigma": 91.326676,
+      "proc_p95": 0.032425,
+      "rss_max": 47.5
+     }
+    }
+   ],
+   "scenario_sha": "cfdb974efe5f385f"
+  },
+  "m_arsenio_jos_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 23.67287086539985,
+    "cep95_10min_m": 31916.0341491732,
+    "cep95_5min_m": 9959.099885705,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 87.93919403413165
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_jos_low_none_e0_none/20261222_105340",
+     "started_utc": "20261222_105340",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 23.404306,
+      "cep95_10min": 2712.314674,
+      "cep95_5min": 2766.606256,
+      "cpu_mean": 2.994218,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2925.610768,
+      "max_5min": 2925.610768,
+      "nees_dev": 2.774889,
+      "over3sigma": 87.508973,
+      "proc_p95": 0.032663,
+      "rss_max": 47.3
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_jos_low_none_e0_none/20261222_144821",
+     "started_utc": "20261222_144821",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 23.865299,
+      "cep95_10min": 11487.263351,
+      "cep95_5min": 7061.891161,
+      "cpu_mean": 3.019079,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 11824.766554,
+      "max_5min": 7361.984887,
+      "nees_dev": 3.532781,
+      "over3sigma": 82.001718,
+      "proc_p95": 0.033236,
       "rss_max": 47.1
      }
     },
     {
-     "gdn_version": "4630eb0-dirty",
-     "run_dir": "log/r37c/smoke_2/smoke_arsenio_kaduna/20261221_174715",
-     "started_utc": "20261221_174715",
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_jos_low_none_e0_none/20261223_075325",
+     "started_utc": "20261223_075325",
      "values": {
       "acq_120s": null,
-      "alt_p95": 11.843881,
-      "cep95_10min": 1583.552539,
-      "cep95_5min": 1339.12703,
-      "cpu_mean": 3.013247,
+      "alt_p95": 6.933584,
+      "cep95_10min": 38563.344351,
+      "cep95_5min": 12319.15112,
+      "cpu_mean": 2.952556,
       "int_detect": 100.0,
       "int_false": 0.0,
-      "max_10min": 1593.622812,
-      "max_5min": 1353.124411,
-      "nees_dev": 2.203606,
-      "over3sigma": 96.874243,
-      "proc_p95": 0.032187,
-      "rss_max": 45.5
+      "max_10min": 41347.570334,
+      "max_5min": 13422.088909,
+      "nees_dev": 3.436152,
+      "over3sigma": 94.318508,
+      "proc_p95": 0.033379,
+      "rss_max": 47.7
+     }
+    }
+   ],
+   "scenario_sha": "c9e56bf9d67c5de7"
+  },
+  "m_arsenio_kaduna_high_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 38.243916700562195,
+    "cep95_10min_m": 50273.59029563716,
+    "cep95_5min_m": 8909.095995641735,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 89.50585999366487
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_high_none_e0_none/20261222_110947",
+     "started_utc": "20261222_110947",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 10.539164,
+      "cep95_10min": 3601.532484,
+      "cep95_5min": 1152.655044,
+      "cpu_mean": 3.014838,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3714.149045,
+      "max_5min": 1300.083326,
+      "nees_dev": 3.201517,
+      "over3sigma": 91.326676,
+      "proc_p95": 0.03314,
+      "rss_max": 47.0
      }
     },
     {
-     "gdn_version": "4630eb0-dirty",
-     "run_dir": "log/r37c/smoke_3/smoke_arsenio_kaduna/20261221_175820",
-     "started_utc": "20261221_175820",
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_high_none_e0_none/20261222_150429",
+     "started_utc": "20261222_150429",
      "values": {
       "acq_120s": null,
-      "alt_p95": 11.703359,
-      "cep95_10min": 3378.080903,
-      "cep95_5min": 1705.991797,
-      "cpu_mean": 3.149929,
+      "alt_p95": 38.537326,
+      "cep95_10min": 9144.411963,
+      "cep95_5min": 1723.049379,
+      "cpu_mean": 2.975295,
       "int_detect": 100.0,
       "int_false": 0.0,
-      "max_10min": 3799.812179,
-      "max_5min": 2001.843286,
-      "nees_dev": 3.044611,
-      "over3sigma": 76.163919,
+      "max_10min": 9878.159069,
+      "max_5min": 2095.159441,
+      "nees_dev": 3.754639,
+      "over3sigma": 90.254318,
+      "proc_p95": 0.033379,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_high_none_e0_none/20261223_080934",
+     "started_utc": "20261223_080934",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 4.993606,
+      "cep95_10min": 59565.107294,
+      "cep95_5min": 12279.708759,
+      "cpu_mean": 2.981701,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 64892.817643,
+      "max_5min": 14190.076194,
+      "nees_dev": 3.355792,
+      "over3sigma": 86.935438,
+      "proc_p95": 0.03252,
+      "rss_max": 47.8
+     }
+    }
+   ],
+   "scenario_sha": "045c5fc39770ac00"
+  },
+  "m_arsenio_kaduna_low_early_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 22.691143982696424,
+    "cep95_10min_m": 39610.301828195974,
+    "cep95_5min_m": 5792.343161231753,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 85.2310191600172
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_early_e0_none/20261222_113631",
+     "started_utc": "20261222_113631",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.666739,
+      "cep95_10min": 48985.207027,
+      "cep95_5min": 7555.621995,
+      "cpu_mean": 2.970311,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 53562.811305,
+      "max_5min": 9136.538229,
+      "nees_dev": 3.41346,
+      "over3sigma": 87.246082,
+      "proc_p95": 0.032902,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_early_e0_none/20261222_153114",
+     "started_utc": "20261222_153114",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 22.720885,
+      "cep95_10min": 15159.956604,
+      "cep95_5min": 3274.371721,
+      "cpu_mean": 2.999613,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 16196.67352,
+      "max_5min": 3467.083454,
+      "nees_dev": 3.444626,
+      "over3sigma": 97.359455,
+      "proc_p95": 0.032902,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_early_e0_none/20261223_083600",
+     "started_utc": "20261223_083600",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 26.649751,
+      "cep95_10min": 2121.032672,
+      "cep95_5min": 724.012412,
+      "cpu_mean": 2.960821,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2734.331223,
+      "max_5min": 759.702912,
+      "nees_dev": 2.544776,
+      "over3sigma": 71.028171,
+      "proc_p95": 0.031948,
+      "rss_max": 47.3
+     }
+    }
+   ],
+   "scenario_sha": "c75db31221862954"
+  },
+  "m_arsenio_kaduna_low_late_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 16.587236321172192,
+    "cep95_10min_m": 40610.634522644235,
+    "cep95_5min_m": 6964.096398827496,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 88.84678115705651
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_late_e0_none/20261222_115234",
+     "started_utc": "20261222_115234",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.069262,
+      "cep95_10min": 49588.512758,
+      "cep95_5min": 10049.155465,
+      "cpu_mean": 2.999777,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 54084.801675,
+      "max_5min": 11545.461909,
+      "nees_dev": 3.463598,
+      "over3sigma": 97.876614,
+      "proc_p95": 0.032902,
+      "rss_max": 46.5
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_late_e0_none/20261222_154731",
+     "started_utc": "20261222_154731",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 17.508731,
+      "cep95_10min": 3256.975245,
+      "cep95_5min": 956.699563,
+      "cpu_mean": 2.994194,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3346.691734,
+      "max_5min": 1147.929361,
+      "nees_dev": 2.931865,
+      "over3sigma": 72.771849,
+      "proc_p95": 0.032663,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_late_e0_none/20261223_085213",
+     "started_utc": "20261223_085213",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 12.00918,
+      "cep95_10min": 13319.060617,
+      "cep95_5min": 2081.13523,
+      "cpu_mean": 2.981627,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 14479.131069,
+      "max_5min": 2911.120574,
+      "nees_dev": 3.404913,
+      "over3sigma": 95.836935,
+      "proc_p95": 0.03314,
+      "rss_max": 47.7
+     }
+    }
+   ],
+   "scenario_sha": "7eaba9f7ed966e91"
+  },
+  "m_arsenio_kaduna_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 32.60274775416479,
+    "cep95_10min_m": 8173.795752688108,
+    "cep95_5min_m": 3607.4401389325635,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 76.97554883028295
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_none_e0_none/20261222_120843",
+     "started_utc": "20261222_120843",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 24.354506,
+      "cep95_10min": 4319.883837,
+      "cep95_5min": 3943.456281,
+      "cpu_mean": 2.978878,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 4710.202558,
+      "max_5min": 4161.316492,
+      "nees_dev": 2.920347,
+      "over3sigma": 75.461361,
+      "proc_p95": 0.032663,
+      "rss_max": 45.7
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_none_e0_none/20261222_221735",
+     "started_utc": "20261222_221735",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 21.603569,
+      "cep95_10min": 4575.239654,
+      "cep95_5min": 3604.433621,
+      "cpu_mean": 3.019565,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 5385.441572,
+      "max_5min": 3914.511559,
+      "nees_dev": 3.45215,
+      "over3sigma": 78.146173,
+      "proc_p95": 0.033617,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_none_e0_none/20261223_090820",
+     "started_utc": "20261223_090820",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 32.895936,
+      "cep95_10min": 10545.985991,
+      "cep95_5min": 1449.947145,
+      "cpu_mean": 2.978739,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 11560.345477,
+      "max_5min": 1874.358574,
+      "nees_dev": 3.532839,
+      "over3sigma": 77.318548,
+      "proc_p95": 0.032902,
+      "rss_max": 47.3
+     }
+    }
+   ],
+   "scenario_sha": "0d8ba1b389f16a5b"
+  },
+  "m_arsenio_kaduna_low_none_e0_set": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 43.07729574158422,
+    "cep95_10min_m": 9420.791169424496,
+    "cep95_5min_m": 3467.9223766194077,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 83.27810594054651
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_none_e0_set/20261222_122450",
+     "started_utc": "20261222_122450",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 13.138455,
+      "cep95_10min": 4919.649926,
+      "cep95_5min": 891.815979,
+      "cpu_mean": 3.202507,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 5092.809639,
+      "max_5min": 958.511613,
+      "nees_dev": 3.486637,
+      "over3sigma": 91.189174,
+      "proc_p95": 0.031233,
+      "rss_max": 47.3
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_none_e0_set/20261222_223338",
+     "started_utc": "20261222_223338",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 43.644342,
+      "cep95_10min": 10053.866602,
+      "cep95_5min": 3599.334708,
+      "cpu_mean": 3.206779,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 10421.542929,
+      "max_5min": 4053.685948,
+      "nees_dev": 3.400091,
+      "over3sigma": 83.146229,
+      "proc_p95": 0.032187,
+      "rss_max": 46.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_none_e0_set/20261223_092424",
+     "started_utc": "20261223_092424",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 22.120601,
+      "cep95_10min": 4026.991471,
+      "cep95_5min": 3595.723329,
+      "cpu_mean": 3.256031,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 4365.626474,
+      "max_5min": 3922.126018,
+      "nees_dev": 2.88326,
+      "over3sigma": 75.479867,
       "proc_p95": 0.032425,
-      "rss_max": 45.5
+      "rss_max": 46.6
+     }
+    }
+   ],
+   "scenario_sha": "b40fa4319662336d"
+  },
+  "m_arsenio_kaduna_low_none_e150_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 21.074663827191685,
+    "cep95_10min_m": 36318.07172451847,
+    "cep95_5min_m": 9856.87663573532,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 84.98872955733539
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_none_e150_none/20261222_124100",
+     "started_utc": "20261222_124100",
+     "values": {
+      "acq_120s": 267.698051,
+      "alt_p95": 14.201909,
+      "cep95_10min": 24665.784403,
+      "cep95_5min": 9262.521644,
+      "cpu_mean": 3.029188,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 26495.162135,
+      "max_5min": 10321.696829,
+      "nees_dev": 3.148244,
+      "over3sigma": 80.855045,
+      "proc_p95": 0.033617,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_none_e150_none/20261222_224950",
+     "started_utc": "20261222_224950",
+     "values": {
+      "acq_120s": 120.03674,
+      "alt_p95": 21.121373,
+      "cep95_10min": 28641.289663,
+      "cep95_5min": 1612.28849,
+      "cpu_mean": 2.992923,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 32141.999028,
+      "max_5min": 2225.186546,
+      "nees_dev": 3.553569,
+      "over3sigma": 74.145361,
+      "proc_p95": 0.03171,
+      "rss_max": 47.5
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_none_e150_none/20261223_094030",
+     "started_utc": "20261223_094030",
+     "values": {
+      "acq_120s": 734.908991,
+      "alt_p95": 21.156698,
+      "cep95_10min": 42689.631268,
+      "cep95_5min": 12179.792087,
+      "cpu_mean": 2.985919,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 46514.787985,
+      "max_5min": 13731.876153,
+      "nees_dev": 3.136612,
+      "over3sigma": 100.0,
+      "proc_p95": 0.039101,
+      "rss_max": 47.5
+     }
+    }
+   ],
+   "scenario_sha": "ed495279bbeea65d"
+  },
+  "m_arsenio_kaduna_low_none_e500_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 19.47778708437744,
+    "cep95_10min_m": 7434.23210042251,
+    "cep95_5min_m": 3584.5773816800356,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 95.0108043217287
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kaduna_low_none_e500_none/20261222_125706",
+     "started_utc": "20261222_125706",
+     "values": {
+      "acq_120s": 3566.19603,
+      "alt_p95": 20.245189,
+      "cep95_10min": 6307.184986,
+      "cep95_5min": 3679.539282,
+      "cpu_mean": 2.987321,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 7405.678653,
+      "max_5min": 3784.030682,
+      "nees_dev": 3.711283,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032663,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kaduna_low_none_e500_none/20261222_230555",
+     "started_utc": "20261222_230555",
+     "values": {
+      "acq_120s": 357.490592,
+      "alt_p95": 18.913276,
+      "cep95_10min": 9988.693479,
+      "cep95_5min": 1734.742299,
+      "cpu_mean": 2.977419,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 10918.438397,
+      "max_5min": 2054.278216,
+      "nees_dev": 3.49058,
+      "over3sigma": 85.033132,
+      "proc_p95": 0.032187,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kaduna_low_none_e500_none/20261223_095632",
+     "started_utc": "20261223_095632",
+     "values": {
+      "acq_120s": 3614.741341,
+      "alt_p95": 19.726148,
+      "cep95_10min": 3764.800666,
+      "cep95_5min": 3602.396151,
+      "cpu_mean": 2.992763,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 3905.052042,
+      "max_5min": 3636.747819,
+      "nees_dev": 3.123806,
+      "over3sigma": 100.0,
+      "proc_p95": 0.032425,
+      "rss_max": 47.4
+     }
+    }
+   ],
+   "scenario_sha": "56b1b18ea8c7f17b"
+  },
+  "m_arsenio_kainji_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 15.650501369225566,
+    "cep95_10min_m": 18456.223182025857,
+    "cep95_5min_m": 5759.677405481338,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 90.68193649141072
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_kainji_low_none_e0_none/20261222_131310",
+     "started_utc": "20261222_131310",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 16.467907,
+      "cep95_10min": 7643.821777,
+      "cep95_5min": 2468.890268,
+      "cpu_mean": 3.002514,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 7999.804668,
+      "max_5min": 2540.801023,
+      "nees_dev": 3.394863,
+      "over3sigma": 96.634479,
+      "proc_p95": 0.03314,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_kainji_low_none_e0_none/20261222_232204",
+     "started_utc": "20261222_232204",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 13.474304,
+      "cep95_10min": 21135.270387,
+      "cep95_5min": 7844.851182,
+      "cpu_mean": 2.987206,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 22986.100992,
+      "max_5min": 8750.510858,
+      "nees_dev": 3.383308,
+      "over3sigma": 93.695868,
+      "proc_p95": 0.033855,
+      "rss_max": 47.5
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_kainji_low_none_e0_none/20261223_101235",
+     "started_utc": "20261223_101235",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 16.343629,
+      "cep95_10min": 4027.319866,
+      "cep95_5min": 2159.555856,
+      "cpu_mean": 2.99547,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 4179.034802,
+      "max_5min": 2308.405758,
+      "nees_dev": 2.833591,
+      "over3sigma": 81.720125,
+      "proc_p95": 0.03314,
+      "rss_max": 46.8
+     }
+    }
+   ],
+   "scenario_sha": "3d86272bce461e1f"
+  },
+  "m_arsenio_mambilla_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 19.758491376857762,
+    "cep95_10min_m": 37938.485671535,
+    "cep95_5min_m": 11787.313579234433,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 99.93603684277856
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_mambilla_low_none_e0_none/20261222_132928",
+     "started_utc": "20261222_132928",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 20.924468,
+      "cep95_10min": 15682.659706,
+      "cep95_5min": 5099.753328,
+      "cpu_mean": 2.956351,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 16890.321503,
+      "max_5min": 5650.10569,
+      "nees_dev": 3.493405,
+      "over3sigma": 99.807889,
+      "proc_p95": 0.032663,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_mambilla_low_none_e0_none/20261222_233819",
+     "started_utc": "20261222_233819",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 7.730571,
+      "cep95_10min": 46043.416817,
+      "cep95_5min": 14717.178571,
+      "cpu_mean": 2.997534,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 49850.021705,
+      "max_5min": 16200.104557,
+      "nees_dev": 3.533987,
+      "over3sigma": 100.0,
+      "proc_p95": 0.033617,
+      "rss_max": 47.3
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_mambilla_low_none_e0_none/20261223_102851",
+     "started_utc": "20261223_102851",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 5.798679,
+      "cep95_10min": 17624.084764,
+      "cep95_5min": 10398.517552,
+      "cpu_mean": 2.986244,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 18104.180937,
+      "max_5min": 10827.139744,
+      "nees_dev": 3.913394,
+      "over3sigma": 100.0,
+      "proc_p95": 0.033379,
+      "rss_max": 46.4
+     }
+    }
+   ],
+   "scenario_sha": "da4b3ce78b4734c6"
+  },
+  "m_arsenio_niger_delta_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 6.843752470222155,
+    "cep95_10min_m": 14774.586357154014,
+    "cep95_5min_m": 4978.250630899251,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 98.14108899242318
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_niger_delta_low_none_e0_none/20261222_134742",
+     "started_utc": "20261222_134742",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.765569,
+      "cep95_10min": 16883.469938,
+      "cep95_5min": 6451.389611,
+      "cpu_mean": 3.000785,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 17754.914946,
+      "max_5min": 7135.363299,
+      "nees_dev": 4.101271,
+      "over3sigma": 100.0,
+      "proc_p95": 0.03314,
+      "rss_max": 47.2
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_niger_delta_low_none_e0_none/20261222_235634",
+     "started_utc": "20261222_235634",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.007515,
+      "cep95_10min": 4505.465155,
+      "cep95_5min": 2112.149856,
+      "cpu_mean": 3.018791,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 4763.695416,
+      "max_5min": 2511.197201,
+      "nees_dev": 3.572946,
+      "over3sigma": 94.426415,
+      "proc_p95": 0.034094,
+      "rss_max": 47.5
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_niger_delta_low_none_e0_none/20261223_104706",
+     "started_utc": "20261223_104706",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.975172,
+      "cep95_10min": 8298.889631,
+      "cep95_5min": 3267.721456,
+      "cpu_mean": 2.966648,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 9070.318512,
+      "max_5min": 3283.875826,
+      "nees_dev": 4.54426,
+      "over3sigma": 100.0,
+      "proc_p95": 0.031948,
+      "rss_max": 47.4
+     }
+    }
+   ],
+   "scenario_sha": "25cdf18179744299"
+  },
+  "m_arsenio_sambisa_low_none_e0_none": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 11.263835504175397,
+    "cep95_10min_m": 22726.09815353339,
+    "cep95_5min_m": 5449.974120231417,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 85.06278916060806
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/m_arsenio_sambisa_low_none_e0_none/20261222_140403",
+     "started_utc": "20261222_140403",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 11.595973,
+      "cep95_10min": 9377.689352,
+      "cep95_5min": 2453.707284,
+      "cpu_mean": 2.97069,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 10150.425458,
+      "max_5min": 2678.539652,
+      "nees_dev": 2.870348,
+      "over3sigma": 81.011761,
+      "proc_p95": 0.032902,
+      "rss_max": 47.3
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/m_arsenio_sambisa_low_none_e0_none/20261223_001254",
+     "started_utc": "20261223_001254",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 6.437941,
+      "cep95_10min": 27330.49213,
+      "cep95_5min": 2802.52415,
+      "cpu_mean": 2.963926,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 30009.699799,
+      "max_5min": 3163.060884,
+      "nees_dev": 2.547422,
+      "over3sigma": 92.093352,
+      "proc_p95": 0.033379,
+      "rss_max": 47.5
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/m_arsenio_sambisa_low_none_e0_none/20261223_110327",
+     "started_utc": "20261223_110327",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 7.883928,
+      "cep95_10min": 22086.747617,
+      "cep95_5min": 7449.350191,
+      "cpu_mean": 2.981754,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 23767.200457,
+      "max_5min": 8542.172863,
+      "nees_dev": 2.311535,
+      "over3sigma": 82.069454,
+      "proc_p95": 0.033617,
+      "rss_max": 47.2
+     }
+    }
+   ],
+   "scenario_sha": "d8225c0596dca69a"
+  },
+  "smoke_arsenio_kaduna": {
+   "accepted_at_commit": "398ec37-dirty",
+   "accepted_utc": "2026-12-23T11:31:16Z",
+   "note": "R3.7c-b TEST-057: the Nigerian nightly tier (13 + smoke), the Arsenio, 3 passes on mains, 3 runs each with reliable timing (rtf_min_30s 0.993 or more); the smoke's 3 replace TEST-056's",
+   "pooled": {
+    "alt_p95_m": 13.644457760950035,
+    "cep95_10min_m": 1866.575026836425,
+    "cep95_5min_m": 1961.1597162371525,
+    "flights_under_max_5min": 0,
+    "over3sigma_pct": 45.00683994528043
+   },
+   "runs": [
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_1/smoke_arsenio_kaduna/20261222_142024",
+     "started_utc": "20261222_142024",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.288044,
+      "cep95_10min": 1470.189888,
+      "cep95_5min": 839.215362,
+      "cpu_mean": 2.992241,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 1498.225882,
+      "max_5min": 940.124974,
+      "nees_dev": 1.757573,
+      "over3sigma": 48.811833,
+      "proc_p95": 0.03314,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_2/smoke_arsenio_kaduna/20261223_002915",
+     "started_utc": "20261223_002915",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 13.893357,
+      "cep95_10min": 2069.921626,
+      "cep95_5min": 2086.445157,
+      "cpu_mean": 2.985516,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 2116.629468,
+      "max_5min": 2116.629468,
+      "nees_dev": 2.297927,
+      "over3sigma": 80.665381,
+      "proc_p95": 0.033617,
+      "rss_max": 47.4
+     }
+    },
+    {
+     "gdn_version": "398ec37-dirty",
+     "run_dir": "log/r37c/nightly_3/smoke_arsenio_kaduna/20261223_111946",
+     "started_utc": "20261223_111946",
+     "values": {
+      "acq_120s": null,
+      "alt_p95": 2.620503,
+      "cep95_10min": 274.941582,
+      "cep95_5min": 296.799276,
+      "cpu_mean": 2.971311,
+      "int_detect": 100.0,
+      "int_false": 0.0,
+      "max_10min": 343.774359,
+      "max_5min": 343.774359,
+      "nees_dev": 0.426836,
+      "over3sigma": 5.631769,
+      "proc_p95": 0.03314,
+      "rss_max": 46.7
      }
     }
    ],

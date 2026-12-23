@@ -1031,6 +1031,8 @@ tools/sim_smoke.py --suite ng --tier nightly --power-wait-min 60    # its nightl
   nightly fly the Swiss files as before, and `--suite ng` flies the Nigerian ones.
 - **Its own baseline,** `config/baselines/sitl_ng.json`. `sim_smoke.py --suite ng` compares
   with it, and so does `run_scenario.py` when a set's runs are all of the `ng` suite.
+  It holds the nightly's 14 scenarios, 3 runs each, from 3 passes on mains (R3.7c-b,
+  TEST-057). It gates GDN's cost only; GDN's navigation is reported (OI-012).
 - **Flown by hand only (agreed).** An Arsenio flight takes 10 to 26 minutes, so it isn't in
   the check every PR runs.
 - **The factors (agreed: the Arsenio only):**
