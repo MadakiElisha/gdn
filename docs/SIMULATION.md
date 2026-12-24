@@ -356,7 +356,10 @@ tools/view_site.sh --all ng_                            # look at each in Gazebo
   the photo for open ground (two moved off a dual carriageway and a stream).
 - **Data credits:** AW3D30 © JAXA; Sentinel-2: contains modified Copernicus Sentinel data
   2024-2025; GLO-30 as above. Through Microsoft's Planetary Computer and Element 84's Earth
-  Search.
+  Search. The fine sites (R3.7d) add canopy heights from Meta and World Resources Institute,
+  High Resolution Canopy Height Maps (source imagery for CHM © 2016 Maxar; CC BY 4.0), and
+  building heights from the Google Open Buildings 2.5D Temporal Dataset (CC BY 4.0 and
+  ODbL v1.0).
 
 ## Vehicles (R2.3)
 
@@ -1108,6 +1111,24 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
   python3 tools/lio_sweep.py --status log/r31b/sweep
   python3 tools/lio_sweep.py --fly log/r31b/sweep --only zurich
   ```
+- **Fine Nigerian sites** (R3.7d-a): `ng_<site>_fine` for all seven, 1 km on the same
+  1025 grid. Nigeria has no survey like swissSURFACE3D, so `tools/fine_detail.py` puts
+  modelled trees and buildings on AW3D30:
+  - trees from Meta and WRI's canopy height v2 (1.2 m);
+  - buildings from Google's Open Buildings 2.5D Temporal (2023; 0.5 m pixels, about 4 m
+    effective);
+  - the truth is AW3D30, less the detail's 30 m mean, plus the detail (AW3D30's pixels
+    already hold the trees and buildings, smeared);
+  - a 20 m take-off clearing at each pad.
+
+  A site with a `detail` key in `sim/sites.yaml` gets it; nothing else changes (the 17
+  earlier worlds rebuild byte for byte the same). The ground between the objects is
+  AW3D30's, smoother than real ground. The sweep over them:
+
+  ```bash
+  python3 tools/lio_sweep.py --set ng --write                              # config/lio/sweep_ng/
+  python3 tools/lio_sweep.py --set ng --fly log/r37d/sweep --drop-bags     # about 9 h; bags deleted after replay
+  ```
 - **Result (TEST-048, TEST-049): FAST-LIO2 holds below 30 m above a surface with
   structure, and nowhere else.**
   - Below 30 m over buildings, trees or slopes: a median 0.1 to 0.5% drift per 10 s
@@ -1119,6 +1140,12 @@ tools/docker_dev.sh run -- python3 tools/lio_replay.py log/real_walk            
     44 to 52 m at times, so every flight got lost.
   - The setup is fine: the simulated lidar and IMU check out, and the same build tracks
     the real Mid-360S (back to 0.17 m after 65 m).
+- **Over Nigeria (TEST-058): it holds below 30 m where trees or buildings are in view.**
+  With 5% or more of the ground within 30 m under a tree or building over 2 m, no window
+  broke (0.1 to 0.6% drift). The Niger Delta's mangrove kept it within 3.5 m over 2.7 km.
+  Over bare ground (Jos, Kaduna, Kainji, Mambilla's slopes) it was lost at every height,
+  and at 30 m and up everywhere. Objects in view, not the flatness of the ground, is
+  what separates the two.
 - **FAST-LIO2 fails silently:** its covariance stays at metres or less while it's
   hundreds of kilometres off, and at almost nothing over water. Only its output rate and
   the points per scan show it.

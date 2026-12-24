@@ -22,7 +22,9 @@ For each site:
 
 Sites outside Switzerland (truth: aw3d30, R3.7a: the Nigerian sites) take steps 1, 2 and
 4 from open global data instead (tools/global_terrain.py): AW3D30 for the truth, read as
-windows, Sentinel-2 for the photo; the onboard map is GLO-30 as above.
+windows, Sentinel-2 for the photo; the onboard map is GLO-30 as above. Sites with a
+`detail` key (R3.7d: the 1 km Nigerian LIO sites) also put Meta's tree heights and Google's
+building heights on the truth (tools/fine_detail.py).
 
 Check the result with tools/check_site.py.
 """
@@ -59,6 +61,9 @@ def fetch(site, repin=False):
     if is_global(site):
         import global_terrain as gt
         pins = gt.fetch(site, lock.get(name, {}), repin)
+        if site.get("detail"):                 # R3.7d: trees and buildings for the fine LIO sites
+            import fine_detail
+            pins = fine_detail.fetch(site, pins)
         lock = st.read_lock()                  # another site may have been pinned meanwhile
         lock[name] = pins
         st.write_lock(lock)
@@ -217,13 +222,17 @@ def build_photo(site, pins, px=2048):
 
 CODE = [ROOT / "tools" / f for f in ("make_site.py", "make_sim_world.py", "swiss_terrain.py")]
 CODE_GLOBAL = CODE + [ROOT / "tools" / "global_terrain.py"]
+CODE_DETAIL = CODE_GLOBAL + [ROOT / "tools" / "fine_detail.py"]
 
 
 BUILD_KEYS = ("centre", "size_m", "grid", "map_m", "truth")    # what shapes the world (not its name)
 
 
 def site_def(site):
-    return json.dumps({k: site[k] for k in BUILD_KEYS}, sort_keys=True, separators=(",", ":"))
+    d = {k: site[k] for k in BUILD_KEYS}
+    if site.get("detail"):          # R3.7d; left out when absent, so older sites' definitions are unchanged
+        d["detail"] = site["detail"]
+    return json.dumps(d, sort_keys=True, separators=(",", ":"))
 
 
 def is_current(site):
@@ -233,7 +242,7 @@ def is_current(site):
     if not info.exists() or not sdf.exists():
         return False
     built = dict(l.split("=", 1) for l in info.read_text().split("\n") if "=" in l).get("site_def")
-    code = CODE_GLOBAL if is_global(site) else CODE
+    code = (CODE_DETAIL if site.get("detail") else CODE_GLOBAL) if is_global(site) else CODE
     return built == site_def(site) and all(sdf.stat().st_mtime > c.stat().st_mtime for c in code)
 
 

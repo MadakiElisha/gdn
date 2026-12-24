@@ -20,7 +20,8 @@ One PASS or FAIL line per check; exit 0 only if all pass. What it checks:
     Skipped on flat sites, where a shift changes nothing;
   - the take-off pad is level (heights within 15 m of the centre span under 2 m);
   - the world was built from these maps (world_info.txt), with its files and a draped
-    photo that isn't blank.
+    photo that isn't blank (std over 5: a failed fetch is a flat fill; 1 km of unbroken
+    mangrove canopy is 7.7).
 The physics and radar checks run separately on the world:
   python3 tools/check_sim_world.py --world-dir data/sim/<site>
   python3 tools/check_sim_radar.py --world-dir data/sim/<site>     (GPU)
@@ -141,10 +142,19 @@ def check_site(site, ck, rng):
     i = rng.integers(0, hdr["ny"], 400)
     j = rng.integers(0, hdr["nx"], 400)
     ref = truth_at(site, lock, hdr["lat0"] + i * hdr["dlat"], hdr["lon0"] + j * hdr["dlon"])
+    src = 'AW3D30' if site['truth'] == 'aw3d30' else 'swisstopo ' + site['truth']
+    if site.get("detail"):          # R3.7d: AW3D30 plus the trees and buildings, less their 30 m mean
+        import fine_detail
+        off, d, canopy, build, _ = fine_detail.offset(site, lock[name], hdr["lat0"], hdr["lon0"], hdr["dlat"],
+                                                      hdr["dlon"], hdr["nx"])
+        ref = ref + off[i, j]
+        src += " with " + " and ".join(site["detail"])
+        ck(float(d.max()) > 3.0, "the fine detail is there (trees or buildings over 3 m)",
+           f"trees on {100 * (canopy > 2).mean():.1f}% up to {canopy.max():.0f} m, "
+           f"buildings on {100 * (build > 0).mean():.1f}% up to {build.max():.0f} m")
     err = np.abs(alt[i, j] - ref)
     ck(np.nanmax(err) < 0.05 and not np.isnan(ref).any(),
-       f"truth map matches {'AW3D30' if site['truth'] == 'aw3d30' else 'swisstopo ' + site['truth']} "
-       "at 400 random points (5 cm)",
+       f"truth map matches {src} at 400 random points (5 cm)",
        f"max |diff| {np.nanmax(err):.3f} m")
 
     # Onboard map.
@@ -223,7 +233,8 @@ def check_site(site, ck, rng):
         from PIL import Image
         img = np.asarray(Image.open(w / "photo.png").convert("RGB"), dtype=np.float64)
         black = float(np.mean(img.sum(axis=2) < 3))
-        ck(img.std() > 10 and black < 0.02, "the draped photo isn't blank",
+        # Over 5: a failed fetch is one flat fill; 1 km of unbroken mangrove (ng_niger_delta_fine) is 7.7.
+        ck(img.std() > 5 and black < 0.02, "the draped photo isn't blank",
            f"{img.shape[1]}x{img.shape[0]} px, std {img.std():.0f}, {100 * black:.1f}% black")
 
 

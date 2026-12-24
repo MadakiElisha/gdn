@@ -1,0 +1,29 @@
+flight                  lost s  var median   var max  1σ max  error max
+lio_ng_abuja_c10           460    0.0000 m²    0.00 m²   0.0 m     0.1 km
+lio_ng_abuja_c20           356    0.0000 m²    0.00 m²   0.0 m     0.1 km
+lio_ng_abuja_c30           496    0.0755 m²    1.46 m²   1.2 m   251.3 km
+lio_ng_abuja_c40           443    0.0000 m²   36.61 m²   6.1 m    25.2 km
+lio_ng_jos_c10             445    0.0000 m²    0.08 m²   0.3 m    66.1 km
+lio_ng_jos_c20             480    0.0025 m²    0.11 m²   0.3 m    74.2 km
+lio_ng_jos_c30             492    0.0755 m²    1.17 m²   1.1 m    95.1 km
+lio_ng_jos_c40             442    0.0000 m²   41.82 m²   6.5 m   212.7 km
+lio_ng_kaduna_c10          477    0.0000 m²    0.02 m²   0.1 m     5.8 km
+lio_ng_kaduna_c20          479    0.0000 m²    0.10 m²   0.3 m    41.0 km
+lio_ng_kaduna_c30          491    0.1072 m²    1.73 m²   1.3 m   982.7 km
+lio_ng_kaduna_c40           55    0.0002 m²   41.98 m²   6.5 m    33.0 km
+lio_ng_kainji_c10          433    0.0000 m²    0.00 m²   0.0 m     0.6 km
+lio_ng_kainji_c20          465    0.0000 m²    0.00 m²   0.0 m     0.9 km
+lio_ng_kainji_c30          491    0.1608 m²    1.75 m²   1.3 m   183.4 km
+lio_ng_kainji_c40          442    0.0000 m²   41.85 m²   6.5 m    70.7 km
+lio_ng_mambilla_c10        458    0.0117 m²    0.14 m²   0.4 m   121.4 km
+lio_ng_mambilla_c20        472    0.0162 m²    0.15 m²   0.4 m   462.3 km
+lio_ng_mambilla_c30        489    0.1015 m²    1.26 m²   1.1 m   563.3 km
+lio_ng_mambilla_c40        371    0.0020 m²   10.39 m²   3.2 m   143.2 km
+lio_ng_niger_delta_c10       0   never lost: error at most 3.5 m
+lio_ng_niger_delta_c20       0   never lost: error at most 19.8 m
+lio_ng_niger_delta_c30     481    0.1007 m²    1.17 m²   1.1 m   764.1 km
+lio_ng_niger_delta_c40     442    0.0000 m²   41.91 m²   6.5 m    63.7 km
+lio_ng_sambisa_c10          58    0.0000 m²    0.00 m²   0.0 m     0.1 km
+lio_ng_sambisa_c20          39    0.0000 m²    0.00 m²   0.0 m     0.1 km
+lio_ng_sambisa_c30         491    0.5988 m²    4.85 m²   2.2 m   286.2 km
+lio_ng_sambisa_c40         443    0.0007 m²   42.71 m²   6.5 m   457.1 km
