@@ -35,6 +35,21 @@ nigeria: &nigeria
   map_m: 20000
   truth: aw3d30
 
+# The fine Nigerian sites for LIO (R3.7d), merged into each ng_<site>_fine entry (<<:
+# *nigeria_fine): 1 km on the same 1025 grid as the Swiss fine sites (0.98 m cells, the same
+# mesh load on Gazebo), around the same pads. AW3D30 alone is 30 m, too smooth for a lidar
+# (TEST-048), so the truth gets Meta's canopy heights (1.2 m) and Google Open Buildings 2.5D
+# building heights (0.5 m pixels, 2023) on top, with their 30 m mean taken out so AW3D30's
+# own smeared trees and roofs aren't counted twice (tools/fine_detail.py). Both are modelled
+# from satellite imagery, not surveyed: plausible detail, not the ground as it is. The photo
+# stays Sentinel-2's 10 m.
+nigeria_fine: &nigeria_fine
+  size_m: 1000
+  grid: 1025            # 1000 m / 1024 = 0.98 m
+  map_m: 20000
+  truth: aw3d30
+  detail: [canopy, buildings]
+
 sites:
   ch_zermatt:
     class: mountain
@@ -139,3 +154,40 @@ sites:
     class: open water
     place: Kainji Lake, west shore (Niger State)
     centre: [10.1284, 4.4994]   # 3 m above the lake, which covers 43% of the world's terrain (57% in the photo); GDN's map has it 9 m lower (another year's level)
+
+  # ---- Nigeria, fine (R3.7d; 1 km for the LIO sweep, see "nigeria_fine" above) ----------
+  ng_abuja_fine:
+    <<: *nigeria_fine
+    class: built-up, fine (R3.7d)
+    place: Abuja, 1 km around the sports field, with trees and buildings
+    centre: [9.0873, 7.5125]    # as ng_abuja
+  ng_kaduna_fine:
+    <<: *nigeria_fine
+    class: farmland, fine (R3.7d)
+    place: Kaduna plains, 1 km of farmland, with trees and buildings
+    centre: [10.4000, 7.3305]   # as ng_kaduna
+  ng_jos_fine:
+    <<: *nigeria_fine
+    class: rocky plateau, fine (R3.7d)
+    place: Jos Plateau, 1 km, with trees and buildings
+    centre: [9.90491, 8.98514]  # 32 m from ng_jos: the nearest level pad on the 1 m grid
+  ng_sambisa_fine:
+    <<: *nigeria_fine
+    class: flat, wooded, fine (R3.7d)
+    place: Sambisa Forest, 1 km, with trees and buildings
+    centre: [11.1992, 13.3995]  # as ng_sambisa
+  ng_niger_delta_fine:
+    <<: *nigeria_fine
+    class: water and mangrove, fine (R3.7d)
+    place: Niger Delta creeks, 1 km, with trees and buildings
+    centre: [4.4954, 6.2505]    # as ng_niger_delta
+  ng_mambilla_fine:
+    <<: *nigeria_fine
+    class: mountain, fine (R3.7d)
+    place: Mambilla Plateau, 1 km of the valley floor below the escarpment, with trees and buildings
+    centre: [6.7306, 11.1522]   # as ng_mambilla
+  ng_kainji_fine:
+    <<: *nigeria_fine
+    class: open water, fine (R3.7d)
+    place: Kainji Lake west shore, 1 km, with trees and buildings
+    centre: [10.1284, 4.4994]   # as ng_kainji

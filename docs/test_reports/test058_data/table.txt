@@ -1,0 +1,65 @@
+1. Flights (height above the surface, trees and roofs included; airborne, from the truth)
+
+flight                       h median   h p10-p90  err 60 s  yaw 60 s  lost at    end err rtf_min_30s
+lio_ng_abuja_c10               13.8 m 10.7-16.6 m    86.5 m   -13.2 °     32 s     0.1 km      0.9995
+lio_ng_abuja_c20               20.5 m 19.6-23.5 m    74.3 m     1.0 °     16 s     0.0 km      0.9996
+lio_ng_abuja_c30               30.5 m 29.5-33.5 m  2792.7 m    -6.1 °     11 s   251.3 km      0.9983
+lio_ng_abuja_c40               40.4 m 39.2-43.4 m   891.2 m   -12.1 °     70 s    25.2 km      0.9998
+lio_ng_jos_c10                 12.3 m 10.8-15.8 m    66.5 m     7.7 °     49 s    66.1 km      0.9986
+lio_ng_jos_c20                 20.7 m 20.1-21.5 m   206.7 m    41.4 °     19 s    74.2 km      0.9995
+lio_ng_jos_c30                 30.6 m 30.0-31.5 m  3724.2 m   -17.3 °     15 s    95.2 km      0.9998
+lio_ng_jos_c40                 40.6 m 39.9-41.5 m   478.4 m     8.5 °     70 s   212.7 km      0.9950
+lio_ng_kaduna_c10              11.6 m 10.7-14.6 m   312.1 m    59.0 °     17 s     5.8 km      0.9999
+lio_ng_kaduna_c20              20.4 m 20.0-21.0 m   271.3 m    -9.1 °     20 s    41.0 km      0.9994
+lio_ng_kaduna_c30              30.4 m 30.0-31.0 m  3909.8 m  -134.0 °     15 s   982.7 km      0.9971
+lio_ng_kaduna_c40              40.5 m 40.0-41.0 m  2088.8 m  -110.9 °    458 s    33.0 km      0.9989
+lio_ng_kainji_c10              11.9 m 10.6-15.5 m   123.3 m   -30.5 °     33 s     0.6 km      0.9998
+lio_ng_kainji_c20              20.3 m 20.0-21.0 m   180.3 m   -45.7 °     26 s     0.7 km      0.9995
+lio_ng_kainji_c30              30.4 m 30.1-31.0 m   328.7 m   -57.2 °     15 s   183.4 km      1.0000
+lio_ng_kainji_c40              40.3 m 39.9-40.9 m  1478.6 m    20.5 °     70 s    70.5 km      0.9998
+lio_ng_mambilla_c10            19.0 m 13.2-30.6 m   692.9 m    21.8 °     38 s   121.4 km      0.9980
+lio_ng_mambilla_c20            21.6 m 19.9-30.5 m   409.0 m   146.9 °     31 s   462.3 km      0.9995
+lio_ng_mambilla_c30            31.3 m 29.6-37.3 m  2259.8 m   161.6 °     22 s   563.3 km      0.9999
+lio_ng_mambilla_c40            41.2 m 39.5-47.3 m  2732.9 m    -7.4 °    147 s   143.2 km      0.9991
+lio_ng_niger_delta_c10         13.1 m 11.1-18.1 m     1.8 m     0.6 °      - s     0.0 km      0.9990
+lio_ng_niger_delta_c20         20.4 m 19.6-23.2 m     1.4 m    -0.2 °      - s     0.0 km      0.9995
+lio_ng_niger_delta_c30         30.4 m 29.4-33.0 m  5259.3 m   123.7 °     26 s   764.1 km      0.9998
+lio_ng_niger_delta_c40         40.3 m 39.3-43.0 m  1417.1 m    -2.2 °     70 s    63.7 km      0.9999
+lio_ng_sambisa_c10             12.0 m 10.8-13.1 m     3.1 m     1.5 °    438 s     0.1 km      0.9990
+lio_ng_sambisa_c20             20.2 m 19.3-21.1 m     3.8 m     1.1 °    363 s     0.0 km      0.9999
+lio_ng_sambisa_c30             30.1 m 29.2-31.1 m  5036.0 m   137.0 °     16 s   286.2 km      0.9963
+lio_ng_sambisa_c40             40.2 m 39.1-41.1 m   590.3 m     2.2 °     70 s   457.1 km      0.9979
+
+2. 10 s windows that began healthy (297 of the sweep's 28 flights), by height above the surface and flatness within 30 m
+
+                                                   <20 m                                 20-30 m                                 30-40 m                                  >=40 m
+rough (>=4 m)                                          -       n   5, broke  20 %, drift   0.2 %                                       -                                       -
+some (1-4 m)           n  49, broke   6 %, drift   0.2 %       n  43, broke   2 %, drift   0.3 %       n   1, broke 100 %, drift  18.4 %                                       -
+flat (<1 m)            n 104, broke  16 %, drift   0.4 %       n  84, broke  15 %, drift   0.5 %       n  11, broke 100 %, drift  63.3 %                                       -
+
+3. The same windows by site, under 30 m only
+
+abuja        n  75, broke  13 %, drift   0.5 %
+jos          n   6, broke  67 %, drift  12.6 %
+kaduna       n  11, broke  64 %, drift  12.7 %
+kainji       n  18, broke  39 %, drift   5.5 %
+mambilla     n   4, broke  75 %, drift  14.0 %
+niger_delta  n  90, broke   0 %, drift   0.2 %
+sambisa      n  81, broke   5 %, drift   0.4 %
+
+4. Nigeria (297 windows) against Switzerland (TEST-049, 139), by flatness
+
+                                                      under 30 m                             30 m and up
+rough (>=4 m)    Nigeria       n   5, broke  20 %, drift   0.2 %                                       -
+                   Swiss       n  38, broke   0 %, drift   0.4 %       n  43, broke  30 %, drift   1.8 %
+some (1-4 m)     Nigeria       n  92, broke   4 %, drift   0.2 %       n   1, broke 100 %, drift  18.4 %
+                   Swiss       n  37, broke   8 %, drift   0.3 %       n  10, broke  60 %, drift  17.5 %
+flat (<1 m)      Nigeria       n 188, broke  16 %, drift   0.5 %       n  11, broke 100 %, drift  63.3 %
+                   Swiss       n   9, broke  78 %, drift  28.2 %       n   2, broke 100 %, drift 104.0 %
+
+5. Nigerian windows under 30 m by objects in view (trees or buildings over 2 m within 30 m)
+
+under 1 %    n  85, broke  39 %, drift   4.0 %   (abuja, jos, kaduna, kainji, mambilla, sambisa)
+1-5 %        n  40, broke   5 %, drift   1.0 %   (abuja, jos, kainji, sambisa)
+5-20 %       n  24, broke   0 %, drift   0.4 %   (abuja, kainji, sambisa)
+20 % and up  n 136, broke   0 %, drift   0.2 %   (abuja, niger_delta, sambisa)

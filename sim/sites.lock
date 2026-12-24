@@ -2750,6 +2750,124 @@
    }
   ]
  },
+ "ng_abuja_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_abuja_fine_ALPSMLC30_N009E007_DSM.tif",
+    "item": "ALPSMLC30_N009E007_DSM",
+    "sha256": "39ca32187e466bb9485240605f6c031e0755f594ba939455a5ce3bcc0278bf2b",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N009E007_DSM.tif",
+    "window": [
+     1822,
+     3263,
+     46,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_abuja_fine_tile_ott_gHH6arc.tif",
+    "item": "geotiffs/104e4_2023_06_30/tile_ott_gHH6arc.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "a8855517c1c64ed7e9448a4924616043684ed56628b02c226ddb9a7f477ad455",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/104e4_2023_06_30/tile_ott_gHH6arc.tif",
+    "window": [
+     19308,
+     19612,
+     2411,
+     2395
+    ]
+   },
+   {
+    "dir": "buildings",
+    "file": "ng_abuja_fine_tile_h_RN9OngCfg.tif",
+    "item": "geotiffs/104dc_2023_06_30/tile_h_RN9OngCfg.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "714abfe214d0f3cfde9b19af1e5817d27a02705527c4007fa975f920269cab62",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/104dc_2023_06_30/tile_h_RN9OngCfg.tif",
+    "window": [
+     19308,
+     23212,
+     2411,
+     1788
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_abuja_fine_1222210321.tif",
+    "item": "1222210321",
+    "sha256": "d83455679b260851eaf53dece8a3188a01d3ef2a85a48d1522465ef315094c78",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222210321.tif",
+    "window": [
+     11578,
+     887,
+     1019,
+     1019
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_abuja_fine_Copernicus_DSM_COG_10_N08_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N08_00_E007_00_DEM",
+    "lat": 8,
+    "lon": 7,
+    "sha256": "81174cc31967abf33353fed93d142da91b348e8e1b591c725e8a4b86c8e196de",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N08_00_E007_00_DEM/Copernicus_DSM_COG_10_N08_00_E007_00_DEM.tif",
+    "window": [
+     1501,
+     0,
+     689,
+     26
+    ]
+   },
+   {
+    "dir": "glo30w",
+    "file": "ng_abuja_fine_Copernicus_DSM_COG_10_N09_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N09_00_E007_00_DEM",
+    "lat": 9,
+    "lon": 7,
+    "sha256": "f67740b5cd6efcef303371ad113e087c9800cdc5127eb0623162f4f7d3214ad9",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_E007_00_DEM/Copernicus_DSM_COG_10_N09_00_E007_00_DEM.tif",
+    "window": [
+     1501,
+     2946,
+     689,
+     654
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_abuja_fine_S2A_T32PLR_20241127T100429_L2A_scl.tif",
+    "file_tci": "ng_abuja_fine_S2A_T32PLR_20241127T100429_L2A_tci.tif",
+    "item": "S2A_T32PLR_20241127T100429_L2A",
+    "pass": "S2A_20241127T100429",
+    "sha256_scl": "50c0954310f4faef36df6ee3b8e16cd7d58c82b4d68f16bf0128180521be8bdc",
+    "sha256_tci": "3138c2f0ae65548c7c761e66d368a0e4ae238369050b96cec1c7a1ce2c828ecd",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/LR/2024/11/S2A_T32PLR_20241127T100429_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/LR/2024/11/S2A_T32PLR_20241127T100429_L2A/TCI.tif",
+    "window_scl": [
+     1791,
+     4725,
+     71,
+     70
+    ],
+    "window_tci": [
+     3582,
+     9450,
+     141,
+     140
+    ]
+   }
+  ]
+ },
  "ng_jos": {
   "aw3d30": [
    {
@@ -2902,6 +3020,132 @@
    }
   ]
  },
+ "ng_jos_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_jos_fine_ALPSMLC30_N009E008_DSM.tif",
+    "item": "ALPSMLC30_N009E008_DSM",
+    "sha256": "60d60dc47cbeb7cc6f05c5c6ed03da9ac366e1a51c2b7320c9f5ef5f61f61a86",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N009E008_DSM.tif",
+    "window": [
+     3523,
+     318,
+     47,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_jos_fine_tile_PFSoPVl473E.tif",
+    "item": "geotiffs/10534_2023_06_30/tile_PFSoPVl473E.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "8b27c7762e1a6cc7f1e815075887686048095298cfb111960c601be437f2cb1f",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/10534_2023_06_30/tile_PFSoPVl473E.tif",
+    "window": [
+     10819,
+     15489,
+     2400,
+     2385
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_jos_fine_1222211023.tif",
+    "item": "1222211023",
+    "sha256": "5b1880699540807c9ab4602e7250ff450c590cd972f282b4d36221423be69ff6",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222211023.tif",
+    "window": [
+     17771,
+     21897,
+     1021,
+     1020
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_jos_fine_Copernicus_DSM_COG_10_N09_00_E008_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N09_00_E008_00_DEM",
+    "lat": 9,
+    "lon": 8,
+    "sha256": "ac5950beae0f97f33e4a553293ddd324e95f863c72710dee746de4dd8c28fd85",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_E008_00_DEM/Copernicus_DSM_COG_10_N09_00_E008_00_DEM.tif",
+    "window": [
+     3202,
+     2,
+     398,
+     680
+    ]
+   },
+   {
+    "dir": "glo30w",
+    "file": "ng_jos_fine_Copernicus_DSM_COG_10_N09_00_E009_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N09_00_E009_00_DEM",
+    "lat": 9,
+    "lon": 9,
+    "sha256": "5ff5f9bdc22aac6bde8be551a50659b15f479bbaa399d27eaabbd7da268eef56",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_E009_00_DEM/Copernicus_DSM_COG_10_N09_00_E009_00_DEM.tif",
+    "window": [
+     0,
+     2,
+     292,
+     680
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_jos_fine_S2C_T32PMR_20241114T095518_L2A_scl.tif",
+    "file_tci": "ng_jos_fine_S2C_T32PMR_20241114T095518_L2A_tci.tif",
+    "item": "S2C_T32PMR_20241114T095518_L2A",
+    "pass": "S2C_20241114T095518",
+    "sha256_scl": "7266e6167e3f1a0c313e1ff67edf179b320d3a149b92bc22fa143faf77e45fd7",
+    "sha256_tci": "7c14c7d70fc682d840db54ed985acd58fc7ab67bd758b38d53ce8db16bfa47e0",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/MR/2024/11/S2C_T32PMR_20241114T095518_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/MR/2024/11/S2C_T32PMR_20241114T095518_L2A/TCI.tif",
+    "window_scl": [
+     4885,
+     220,
+     71,
+     71
+    ],
+    "window_tci": [
+     9771,
+     441,
+     141,
+     140
+    ]
+   },
+   {
+    "file_scl": "ng_jos_fine_S2C_T32PMS_20241114T095518_L2A_scl.tif",
+    "file_tci": "ng_jos_fine_S2C_T32PMS_20241114T095518_L2A_tci.tif",
+    "item": "S2C_T32PMS_20241114T095518_L2A",
+    "pass": "S2C_20241114T095518",
+    "sha256_scl": "990b253ccaae658ca0cc950bd5242632bde5322f621a79f7f18501afa75d0a3d",
+    "sha256_tci": "12513337ee3fc02e3419e77702e6095ef5cc85585054201112144df5f13c4505",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/MS/2024/11/S2C_T32PMS_20241114T095518_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/MS/2024/11/S2C_T32PMS_20241114T095518_L2A/TCI.tif",
+    "window_scl": [
+     4885,
+     5218,
+     71,
+     71
+    ],
+    "window_tci": [
+     9771,
+     10437,
+     141,
+     140
+    ]
+   }
+  ]
+ },
  "ng_kaduna": {
   "aw3d30": [
    {
@@ -2956,6 +3200,95 @@
      4468,
      1047,
      1040
+    ]
+   }
+  ]
+ },
+ "ng_kaduna_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_kaduna_fine_ALPSMLC30_N010E007_DSM.tif",
+    "item": "ALPSMLC30_N010E007_DSM",
+    "sha256": "a781dc6374a74622c952334bfcff506c04eabbf762a0ea3cda44d416e1502c25",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N010E007_DSM.tif",
+    "window": [
+     1166,
+     2137,
+     47,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_kaduna_fine_tile_QlzTg6o7DG8.tif",
+    "item": "geotiffs/104d4_2023_06_30/tile_QlzTg6o7DG8.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "c5c86d583c9227c995e06d031fd201812b58d27e793a85995c7900324cedbbf9",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/104d4_2023_06_30/tile_QlzTg6o7DG8.tif",
+    "window": [
+     5725,
+     17394,
+     2414,
+     2399
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_kaduna_fine_1222210120.tif",
+    "item": "1222210120",
+    "sha256": "921ae6fce984ad11fa23f5f91932cc25ebe2c7f63e1b640e306716d3194232e3",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222210120.tif",
+    "window": [
+     27381,
+     7811,
+     1022,
+     1023
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_kaduna_fine_Copernicus_DSM_COG_10_N10_00_E007_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N10_00_E007_00_DEM",
+    "lat": 10,
+    "lon": 7,
+    "sha256": "90b7586a78edd9c52291b0ea6263a24c565ed0040806624f060deb1effeadc27",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N10_00_E007_00_DEM/Copernicus_DSM_COG_10_N10_00_E007_00_DEM.tif",
+    "window": [
+     845,
+     1820,
+     691,
+     681
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_kaduna_fine_S2B_T32PLS_20250111T095826_L2A_scl.tif",
+    "file_tci": "ng_kaduna_fine_S2B_T32PLS_20250111T095826_L2A_tci.tif",
+    "item": "S2B_T32PLS_20250111T095826_L2A",
+    "pass": "S2B_20250111T095826",
+    "sha256_scl": "d6165bcf97a46292ee6bad3268eae9dbe17b9d6ebb5fafc8c000a217a53871f5",
+    "sha256_tci": "b1397632160d30de35302f337f1eb4cb4b8704757099c773da5ed1a3c4f7a9d8",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/LS/2025/1/S2B_T32PLS_20250111T095826_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/P/LS/2025/1/S2B_T32PLS_20250111T095826_L2A/TCI.tif",
+    "window_scl": [
+     826,
+     2459,
+     71,
+     70
+    ],
+    "window_tci": [
+     1653,
+     4918,
+     141,
+     140
     ]
    }
   ]
@@ -3018,6 +3351,109 @@
    }
   ]
  },
+ "ng_kainji_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_kainji_fine_ALPSMLC30_N010E004_DSM.tif",
+    "item": "ALPSMLC30_N010E004_DSM",
+    "sha256": "a545fd25ca72d283ae26e7c2d4f42e1f1967683e09b3090833e49599c4f92637",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N010E004_DSM.tif",
+    "window": [
+     1774,
+     3115,
+     47,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_kainji_fine_tile_xmklzS08G8I.tif",
+    "item": "geotiffs/10354_2023_06_30/tile_xmklzS08G8I.tif",
+    "manifest": "11_EPSG_32631_2023_06_30.json",
+    "sha256": "45817f0a9b992abe1b3002e184d5849dc2225f1686786e1770272d5ba634b857",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/10354_2023_06_30/tile_xmklzS08G8I.tif",
+    "window": [
+     0,
+     14948,
+     2239,
+     2396
+    ]
+   },
+   {
+    "dir": "buildings",
+    "file": "ng_kainji_fine_tile_8K3vyYCpg-M.tif",
+    "item": "geotiffs/10354_2023_06_30/tile_8K3vyYCpg-M.tif",
+    "manifest": "11_EPSG_32631_2023_06_30.json",
+    "sha256": "8fa483f610b3041a1f71f0c259918c022dc308702020cd32f2dc68afdc1e952f",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/10354_2023_06_30/tile_8K3vyYCpg-M.tif",
+    "window": [
+     24827,
+     14948,
+     173,
+     2396
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_kainji_fine_1222201122.tif",
+    "item": "1222201122",
+    "sha256": "6e4777e49fe405385c7d585e2749db91ffb5b9c38e07bf5b6abb5b527b633042",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222201122.tif",
+    "window": [
+     25648,
+     770,
+     1021,
+     1022
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_kainji_fine_Copernicus_DSM_COG_10_N10_00_E004_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N10_00_E004_00_DEM",
+    "lat": 10,
+    "lon": 4,
+    "sha256": "f21d91068b7ba8f13b84ac91d7203b8f1c9bef6cdfa34b8ee7120876fde457b2",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N10_00_E004_00_DEM/Copernicus_DSM_COG_10_N10_00_E004_00_DEM.tif",
+    "window": [
+     1453,
+     2798,
+     691,
+     680
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_kainji_fine_S2B_T31PFM_20241125T101800_L2A_scl.tif",
+    "file_tci": "ng_kainji_fine_S2B_T31PFM_20241125T101800_L2A_tci.tif",
+    "item": "S2B_T31PFM_20241125T101800_L2A",
+    "pass": "S2B_20241125T101800",
+    "sha256_scl": "7b483322dd35dfd7ceaf67ddbef00f4444d61f41862516a5d3792d2b6ecbe4e9",
+    "sha256_tci": "f0421f2b3f4f01ff6f8200fb10f449ec366ef2244e2fae3d01b1477d48fb69a7",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/P/FM/2024/11/S2B_T31PFM_20241125T101800_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/P/FM/2024/11/S2B_T31PFM_20241125T101800_L2A/TCI.tif",
+    "window_scl": [
+     3178,
+     3965,
+     72,
+     71
+    ],
+    "window_tci": [
+     6357,
+     7931,
+     142,
+     141
+    ]
+   }
+  ]
+ },
  "ng_mambilla": {
   "aw3d30": [
    {
@@ -3072,6 +3508,109 @@
      5035,
      1046,
      1039
+    ]
+   }
+  ]
+ },
+ "ng_mambilla_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_mambilla_fine_ALPSMLC30_N006E011_DSM.tif",
+    "item": "ALPSMLC30_N006E011_DSM",
+    "sha256": "e4c2ba5b1be0895d3ab7f8b629c681850875f6f5542a7895315df7997e0da0e4",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N006E011_DSM.tif",
+    "window": [
+     525,
+     947,
+     46,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_mambilla_fine_tile_7hxnkxXpk8I.tif",
+    "item": "geotiffs/10f64_2023_06_30/tile_7hxnkxXpk8I.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "5114123afd7459f58db1665ac7c73092c1a1cae1a5b0827f029b00bc1ae31144",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/10f64_2023_06_30/tile_7hxnkxXpk8I.tif",
+    "window": [
+     16772,
+     0,
+     2413,
+     759
+    ]
+   },
+   {
+    "dir": "buildings",
+    "file": "ng_mambilla_fine_tile_L1E4NoDRgHk.tif",
+    "item": "geotiffs/10f64_2023_06_30/tile_L1E4NoDRgHk.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "a559ac9f879d64bd6511c4960cd13cbf31ecec4805ac0f424734ae250f0f38ee",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/10f64_2023_06_30/tile_L1E4NoDRgHk.tif",
+    "window": [
+     16772,
+     23362,
+     2413,
+     1638
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_mambilla_fine_1222213311.tif",
+    "item": "1222213311",
+    "sha256": "319de513bcd8d9c2e66bef740e838686e3b5c45db4736f233eab00444a200528",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222213311.tif",
+    "window": [
+     23146,
+     26068,
+     1013,
+     1013
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_mambilla_fine_Copernicus_DSM_COG_10_N06_00_E011_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N06_00_E011_00_DEM",
+    "lat": 6,
+    "lon": 11,
+    "sha256": "59f5e5ca4af9e32afe4205efb279991d1c3fd68aa2389dc65f61fef4d2bb1653",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N06_00_E011_00_DEM/Copernicus_DSM_COG_10_N06_00_E011_00_DEM.tif",
+    "window": [
+     206,
+     630,
+     685,
+     680
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_mambilla_fine_S2A_T32NQN_20250110T093737_L2A_scl.tif",
+    "file_tci": "ng_mambilla_fine_S2A_T32NQN_20250110T093737_L2A_tci.tif",
+    "item": "S2A_T32NQN_20250110T093737_L2A",
+    "pass": "S2A_20250110T093737",
+    "sha256_scl": "74c6ce6af4d0e1582958f92c09a4d012c05469ce160eeb2d697f87553b717c0a",
+    "sha256_tci": "c7028129824467fca5ec887323c40001ef1b4bc12a90e23524893ba2d779831e",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/N/QN/2025/1/S2A_T32NQN_20250110T093737_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/N/QN/2025/1/S2A_T32NQN_20250110T093737_L2A/TCI.tif",
+    "window_scl": [
+     1861,
+     2742,
+     72,
+     71
+    ],
+    "window_tci": [
+     3723,
+     5484,
+     142,
+     141
     ]
    }
   ]
@@ -3200,6 +3739,117 @@
    }
   ]
  },
+ "ng_niger_delta_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_niger_delta_fine_ALPSMLC30_N004E006_DSM.tif",
+    "item": "ALPSMLC30_N004E006_DSM",
+    "sha256": "dd22150665758278ef02cbb145d91670258aa9a1acd940ea380e9267629d0f3a",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N004E006_DSM.tif",
+    "window": [
+     879,
+     1793,
+     46,
+     47
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_niger_delta_fine_tile_8GVuRlPJDEI.tif",
+    "item": "geotiffs/106a4_2023_06_30/tile_8GVuRlPJDEI.tif",
+    "manifest": "11_EPSG_32632_2023_06_30.json",
+    "sha256": "d71e99a2addf9163965866dd48a1a19a1928fa1ede45364131bdd008740a751e",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/106a4_2023_06_30/tile_8GVuRlPJDEI.tif",
+    "window": [
+     18194,
+     18488,
+     2412,
+     2396
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_niger_delta_fine_1222230023.tif",
+    "item": "1222230023",
+    "sha256": "ec43aaa5ee8d1a252c5e1bd5fe6e1a720c600d6005acce913ac54fdff24d7002",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222230023.tif",
+    "window": [
+     25028,
+     6047,
+     1009,
+     1009
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_niger_delta_fine_Copernicus_DSM_COG_10_N04_00_E006_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N04_00_E006_00_DEM",
+    "lat": 4,
+    "lon": 6,
+    "sha256": "c5abfce89420ef4c46d46f8987c410798c15b73bd8f25d3326ff6561fe1e21a0",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N04_00_E006_00_DEM/Copernicus_DSM_COG_10_N04_00_E006_00_DEM.tif",
+    "window": [
+     561,
+     1477,
+     682,
+     680
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_niger_delta_fine_S2B_T31NHF_20250111T095826_L2A_scl.tif",
+    "file_tci": "ng_niger_delta_fine_S2B_T31NHF_20250111T095826_L2A_tci.tif",
+    "item": "S2B_T31NHF_20250111T095826_L2A",
+    "pass": "S2B_20250111T095826",
+    "sha256_scl": "04b382fde79b64fa7c3bc505ab754334c715fc7513a0ce9c9b445adc3bcbdeda",
+    "sha256_tci": "9e7262383538d9e781d7d365ab021ff6a15348616999412d709f2482d88b1a47",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/N/HF/2025/1/S2B_T31NHF_20250111T095826_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/N/HF/2025/1/S2B_T31NHF_20250111T095826_L2A/TCI.tif",
+    "window_scl": [
+     3005,
+     5080,
+     71,
+     71
+    ],
+    "window_tci": [
+     6010,
+     10161,
+     142,
+     140
+    ]
+   },
+   {
+    "file_scl": "ng_niger_delta_fine_S2B_T31NHE_20250111T095826_L2A_scl.tif",
+    "file_tci": "ng_niger_delta_fine_S2B_T31NHE_20250111T095826_L2A_tci.tif",
+    "item": "S2B_T31NHE_20250111T095826_L2A",
+    "pass": "S2B_20250111T095826",
+    "sha256_scl": "2db4415a231d0df8841d59139e80c71d7ad7451e1aabb75083d0152e8dd76c8c",
+    "sha256_tci": "1ed43fc02d494607ad97e402a3094dd74f8a016c8ba4cb8321ff17af7e03a0aa",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/N/HE/2025/1/S2B_T31NHE_20250111T095826_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/N/HE/2025/1/S2B_T31NHE_20250111T095826_L2A/TCI.tif",
+    "window_scl": [
+     3005,
+     82,
+     71,
+     71
+    ],
+    "window_tci": [
+     6010,
+     165,
+     142,
+     140
+    ]
+   }
+  ]
+ },
  "ng_sambisa": {
   "aw3d30": [
    {
@@ -3254,6 +3904,95 @@
      5634,
      1047,
      1040
+    ]
+   }
+  ]
+ },
+ "ng_sambisa_fine": {
+  "aw3d30": [
+   {
+    "dir": "aw3d30",
+    "file": "ng_sambisa_fine_ALPSMLC30_N011E013_DSM.tif",
+    "item": "ALPSMLC30_N011E013_DSM",
+    "sha256": "7c193a01f546ba58c9334fa90e13b03d252ff7832d95f1a4ba1985aeaa4b5a47",
+    "url": "https://ai4edataeuwest.blob.core.windows.net/alos-dem/AW3D30_global/ALPSMLC30_N011E013_DSM.tif",
+    "window": [
+     1415,
+     2860,
+     47,
+     46
+    ]
+   }
+  ],
+  "buildings": [
+   {
+    "dir": "buildings",
+    "file": "ng_sambisa_fine_tile_5QAKsBUvxNQ.tif",
+    "item": "geotiffs/11034_2023_06_30/tile_5QAKsBUvxNQ.tif",
+    "manifest": "11_EPSG_32633_2023_06_30.json",
+    "sha256": "8ec96f36ec615d814c2feeea1371714cbf50c56501bf751ec9b4ea1cd1a18d93",
+    "url": "/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/11034_2023_06_30/tile_5QAKsBUvxNQ.tif",
+    "window": [
+     8202,
+     11010,
+     2414,
+     2399
+    ]
+   }
+  ],
+  "canopy": [
+   {
+    "dir": "canopy",
+    "file": "ng_sambisa_fine_1222122332.tif",
+    "item": "1222122332",
+    "sha256": "64a83c6a072779798780e42c9c666a8e263f1bfc072066f6af41e8b288e76b4f",
+    "url": "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1222122332.tif",
+    "window": [
+     3227,
+     30279,
+     1026,
+     1026
+    ]
+   }
+  ],
+  "glo30": [
+   {
+    "dir": "glo30w",
+    "file": "ng_sambisa_fine_Copernicus_DSM_COG_10_N11_00_E013_00_DEM.tif",
+    "item": "Copernicus_DSM_COG_10_N11_00_E013_00_DEM",
+    "lat": 11,
+    "lon": 13,
+    "sha256": "19a447f2e467e9250deb1c79c348825e5bb6106eee3f4e1fe13e9b73e8891298",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N11_00_E013_00_DEM/Copernicus_DSM_COG_10_N11_00_E013_00_DEM.tif",
+    "window": [
+     1092,
+     2543,
+     693,
+     680
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "file_scl": "ng_sambisa_fine_S2B_T33PUN_20241106T094155_L2A_scl.tif",
+    "file_tci": "ng_sambisa_fine_S2B_T33PUN_20241106T094155_L2A_tci.tif",
+    "item": "S2B_T33PUN_20241106T094155_L2A",
+    "pass": "S2B_20241106T094155",
+    "sha256_scl": "28b64b98c177c0bb0aa95e0627fc80134619546d8790f00b34e5439736c69e63",
+    "sha256_tci": "2d006cde47f71021e69c1ecdcc9ade44fae0ccec26a5b9dd92274d9a33b5fee3",
+    "url_scl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/P/UN/2024/11/S2B_T33PUN_20241106T094155_L2A/SCL.tif",
+    "url_tci": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/P/UN/2024/11/S2B_T33PUN_20241106T094155_L2A/TCI.tif",
+    "window_scl": [
+     1227,
+     3042,
+     71,
+     70
+    ],
+    "window_tci": [
+     2454,
+     6084,
+     142,
+     140
     ]
    }
   ]

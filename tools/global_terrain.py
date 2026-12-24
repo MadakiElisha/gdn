@@ -326,10 +326,15 @@ def build_truth(site, pins):
     if holes:
         print(f"warning: {holes} truth cells without data (filled from neighbours)")
         alt = make_site.fill_nan(alt)
+    src = "AW3D30 (30 m)"
+    if site.get("detail"):          # R3.7d's fine sites: trees and buildings on top (tools/fine_detail.py)
+        import fine_detail
+        alt, _ = fine_detail.apply(site, pins, alt, lat0, lon0, dlat, dlon)
+        src += " with " + " and ".join(site["detail"])
     path = st.site_paths(site["name"])["truth"]
     st.write_map(path, alt.astype(np.float32), lat0, lon0, dlat, dlon)
-    print(f"truth map {path.name}: {n}x{n}, cell {site['size_m'] / (n - 1):.2f} m, from AW3D30 "
-          f"(30 m), {np.nanmin(alt):.0f} to {np.nanmax(alt):.0f} m")
+    print(f"truth map {path.name}: {n}x{n}, cell {site['size_m'] / (n - 1):.2f} m, from {src}, "
+          f"{np.nanmin(alt):.0f} to {np.nanmax(alt):.0f} m")
     return path
 
 

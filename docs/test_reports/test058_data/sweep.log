@@ -1,0 +1,126 @@
+lio_sweep: flying lio_ng_abuja_c10 (1 of 28), attempt 1, 14:48
+lio_sweep: lio_ng_abuja_c10: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_abuja_c10: lio_replay: 5075 poses, 5075 scans; scored: horizontal error at the end 67.3 m over 2703 m flown, max 97.3 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_abuja_c10/20261223_134815/lio/report.md
+lio_sweep: lio_ng_abuja_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_abuja_c20 (2 of 28), attempt 1, 15:06
+lio_sweep: lio_ng_abuja_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_abuja_c20: lio_replay: 5189 poses, 5189 scans; scored: horizontal error at the end 27.1 m over 2705 m flown, max 92.6 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_abuja_c20/20261223_140622/lio/report.md
+lio_sweep: lio_ng_abuja_c20: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_abuja_c30 (3 of 28), attempt 1, 15:24
+lio_sweep: lio_ng_abuja_c30: counted (rtf_min_30s 0.998)
+lio_sweep: lio_ng_abuja_c30: lio_replay: 5011 poses, 5011 scans; scored: horizontal error at the end 251261.0 m over 2705 m flown, max 251261.0 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_abuja_c30/20261223_142453/lio/report.md
+lio_sweep: lio_ng_abuja_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_abuja_c40 (4 of 28), attempt 1, 15:43
+lio_sweep: lio_ng_abuja_c40: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_abuja_c40: lio_replay: 830 poses, 830 scans; scored: horizontal error at the end 25221.2 m over 2491 m flown, max 25221.2 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_abuja_c40/20261223_144342/lio/report.md
+lio_sweep: lio_ng_abuja_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_jos_c10 (5 of 28), attempt 1, 16:02
+lio_sweep: lio_ng_jos_c10: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_jos_c10: lio_replay: 5080 poses, 5080 scans; scored: horizontal error at the end 66085.3 m over 2703 m flown, max 66085.3 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_jos_c10/20261223_150251/lio/report.md
+lio_sweep: lio_ng_jos_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_jos_c20 (6 of 28), attempt 1, 16:21
+lio_sweep: lio_ng_jos_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_jos_c20: lio_replay: 5172 poses, 5172 scans; scored: horizontal error at the end 74210.2 m over 2703 m flown, max 74210.2 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_jos_c20/20261223_152101/lio/report.md
+lio_sweep: lio_ng_jos_c20: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_jos_c30 (7 of 28), attempt 1, 16:39
+lio_sweep: lio_ng_jos_c30: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_jos_c30: lio_replay: 5178 poses, 5178 scans; scored: horizontal error at the end 95149.8 m over 2703 m flown, max 95149.8 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_jos_c30/20261223_153929/lio/report.md
+lio_sweep: lio_ng_jos_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_jos_c40 (8 of 28), attempt 1, 16:58
+lio_sweep: lio_ng_jos_c40: counted (rtf_min_30s 0.995)
+lio_sweep: lio_ng_jos_c40: lio_replay: 832 poses, 832 scans; scored: horizontal error at the end 212706.9 m over 2599 m flown, max 212706.9 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_jos_c40/20261223_155818/lio/report.md
+lio_sweep: lio_ng_jos_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_kaduna_c10 (9 of 28), attempt 1, 17:17
+lio_sweep: lio_ng_kaduna_c10: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_kaduna_c10: lio_replay: 5082 poses, 5082 scans; scored: horizontal error at the end 5843.4 m over 2704 m flown, max 5843.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kaduna_c10/20261223_161728/lio/report.md
+lio_sweep: lio_ng_kaduna_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_kaduna_c20 (10 of 28), attempt 1, 17:35
+lio_sweep: lio_ng_kaduna_c20: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_kaduna_c20: lio_replay: 5176 poses, 5176 scans; scored: horizontal error at the end 40981.8 m over 2705 m flown, max 40981.8 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kaduna_c20/20261223_163536/lio/report.md
+lio_sweep: lio_ng_kaduna_c20: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_kaduna_c30 (11 of 28), attempt 1, 17:54
+lio_sweep: lio_ng_kaduna_c30: counted (rtf_min_30s 0.997)
+lio_sweep: lio_ng_kaduna_c30: lio_replay: 5212 poses, 5212 scans; scored: horizontal error at the end 982727.7 m over 2705 m flown, max 982727.7 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kaduna_c30/20261223_165404/lio/report.md
+lio_sweep: lio_ng_kaduna_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_kaduna_c40 (12 of 28), attempt 1, 18:12
+--- resumed 24 Dec 08:41 WAT
+lio_sweep: lio_ng_abuja_c10 (1 of 28) done earlier (20261223_134815)
+lio_sweep: lio_ng_abuja_c20 (2 of 28) done earlier (20261223_140622)
+lio_sweep: lio_ng_abuja_c30 (3 of 28) done earlier (20261223_142453)
+lio_sweep: lio_ng_abuja_c40 (4 of 28) done earlier (20261223_144342)
+lio_sweep: lio_ng_jos_c10 (5 of 28) done earlier (20261223_150251)
+lio_sweep: lio_ng_jos_c20 (6 of 28) done earlier (20261223_152101)
+lio_sweep: lio_ng_jos_c30 (7 of 28) done earlier (20261223_153929)
+lio_sweep: lio_ng_jos_c40 (8 of 28) done earlier (20261223_155818)
+lio_sweep: lio_ng_kaduna_c10 (9 of 28) done earlier (20261223_161728)
+lio_sweep: lio_ng_kaduna_c20 (10 of 28) done earlier (20261223_163536)
+lio_sweep: lio_ng_kaduna_c30 (11 of 28) done earlier (20261223_165404)
+lio_sweep: flying lio_ng_kaduna_c40 (12 of 28), attempt 1, 08:41
+lio_sweep: lio_ng_kaduna_c40: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_kaduna_c40: lio_replay: 781 poses, 781 scans; scored: horizontal error at the end 33044.4 m over 2 m flown, max 33044.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kaduna_c40/20261224_074144/lio/report.md
+lio_sweep: lio_ng_kaduna_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_kainji_c10 (13 of 28), attempt 1, 09:00
+lio_sweep: lio_ng_kainji_c10: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_kainji_c10: lio_replay: 5070 poses, 5070 scans; scored: horizontal error at the end 584.4 m over 2702 m flown, max 584.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kainji_c10/20261224_080053/lio/report.md
+lio_sweep: lio_ng_kainji_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_kainji_c20 (14 of 28), attempt 1, 09:18
+lio_sweep: lio_ng_kainji_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_kainji_c20: lio_replay: 5173 poses, 5173 scans; scored: horizontal error at the end 722.9 m over 2703 m flown, max 877.6 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kainji_c20/20261224_081858/lio/report.md
+lio_sweep: lio_ng_kainji_c20: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_kainji_c30 (15 of 28), attempt 1, 09:37
+lio_sweep: lio_ng_kainji_c30: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_kainji_c30: lio_replay: 5167 poses, 5167 scans; scored: horizontal error at the end 183431.0 m over 2704 m flown, max 183431.0 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kainji_c30/20261224_083726/lio/report.md
+lio_sweep: lio_ng_kainji_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_kainji_c40 (16 of 28), attempt 1, 09:56
+lio_sweep: lio_ng_kainji_c40: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_kainji_c40: lio_replay: 796 poses, 796 scans; scored: horizontal error at the end 70470.4 m over 2489 m flown, max 70662.5 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_kainji_c40/20261224_085614/lio/report.md
+lio_sweep: lio_ng_kainji_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_mambilla_c10 (17 of 28), attempt 1, 10:15
+lio_sweep: lio_ng_mambilla_c10: counted (rtf_min_30s 0.998)
+lio_sweep: lio_ng_mambilla_c10: lio_replay: 5113 poses, 5113 scans; scored: horizontal error at the end 121359.8 m over 2706 m flown, max 121359.8 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_mambilla_c10/20261224_091520/lio/report.md
+lio_sweep: lio_ng_mambilla_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_mambilla_c20 (18 of 28), attempt 1, 10:33
+lio_sweep: lio_ng_mambilla_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_mambilla_c20: lio_replay: 5207 poses, 5207 scans; scored: horizontal error at the end 462283.9 m over 2707 m flown, max 462283.9 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_mambilla_c20/20261224_093335/lio/report.md
+lio_sweep: lio_ng_mambilla_c20: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_mambilla_c30 (19 of 28), attempt 1, 10:52
+lio_sweep: lio_ng_mambilla_c30: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_mambilla_c30: lio_replay: 4960 poses, 4960 scans; scored: horizontal error at the end 563283.0 m over 2708 m flown, max 563283.0 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_mambilla_c30/20261224_095208/lio/report.md
+lio_sweep: lio_ng_mambilla_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_mambilla_c40 (20 of 28), attempt 1, 11:11
+lio_sweep: lio_ng_mambilla_c40: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_mambilla_c40: lio_replay: 1203 poses, 1203 scans; scored: horizontal error at the end 143154.4 m over 1884 m flown, max 143154.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_mambilla_c40/20261224_101106/lio/report.md
+lio_sweep: lio_ng_mambilla_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_niger_delta_c10 (21 of 28), attempt 1, 11:30
+lio_sweep: lio_ng_niger_delta_c10: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_niger_delta_c10: lio_replay: 5143 poses, 5143 scans; scored: horizontal error at the end 2.3 m over 2705 m flown, max 3.5 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_niger_delta_c10/20261224_103024/lio/report.md
+lio_sweep: lio_ng_niger_delta_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_niger_delta_c20 (22 of 28), attempt 1, 11:48
+lio_sweep: lio_ng_niger_delta_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_niger_delta_c20: lio_replay: 5181 poses, 5181 scans; scored: horizontal error at the end 2.9 m over 2701 m flown, max 19.8 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_niger_delta_c20/20261224_104843/lio/report.md
+lio_sweep: lio_ng_niger_delta_c20: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_niger_delta_c30 (23 of 28), attempt 1, 12:07
+lio_sweep: lio_ng_niger_delta_c30: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_niger_delta_c30: lio_replay: 5039 poses, 5039 scans; scored: horizontal error at the end 764148.9 m over 2702 m flown, max 764148.9 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_niger_delta_c30/20261224_110711/lio/report.md
+lio_sweep: lio_ng_niger_delta_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_niger_delta_c40 (24 of 28), attempt 1, 12:25
+lio_sweep: lio_ng_niger_delta_c40: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_niger_delta_c40: lio_replay: 838 poses, 838 scans; scored: horizontal error at the end 63698.4 m over 1261 m flown, max 63698.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_niger_delta_c40/20261224_112600/lio/report.md
+lio_sweep: lio_ng_niger_delta_c40: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_sambisa_c10 (25 of 28), attempt 1, 12:45
+lio_sweep: lio_ng_sambisa_c10: counted (rtf_min_30s 0.999)
+lio_sweep: lio_ng_sambisa_c10: lio_replay: 5115 poses, 5115 scans; scored: horizontal error at the end 70.3 m over 2703 m flown, max 71.5 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_sambisa_c10/20261224_114508/lio/report.md
+lio_sweep: lio_ng_sambisa_c10: bag dropped (2.3 GB)
+lio_sweep: flying lio_ng_sambisa_c20 (26 of 28), attempt 1, 13:03
+lio_sweep: lio_ng_sambisa_c20: counted (rtf_min_30s 1.000)
+lio_sweep: lio_ng_sambisa_c20: lio_replay: 5233 poses, 5233 scans; scored: horizontal error at the end 47.1 m over 2703 m flown, max 66.4 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_sambisa_c20/20261224_120323/lio/report.md
+lio_sweep: lio_ng_sambisa_c20: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_sambisa_c30 (27 of 28), attempt 1, 13:22
+lio_sweep: lio_ng_sambisa_c30: counted (rtf_min_30s 0.996)
+lio_sweep: lio_ng_sambisa_c30: lio_replay: 5274 poses, 5274 scans; scored: horizontal error at the end 286174.5 m over 2703 m flown, max 286174.5 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_sambisa_c30/20261224_122202/lio/report.md
+lio_sweep: lio_ng_sambisa_c30: bag dropped (2.4 GB)
+lio_sweep: flying lio_ng_sambisa_c40 (28 of 28), attempt 1, 13:40
+lio_sweep: lio_ng_sambisa_c40: counted (rtf_min_30s 0.998)
+lio_sweep: lio_ng_sambisa_c40: lio_replay: 807 poses, 807 scans; scored: horizontal error at the end 457083.6 m over 2474 m flown, max 457083.6 m; /home/bf-s2/gdn_workspace/log/r37d/sweep/lio_ng_sambisa_c40/20261224_124053/lio/report.md
+lio_sweep: lio_ng_sambisa_c40: bag dropped (2.4 GB)
+lio_sweep: 28 of 28 done, 14:00
