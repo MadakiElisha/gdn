@@ -1,0 +1,81 @@
+=== pass 1, x500_ng_abuja_fine_lio 21:39
+    20261224_203938: check passed, rtf 0.9948564197917636, CEP95 5 min 36.1 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_abuja_fine_lio/20261224_203938: 517 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 1, x500_ng_kaduna_fine_lio 21:49
+    20261224_204940: check passed, rtf 0.9880291707386134, CEP95 5 min 503.6 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_kaduna_fine_lio/20261224_204940: 518 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 1, x500_ng_jos_fine_lio 21:59
+    20261224_205948: check FAILED, rtf 0.9897089974750048, CEP95 5 min 96.8 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_jos_fine_lio/20261224_205948: 172 s scored, lost at - s; bag dropped (0.9 GB)
+=== pass 1, x500_ng_sambisa_fine_lio 22:09
+    20261224_210948: check passed, rtf 0.9925698482328564, CEP95 5 min 1.4 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_sambisa_fine_lio/20261224_210948: 519 s scored, lost at 330.0 s; bag dropped (2.3 GB)
+=== pass 1, x500_ng_niger_delta_fine_lio 22:19
+    20261224_211951: check passed, rtf 0.9956033899406841, CEP95 5 min 6.0 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_niger_delta_fine_lio/20261224_211951: 518 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 1, x500_ng_mambilla_fine_lio 22:29
+    20261224_212957: check passed, rtf 0.9955762407718138, CEP95 5 min 36.5 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_mambilla_fine_lio/20261224_212957: 522 s scored, lost at - s; bag dropped (2.4 GB)
+=== pass 1, x500_ng_kainji_fine_lio 22:40
+    20261224_214002: check passed, rtf 0.9889875010620246, CEP95 5 min 536.3 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_kainji_fine_lio/20261224_214002: 517 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 1, x500_ng_abuja_fine 22:50
+    20261224_215007: check passed, rtf 0.9998449472056321, CEP95 5 min 1434.3 m
+=== pass 1, x500_ng_kaduna_fine 22:59
+    20261224_215944: check passed, rtf 0.9974895931336574, CEP95 5 min 919.8 m
+=== pass 1, x500_ng_jos_fine 23:09
+    20261224_220920: check passed, rtf 0.9971156135238705, CEP95 5 min 1038.7 m
+=== pass 1, x500_ng_sambisa_fine 23:18
+    20261224_221857: check passed, rtf 0.997105117051811, CEP95 5 min 1923.5 m
+=== pass 1, x500_ng_niger_delta_fine 23:28
+    20261224_222835: check passed, rtf 0.9971420928469652, CEP95 5 min 400.9 m
+=== pass 1, x500_ng_mambilla_fine 23:38
+    20261224_223813: check passed, rtf 0.9881706752243407, CEP95 5 min 2729.7 m
+=== pass 1, x500_ng_kainji_fine 23:47
+    20261224_224754: check passed, rtf 0.994972601143021, CEP95 5 min 739.2 m
+=== pass 2, x500_ng_abuja_fine_lio 23:57
+    20261224_225731: check passed, rtf 0.9942879560204226, CEP95 5 min 14.4 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_abuja_fine_lio/20261224_225731: 517 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_kaduna_fine_lio 00:07
+    20261224_230720: check passed, rtf 0.9922997161238, CEP95 5 min 525.2 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_kaduna_fine_lio/20261224_230720: 518 s scored, lost at 1.0 s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_jos_fine_lio 00:17
+    20261224_231709: check passed, rtf 0.9920725029245802, CEP95 5 min 174.0 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_jos_fine_lio/20261224_231709: 517 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_sambisa_fine_lio 00:26
+    20261224_232657: check passed, rtf 0.9944518786907363, CEP95 5 min 3.5 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_sambisa_fine_lio/20261224_232657: 519 s scored, lost at 389.0 s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_niger_delta_fine_lio 00:36
+    20261224_233646: check passed, rtf 0.9884719057426589, CEP95 5 min 6.3 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_niger_delta_fine_lio/20261224_233646: 519 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_mambilla_fine_lio 00:46
+    20261224_234635: check passed, rtf 0.9912978980172041, CEP95 5 min 770.1 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_mambilla_fine_lio/20261224_234635: 519 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_kainji_fine_lio 00:56
+    20261224_235626: check passed, rtf 0.9956858740089275, CEP95 5 min 724.9 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_kainji_fine_lio/20261224_235626: 518 s scored, lost at - s; bag dropped (2.3 GB)
+=== pass 2, x500_ng_abuja_fine 01:06
+    20261225_000615: check passed, rtf 0.9976580664060759, CEP95 5 min 631.7 m
+=== pass 2, x500_ng_kaduna_fine 01:15
+    20261225_001553: check passed, rtf 0.9955805323759604, CEP95 5 min 1192.5 m
+=== pass 2, x500_ng_jos_fine 01:25
+    20261225_002530: check passed, rtf 0.9974323398635547, CEP95 5 min 931.9 m
+=== pass 2, x500_ng_sambisa_fine 01:35
+    20261225_003507: check passed, rtf 0.99951711891891, CEP95 5 min 1809.1 m
+=== pass 2, x500_ng_niger_delta_fine 01:44
+    20261225_004446: check passed, rtf 0.9995132145713004, CEP95 5 min 402.7 m
+=== pass 2, x500_ng_mambilla_fine 01:54
+    20261225_005423: check passed, rtf 0.9905466161631141, CEP95 5 min 3246.9 m
+=== pass 2, x500_ng_kainji_fine 02:04
+    20261225_010405: check passed, rtf 0.9949949170145493, CEP95 5 min 757.9 m
+=== done 02:13
+--- second invocation 02:13
+=== pass 2, x500_ng_jos_fine_lio 02:13
+    20261225_011358: check FAILED, rtf 0.991104225437374, CEP95 5 min 148.4 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_jos_fine_lio/20261225_011358: 515 s scored, lost at - s; bag dropped (2.3 GB)
+=== done 02:23
+--- third invocation 02:24
+=== pass 2, x500_ng_jos_fine_lio 02:24
+    20261225_012500: check passed, rtf 0.9940794760563205, CEP95 5 min 134.8 m
+cache_lio: /home/bf-s2/gdn_workspace/log/r37d/sitl/x500_ng_jos_fine_lio/20261225_012500: 517 s scored, lost at 5.0 s; bag dropped (2.3 GB)
+=== done 02:34

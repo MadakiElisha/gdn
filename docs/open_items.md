@@ -322,6 +322,13 @@ while FAST-LIO2 and the bag recorder, on the same topic, got them all.
   made no difference either (5 of 30). The bench (a bag into FAST-LIO2, restarted every
   15 s, 50 restarts, GDN's node on the same topic) never reproduced it.
   `docs/test_reports/test053_data/scan_delivery.py` measures it per restart.
+- **TEST-059 (R3.7d-b), Nigerian fine sites:** 2 of 16 LIO flights failed the scan check,
+  both at Jos (flown again). One was OI-022 as above: 7.6 Hz, one 17 s gap after a
+  restart. The other is new: 3.4 Hz at GDN's node for the whole route, steadily (longest
+  gap 0.52 s); FAST-LIO2 got about a third of the scans too (its odometry at 3.3 Hz), and
+  the bag recorder logged 3506 messages lost in transport (other flights 2 to 217), while
+  the sensor node sent all of them at 10 Hz. So every reader lost scans, not after a
+  restart. The bag was dropped before this was seen.
 - **Next, in order:** make FAST-LIO2 exit cleanly (its SIGINT handler calls
   `rclcpp::shutdown()` from the signal handler, and it then crashes at exit; a patch to
   our build, or a wrapper that keeps one process and resets its state); try another DDS
@@ -383,6 +390,31 @@ Raised in R3.7b, where the Arsenio's setup was fixed (TEST-055; `docs/SIMULATION
   `airspeed_link` with `SENS_EN_ARSPDSIM 0`, its magnetometer renamed
   (`Vehicle.mag_sensor`), and `SENS_EN_MAGSIM 1`. Its own airframe file then replaces
   the stock one.
+
+### OI-026: a LIO that's steadily wrong passes the odometry health's IMU check (open)
+Found by TEST-059 (R3.7d-b; agreed there: R3.3 tested as it is, changes to an item).
+- **What happened:** in Jos run 1 FAST-LIO2 was a steady 12 to 13.5 m/s off from 222 s.
+  The IMU check (`gdn/odom_health.hpp`) compares the odometry's velocity less the IMU's
+  integrated velocity change now and `odom_check_s` (5 s) earlier, so a constant offset
+  leaves it unmoved: it peaked at 0.17 to 0.75 m/s each second from 229 to 243 s, at or
+  under `odom_check_mps` (0.75). Each time the scan geometry passed 0.5 for 2 s the
+  odometry was let back in, at 232.4 s with GDN's velocity reset to it, and at 242.9 s.
+  GDN took 25 updates at 13 m/s off and its error went from 78 to 116 m in 3 s. Only the
+  geometry took it out again.
+- **How often:** once in TEST-059's 14 counted LIO flights; the other 177 updates taken
+  while FAST-LIO2 was over 1 m/s off were 1.1 to 5 m/s off. Over bare ground FAST-LIO2 is
+  lost from the start and can settle on a wrong velocity, so it's expected wherever it's
+  used there.
+- **Why the IMU check can't see it:** by design it doesn't use GDN's own velocity, which
+  drifts by metres a second while the odometry is out. A steady offset is what a LIO
+  that's right also gives, up to GDN's own drift.
+- **Next, to try on TEST-059's run logs by replay** (`gdn_replay --health-trace`):
+  - compare the odometry with GDN's velocity on re-admission against a limit that grows
+    with GDN's velocity uncertainty, and refuse the velocity reset beyond it;
+  - or ask for more on re-admission after a long time out (a longer `odom_readmit_s`, or
+    the geometry above its limit for longer);
+  - TEST-058's objects in view, from the scan, is a third measure, but needs scans,
+    which TEST-059 didn't keep: new flights with their bags.
 
 ## Closed
 
