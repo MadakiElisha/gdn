@@ -1,0 +1,12 @@
+# TEST-059 (R3.7d-b): GDN without odometry, the reference for x500_ng_niger_delta_fine_lio. The
+# R3.7d-a sweep's lio_ng_niger_delta_c20 route: x500 over the fine 1 km the Niger Delta (mangrove), 20 m clearance,
+# 20 m look-ahead, 6 m/s. About 10 minutes.
+schema: 1
+name: x500_ng_niger_delta_fine
+suite: ng
+description: x500 over ng_niger_delta_fine at 20 m, GDN without odometry
+vehicle: x500
+world: ng_niger_delta_fine
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6}
+gnss: {loss: none}
+limits: {timeout_s: 1800}

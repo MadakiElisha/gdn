@@ -1208,6 +1208,13 @@ reported (so a run log from before R3.3 fails it); how often the health took it 
   its skipped scans and how much was applied are reported, not judged. It also checks that
   the LIO was restarted each time GDN asked (the supervisor's `requested` rows; the last
   one may fall in the teardown), and reports the exits.
+- **Over Nigeria (TEST-059, R3.7d-b):** `config/scenarios/x500_ng_<site>_fine.yaml` and
+  `..._lio.yaml` (suite `ng`) fly the x500 at 20 m over each fine Nigerian site, without
+  odometry and with FAST-LIO2 live. With it GDN meets 15 m CEP95 over 5 min over the
+  Niger Delta's mangrove (6 m) and Sambisa's trees (1 to 4 m), and once of two over Abuja
+  (14 and 36 m); over bare ground it stays hundreds of metres off, as without. R3.3's
+  health held FAST-LIO2 out in 3238 of the 3267 seconds it was over 1 m/s off; a steadily
+  wrong LIO gets past its IMU check (OI-026).
 
 ## Current result (read this before judging the red line)
 
