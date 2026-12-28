@@ -56,6 +56,9 @@ unset _gdn_livox
 # FAST-LIO2 (R3.1): in the dev image only (GPL-2.0, its own node; docker/fast_lio/build.sh).
 # shellcheck disable=SC1091
 [ -f /opt/fast_lio/setup.bash ] && source /opt/fast_lio/setup.bash
+# OpenVINS (R3.5): the same, GPL-3.0 (docker/open_vins/build.sh).
+# shellcheck disable=SC1091
+[ -f /opt/open_vins/setup.bash ] && source /opt/open_vins/setup.bash
 
 # Keep this project's ROS graph separate from other work on the same LAN.
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"

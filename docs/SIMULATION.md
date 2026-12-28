@@ -1216,6 +1216,60 @@ reported (so a run log from before R3.3 fails it); how often the health took it 
   health held FAST-LIO2 out in 3238 of the 3267 seconds it was over 1 m/s off; a steadily
   wrong LIO gets past its IMU check (OI-026).
 
+## VIO: OpenVINS on the simulated OAK-D Lite (R3.5a)
+
+OpenVINS (rpng/open_vins 69488123, stereo-inertial) is built into the dev image at
+`/opt/open_vins` by `docker/open_vins/build.sh`, as FAST-LIO2 is. It's GPL-3.0, so it
+runs as its own node and GDN only reads its odometry; nothing in GDN links it. It builds
+one package at a time with at most `GDN_BUILD_JOBS` (4) compile jobs: the 15 GB laptop ran
+out of memory with more.
+
+```bash
+tools/docker_dev.sh run -- python3 tools/vio_config.py --write   # config/vio/ov_oakd_lite/ from config/sim/sensors.yaml
+tools/docker_dev.sh run -- python3 tools/vio_config.py --check   # in CI: the committed config matches
+tools/docker_dev.sh run -- python3 tools/vio_replay.py RUN --from-s 4          # RUN/vio/: metrics.json, report.md, report.png
+tools/docker_dev.sh run -- python3 tools/vio_replay.py RUN --from-s 4 --duration 90 --out log/try   # a quick look
+```
+
+- **Worlds:** `ch_<site>_vio` in `sim/sites.yaml`, the five fine sites again with
+  SWISSIMAGE's 10 cm photo (`photo_m: 0.1`, 10000 px a side) in place of the 2 m one. The
+  same pad, truth and mesh as `ch_<site>_fine`, which stay as they were. At 20 m one
+  camera pixel covers about 7 cm of ground. The tiles are 1.4 GB for all five.
+- **Scenarios:** two optional keys.
+  - `route.hold_s` (multirotor only): hold still this long at the route's first height
+    before the route. OpenVINS starts from rest there; on the pad the camera sees only the
+    featureless runway strip.
+  - `record.images: true`: the stereo pair goes into `RUN/image_bag` (about 11 GB for a
+    10 min flight, 18 MB/s).
+- **The replay** plays `/oak/imu/data` and the stereo pair at real time into OpenVINS
+  (`config/vio/ov_oakd_lite/`, its own ROS domain 81), records `/ov_msckf/odomimu`, the
+  features each update used and its SLAM features, CPU and memory, and scores it with
+  `tools/score_lio.py` against the IMU's true pose. Use `--from-s 4` on a hover-start
+  run: from the bags' start, OpenVINS's still test keeps the climb's tracks, and it
+  initialises in the first turn with a bad accelerometer bias.
+- **Config:** EuRoC's example with four changes, tuned on one flight (TEST-060): start in
+  the hover, zero-velocity updates at the start only (in flight they fired in slow
+  climbs), features up to 500 m away (its defaults are for rooms), and updates at 10 Hz
+  (11 clones over about a second, for parallax in slow vertical moves).
+- **The sweep:** `tools/lio_sweep.py --set vio` flies the LIO sweep's routes over the
+  `_vio` worlds with the hover and the images (`config/vio/sweep/`) and replays each
+  through OpenVINS. With `--drop-bags` it drops both bags after the replay and an attempt
+  that didn't count before it flies again, and waits for 18 GB free before each flight:
+
+  ```bash
+  python3 tools/lio_sweep.py --set vio --fly log/r35a/sweep --drop-bags   # about 7 h
+  python3 tools/lio_sweep.py --set vio --status log/r35a/sweep
+  ```
+- **Result (TEST-060): it holds where FAST-LIO2 doesn't, at about 1% of the distance.**
+  - 14 of 20 flights ended 10 to 39 m off after 2.7 km, 5 more 54 to 130 m off.
+    Zermatt 40 m ran away to 3.0 km. FAST-LIO2 was lost on all 20 routes.
+  - Over flat ground and water it holds as well as anywhere, at every height to 40 m.
+  - Where FAST-LIO2 holds, it drifts about ten times less (0.1 to 0.5%).
+  - It breaks in slow vertical moves 50 to 65 m above the surface, with no SLAM features
+    in its state (83% of such windows). It doesn't get its position back.
+  - Its covariance doesn't show it. Its SLAM feature count does.
+  - About 20% of a laptop core and 170 MB.
+
 ## Current result (read this before judging the red line)
 
 Checked in a headless run without a GPU (the altimeter came from the map at the

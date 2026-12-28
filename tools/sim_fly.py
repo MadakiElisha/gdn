@@ -4,6 +4,8 @@
 --vehicle picks one of tools/sim_vehicles.py (roadmap R2.3):
   x500           climbs straight up, flies the route on a "carrot" that slides along it at
                  the route speed (with that velocity as feed-forward), lands on the pad.
+                 --hold-s N (R3.5a): first holds still N s at cruise height, where VIO
+                 starts; the route and its clock start after it.
   standard_vtol  climbs straight up like the x500, changes to fixed-wing flight (PX4's
                  front transition) and flies the route as a plane, changes back 350 m
                  before the pad (back transition) and lands like the x500. Both
@@ -311,6 +313,7 @@ class Flyer(Node):
         self.v = sim_vehicles.get(a.vehicle)
         self.kind = self.v.kind
         self.speed = a.speed if a.speed is not None else self.v.speed
+        self.hold_s = a.hold_s
         self.px4_param = a.px4_param
         alt, hdr = load_map(a.map)
         self.route, self.ground = plan_route(alt.astype(np.float64), hdr, a.legs, a.leg_len, a.spacing,
@@ -639,6 +642,8 @@ class Flyer(Node):
             target, vel = self.carrot()
         if self.phase == "climb" and self.pos is not None:
             target = np.array([self.pos[0], self.pos[1], self.route[0, 2]])    # climb straight up first
+        if self.phase == "start_hold":
+            target = self.hold_pt
         if self.phase == "to_pad":
             target = self.route[-1]
         yaw = float("nan")
@@ -666,6 +671,14 @@ class Flyer(Node):
                 if self.n_up > 0:
                     self.get_logger().info(f"at the change-over height ({-self.pos[2]:.0f} m above pad): to plane "
                                            "flight, then climbing round the circle")
+                elif self.hold_s > 0 and self.kind == "multirotor":
+                    # R3.5a: a still hover first, where VIO starts (OpenVINS's static start)
+                    self.hold_pt = np.array([self.pos[0], self.pos[1], self.route[0, 2]])
+                    self.still_k = None
+                    self.set_phase("start_hold")
+                    self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), holding still "
+                                           f"{self.hold_s:g} s before the route")
+                    return
                 else:
                     self.start_route()
                     self.get_logger().info(f"at cruise height ({-self.pos[2]:.0f} m above pad), starting the route")
@@ -676,6 +689,16 @@ class Flyer(Node):
                     self.hold_seen_k = None
                 else:
                     self.set_phase("route_mc")
+            return
+        if self.phase == "start_hold":
+            # Still: under 0.2 m/s; the hold counts from when it's still, and the route
+            # (and its clock) starts after hold_s of it.
+            still = float(np.linalg.norm(self.vel)) < 0.2 if self.vel is not None else False
+            self.still_k = (self.still_k if self.still_k is not None else self.k) if still else None
+            if self.still_k is not None and self.k - self.still_k >= self.hold_s * 10:
+                self.start_route()
+                self.set_phase("route_mc")
+                self.get_logger().info(f"held still {self.hold_s:g} s, starting the route")
             return
         self.maybe_cut_gps(self.t_flight())
         if self.phase == "to_pad":
@@ -970,6 +993,8 @@ def main():
     ap.add_argument("--lookahead", type=float, default=200.0, help="m of track used for the envelope")
     ap.add_argument("--vehicle", default="x500", choices=list(sim_vehicles.VEHICLES),
                     help="which simulated vehicle PX4 flies (tools/sim_vehicles.py)")
+    ap.add_argument("--hold-s", type=float, default=0.0, dest="hold_s",
+                    help="multirotor: hold still this long at cruise height before the route (R3.5a: VIO's start)")
     ap.add_argument("--speed", type=float, default=None,
                     help="route speed, m/s (default the vehicle's: x500 10, planes 15)")
     ap.add_argument("--gz-world", default="zermatt", dest="gz_world",

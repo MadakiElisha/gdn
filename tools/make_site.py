@@ -17,7 +17,9 @@ For each site:
   3. Onboard map, data/maps/<site>_glo30.bin: Copernicus GLO-30's own 1 arc-second
      pixels over map_m, untouched. GDN flies on this; eskf_node gets the pad as its
      origin (origin_lat/lon), so both maps share one local frame.
-  4. Photo, data/sim/<site>/photo.png: SWISSIMAGE 2 m over the world, for the mesh.
+  4. Photo, data/sim/<site>/photo.png: SWISSIMAGE 2 m over the world, for the mesh
+     (2048 px). A site with photo_m (R3.5a: the VIO sites, 0.1) gets SWISSIMAGE's 10 cm
+     asset instead, at one texture pixel per photo_m.
   5. The world: tools/make_sim_world.py with the truth map, the photo and the origin.
 
 Sites outside Switzerland (truth: aw3d30, R3.7a: the Nigerian sites) take steps 1, 2 and
@@ -49,6 +51,18 @@ def lv95_box(lat_c, lon_c, half_m, margin=60.0):
     return E.min() - margin, N.min() - margin, E.max() + margin, N.max() + margin
 
 
+def photo_product(site):
+    """The photo's product key (swiss_terrain.PRODUCTS): 2 m, or 10 cm with photo_m 0.1."""
+    pm = site.get("photo_m")
+    if pm is None:
+        return "photo"
+    if abs(pm - 0.1) > 1e-9:
+        sys.exit(f"{site['name']}: photo_m {pm}: only 0.1 (SWISSIMAGE 10 cm) is known")
+    if is_global(site):
+        sys.exit(f"{site['name']}: photo_m is for swisstopo sites only")
+    return "photo10"
+
+
 def is_global(site):
     """Built from open global data (tools/global_terrain.py), not swisstopo."""
     return site["truth"] == "aw3d30"
@@ -73,7 +87,7 @@ def fetch(site, repin=False):
     box = lv95_box(lat_c, lon_c, half)
     lat_lo, lon_lo = st.latlon_of_local(lat_c, lon_c, -half - 200, -half - 200)
     lat_hi, lon_hi = st.latlon_of_local(lat_c, lon_c, half + 200, half + 200)
-    for prod in (site["truth"], "photo"):
+    for prod in (site["truth"], photo_product(site)):
         need = {(e, n) for e in range(int(box[0] // 1000), int(box[2] // 1000) + 1)
                 for n in range(int(box[1] // 1000), int(box[3] // 1000) + 1)}
         have = {(t["e_km"], t["n_km"]): t for t in pins.get(prod, [])}
@@ -194,7 +208,8 @@ def build_onboard(site, pins):
 def build_photo(site, pins, px=2048):
     """The orthophoto over the world square, as the mesh's texture: pixel (r, c) at the
     same east/north extent the mesh spans (make_sim_world.heightmap_grid with
-    oversample 1 = the truth grid's first to last sample)."""
+    oversample 1 = the truth grid's first to last sample). With photo_m (R3.5a), one
+    pixel per photo_m, sampled in bands of rows (a 10 cm photo of 1 km is 10^8 pixels)."""
     if is_global(site):
         import global_terrain as gt
         return gt.build_photo(site, pins, px)
@@ -204,18 +219,24 @@ def build_photo(site, pins, px=2048):
     cell = site["size_m"] / (n - 1)
     n_max, e_min = (n / 2.0) * cell, -(n / 2.0) * cell
     span = (n - 1) * cell
+    prod = photo_product(site)
+    if site.get("photo_m"):
+        px = int(math.ceil(span / site["photo_m"]))
     u = (np.arange(px) + 0.5) / px
     east = e_min + u * span
     north = n_max - u * span
-    E_, N_ = np.meshgrid(east, north)
-    lat, lon = st.latlon_of_local(lat_c, lon_c, N_, E_)
-    E, N = st.lv95_from_wgs84(lat, lon)
-    mos = st.Mosaic([st.CACHE / "photo" / t["file"] for t in pins["photo"]])
-    rgb = mos.sample(E, N)
-    rgb = np.nan_to_num(rgb, nan=0.0)
+    mos = st.Mosaic([st.CACHE / prod / t["file"] for t in pins[prod]])
+    band = px if px <= 2048 else 512          # 2048 px in one go, as before
+    rows = []
+    for r0 in range(0, px, band):
+        E_, N_ = np.meshgrid(east, north[r0:r0 + band])
+        lat, lon = st.latlon_of_local(lat_c, lon_c, N_, E_)
+        E, N = st.lv95_from_wgs84(lat, lon)
+        rows.append(np.clip(np.round(np.nan_to_num(mos.sample(E, N), nan=0.0)), 0, 255).astype(np.uint8))
+    rgb = np.concatenate(rows) if len(rows) > 1 else rows[0]
     path = st.site_paths(site["name"])["world"] / "photo.png"
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(np.clip(np.round(rgb), 0, 255).astype(np.uint8)).save(path)
+    Image.fromarray(rgb).save(path)
     print(f"photo {path.name}: {px}x{px} px, {span / px:.2f} m per pixel")
     return path
 
@@ -232,6 +253,8 @@ def site_def(site):
     d = {k: site[k] for k in BUILD_KEYS}
     if site.get("detail"):          # R3.7d; left out when absent, so older sites' definitions are unchanged
         d["detail"] = site["detail"]
+    if site.get("photo_m"):         # R3.5a; the same
+        d["photo_m"] = site["photo_m"]
     return json.dumps(d, sort_keys=True, separators=(",", ":"))
 
 

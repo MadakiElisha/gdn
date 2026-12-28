@@ -1,0 +1,112 @@
+%YAML:1.0
+# Written by tools/vio_config.py --write (roadmap R3.5a). Don't edit: change the tool or what it reads.
+# OpenVINS's EuRoC settings (rpng/open_vins config/euroc_mav/estimator_config.yaml at the
+# pinned commit, docker/open_vins/build.sh), except where a comment says "GDN".
+
+verbosity: "INFO"
+use_fej: true
+integration: "rk4"
+use_stereo: true
+max_cameras: 2
+
+# GDN: no online calibration. The simulation's cameras, mount and clocks are exact
+# (tools/vio_config.py writes them from the payload); R6.4 turns these on for the real unit.
+calib_cam_extrinsics: false
+calib_cam_intrinsics: false
+calib_cam_timeoffset: false
+calib_imu_intrinsics: false
+calib_imu_g_sensitivity: false
+
+max_clones: 11
+max_slam: 50
+max_slam_in_update: 25
+max_msckf_in_update: 40
+dt_slam_delay: 1
+gravity_mag: 9.8    # GDN: Gazebo's gravity
+
+feat_rep_msckf: "GLOBAL_3D"
+feat_rep_slam: "ANCHORED_MSCKF_INVERSE_DEPTH"
+feat_rep_aruco: "ANCHORED_MSCKF_INVERSE_DEPTH"
+
+# GDN: triangulation limits for flight, not a room. OpenVINS's defaults (FeatureInitializer
+# Options: fi_max_dist 60 m, and fi_max_baseline 40, a feature's distance over the baseline
+# of the clones that saw it) dropped every feature in the R3.5a hover-start test from 82 s,
+# in a 3 m/s climb to 83 m above the pad: with the OAK-D 30 deg down, the nearest ground in
+# view (the bottom edge, 59 deg down) was past 60 m. 500 m is half the 1 km world;
+# a ratio of 200 keeps a feature 500 m away from a 2.5 m baseline
+# (under a second of cruise). fi_max_cond_number still drops the badly conditioned ones.
+fi_max_dist: 500.0
+fi_max_baseline: 200.0
+
+# GDN: ZUPT on, so OpenVINS starts statically once it has been still (its init window),
+# without waiting for a jerk (VioManagerHelper: wait_for_jerk = no ZUPT): in the hover
+# the VIO scenarios hold at cruise height (R3.5a, agreed). On the pad the camera sees a
+# featureless runway strip, and the start from motion (init_dyn_use) failed in the climb.
+# ZUPT only at the beginning: its image test calls the vehicle still at a mean flow under
+# zupt_max_disparity px a frame, which distant roofs in a slow climb also give; in flight
+# that zeroed the velocity and skipped the feature updates until no features were left
+# (the R3.5a hover-start test, 82 s into the route). Off for good once the vehicle moves.
+try_zupt: true
+zupt_chi2_multipler: 0
+zupt_max_velocity: 0.1
+zupt_noise_multiplier: 10
+zupt_max_disparity: 0.5
+zupt_only_at_beginning: true
+
+init_window_time: 2.0
+init_imu_thresh: 1.5
+init_max_disparity: 10.0
+init_max_features: 50
+init_dyn_use: false
+init_dyn_mle_opt_calib: false
+init_dyn_mle_max_iter: 50
+init_dyn_mle_max_time: 0.05
+init_dyn_mle_max_threads: 6
+init_dyn_num_pose: 6
+init_dyn_min_deg: 10.0
+init_dyn_inflation_ori: 10
+init_dyn_inflation_vel: 100
+init_dyn_inflation_bg: 10
+init_dyn_inflation_ba: 100
+init_dyn_min_rec_cond: 1e-12
+init_dyn_bias_g: [0.0, 0.0, 0.0]
+init_dyn_bias_a: [0.0, 0.0, 0.0]
+
+record_timing_information: false
+record_timing_filepath: "/tmp/traj_timing.txt"
+save_total_state: false
+filepath_est: "/tmp/ov_estimate.txt"
+filepath_std: "/tmp/ov_estimate_std.txt"
+filepath_gt: "/tmp/ov_groundtruth.txt"
+
+use_klt: true
+num_pts: 200
+fast_threshold: 20
+grid_x: 5
+grid_y: 5
+min_px_dist: 10
+knn_ratio: 0.70
+# GDN: 10 Hz (EuRoC: 21), so the 11 clones span about a second: in the R3.5a
+# hover-start test a slow vertical move (1.5 m/s) over roofs 100 m and more away gave the
+# 11 clones at about 20 Hz too little parallax to triangulate anything; at 10 Hz the
+# first 140 s ended at 12 m instead of 26 m. The camera still runs at 30 Hz.
+track_frequency: 10.0
+downsample_cameras: false
+num_opencv_threads: 4
+histogram_method: "HISTOGRAM"
+
+use_aruco: false
+num_aruco: 1024
+downsize_aruco: true
+
+up_msckf_sigma_px: 1
+up_msckf_chi2_multipler: 1
+up_slam_sigma_px: 1
+up_slam_chi2_multipler: 1
+up_aruco_sigma_px: 1
+up_aruco_chi2_multipler: 1
+
+use_mask: false
+
+relative_config_imu: "kalibr_imu_chain.yaml"
+relative_config_imucam: "kalibr_imucam_chain.yaml"

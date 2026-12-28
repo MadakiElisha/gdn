@@ -1,0 +1,46 @@
+1. Flights (height above the surface, trees and roofs included; airborne, from the truth; errors horizontal, from the route's start)
+
+flight                h med  p10-p90    60 s   120 s   300 s  yaw60  lost  touchdown        end        max  %path  seg med/p95 %  slam  no slam  cpu %  rss MB    rtf LIO lost    LIO end
+vio_emmental_c10     28.2 m 16.1-52.0    0.7     4.8    39.7   -0.1     -    29.8 m     39.0 m     44.4 m    1.43   0.97/10.23      37     0.17   20.4     165 0.9988       57  205.6 km
+vio_emmental_c20     28.9 m 20.4-53.4    2.5     3.8    24.5   -0.9     -    18.5 m     22.3 m     28.7 m    0.82   0.88/8.20       38     0.13   19.8     157 0.9956       52  198.9 km
+vio_emmental_c30     35.1 m 28.8-56.1    2.3     2.4    55.1   -0.8   266    50.5 m     54.4 m     59.2 m    2.00   1.03/18.98      38     0.18   19.8     171 0.9927       52  146.2 km
+vio_emmental_c40     44.3 m 37.3-62.3    2.1     3.7   110.0    0.6   257   114.3 m    119.7 m    119.7 m    4.40   1.24/42.12      37     0.21   19.7     161 0.9972       57  723.7 km
+vio_neuchatel_c10    16.7 m 10.1-29.6    3.2     2.7    13.5    0.9     -     9.0 m     15.3 m     19.0 m    0.56   1.14/2.99       37     0.04   19.9     165 0.9990      144    1.4 km
+vio_neuchatel_c20    20.2 m 18.9-30.6    0.8     6.4     2.7    0.4     -    10.9 m     10.4 m     18.5 m    0.38   0.95/4.61       40     0.03   20.0     164 0.9978       78  117.8 km
+vio_neuchatel_c30    30.2 m 27.9-38.1    2.3     1.0     2.1   -0.4     -    12.8 m     22.3 m     22.3 m    0.82   0.95/3.87       39     0.06   19.9     161 0.9966       23  650.6 km
+vio_neuchatel_c40    40.1 m 37.6-47.9    2.1     0.4     3.3    0.3     -     8.2 m     29.8 m     29.8 m    1.10   1.45/4.74       38     0.08   19.3     170 0.9958       21  414.3 km
+vio_seeland_c10      12.8 m 10.2-32.8    6.6     4.8     7.6   -1.1     -     0.6 m     10.1 m     30.9 m    0.37   1.23/3.20       35     0.09   20.7     171 0.9970       27    6.5 km
+vio_seeland_c20      20.4 m 20.1-33.1   17.5    16.5    22.5    0.1     -    27.8 m     22.7 m     34.1 m    0.83   0.83/5.16       40     0.04   20.3     169 0.9989       15  137.5 km
+vio_seeland_c30      30.3 m 29.5-37.4    5.8     2.2     3.2    0.4     -     9.7 m     25.7 m     25.7 m    0.94   1.36/4.77       41     0.07   20.4     166 0.9990       17  158.7 km
+vio_seeland_c40      40.3 m 38.6-47.1    4.1     0.5     9.4    0.1     -     5.7 m     28.6 m     28.6 m    1.05   1.67/4.98       40     0.09   19.8     162 0.9967       37  716.5 km
+vio_zermatt_c10      28.7 m 13.9-44.1    6.2    13.0    30.3   -1.6     -    40.5 m     27.8 m     48.5 m    1.02   1.38/13.22      29     0.24   21.9     166 0.9981       62  481.5 km
+vio_zermatt_c20      29.2 m 20.1-44.4    3.1    10.9     8.7   -0.6   363    92.4 m     88.7 m     99.9 m    3.27   1.21/47.25      29     0.24   22.0     165 0.9990       62  380.1 km
+vio_zermatt_c30      36.4 m 29.2-48.8   27.0   130.2   161.5   -0.3    77   126.6 m    129.9 m    162.3 m    4.79   3.09/37.33      27     0.28   22.3     165 0.9988       14  699.0 km
+vio_zermatt_c40      46.0 m 38.6-58.6    6.2   121.6   156.2    1.2    87    2.2 km    3.0 km    3.0 km 110.62  10.01/288.91     16     0.39   22.2     166 0.9990       96  597.0 km
+vio_zurich_c10       27.8 m 12.9-52.4    5.6     9.1    50.0    0.4   284    47.3 m     57.0 m     57.0 m    2.09   1.70/8.97       34     0.13   19.8     167 0.9971      101  201.2 km
+vio_zurich_c20       29.5 m 19.4-53.0    3.4     5.3    27.2    0.7     -    17.6 m     22.2 m     30.1 m    0.81   0.93/5.76       36     0.12   20.0     157 0.9982      101   95.5 km
+vio_zurich_c30       36.3 m 28.8-55.2    3.8     1.3     9.3   -0.6     -    10.7 m     36.1 m     36.1 m    1.33   1.05/5.23       36     0.14   20.4     165 0.9956       30  547.5 km
+vio_zurich_c40       44.8 m 38.3-61.3    3.1     2.5     9.3   -1.0     -     7.1 m     25.0 m     25.0 m    0.91   1.22/3.61       34     0.17   20.1     161 0.9976       50  423.9 km
+
+2. 10 s windows that began healthy (886 of 1006 from the sweep's 20 flights), by height above the surface and flatness within 30 m
+
+                                                   <20 m                                 20-30 m                                 30-40 m                                  >=40 m
+rough (>=4 m)          n  23, broke   0 %, drift   1.3 %       n 123, broke   2 %, drift   1.3 %       n 160, broke   3 %, drift   1.4 %       n 208, broke  13 %, drift   1.9 %
+some (1-4 m)           n  30, broke   3 %, drift   1.1 %       n  65, broke   0 %, drift   1.0 %       n  54, broke   6 %, drift   1.2 %       n  41, broke   2 %, drift   1.3 %
+flat (<1 m)            n  46, broke   0 %, drift   1.7 %       n  47, broke   2 %, drift   1.0 %       n  45, broke   2 %, drift   1.1 %       n  44, broke   2 %, drift   1.3 %
+all                    n  99, broke   1 %, drift   1.5 %       n 235, broke   2 %, drift   1.2 %       n 259, broke   3 %, drift   1.3 %       n 293, broke  10 %, drift   1.8 %
+
+3a. The same windows by site
+
+emmental     n 183, broke   7 %, drift   1.2 %
+neuchatel    n 186, broke   1 %, drift   1.4 %
+seeland      n 184, broke   2 %, drift   1.5 %
+zermatt      n 144, broke  12 %, drift   1.7 %
+zurich       n 189, broke   5 %, drift   1.5 %
+
+3b. The same windows by motion (vertical: mean vertical speed over 1 m/s and over the horizontal) and by SLAM features (window median)
+
+horizontal, slam > 0   n 804, broke   2 %, drift   1.3 %
+horizontal, slam 0     n  46, broke  24 %, drift   5.0 %
+vertical, slam > 0     n  18, broke  17 %, drift   6.2 %
+vertical, slam 0       n  18, broke  83 %, drift  19.6 %
