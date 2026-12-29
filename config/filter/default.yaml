@@ -18,10 +18,11 @@
 # R3.2) still reads without them, with the fingerprint it had. Schema 3 (R3.3) added the
 # odometry health keys; a schema 2 file reads without them and uses every odometry sample.
 # Schema 4 (R3.3b) added the LIO restart keys; a schema 3 file reads without them and never
-# asks for a restart.
-schema: 4
+# asks for a restart. Schema 5 (R3.5b) added odom_min_slam; a schema 4 file reads without it
+# and doesn't check the VIO's SLAM features.
+schema: 5
 name: default
-source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052)
+source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052), the VIO's in R3.5b (TEST-061)
 
 # --- TRN: terrain height measured directly (the "ideal" measurement model) ------------
 r_trn: 400                 # m^2
@@ -176,6 +177,17 @@ odom_restart_s: 10.0               # s
 odom_restart_steady_s: 1.0         # s
 odom_restart_max_rate_dps: 15.0    # deg/s
 odom_restart_max_accel: 1.5        # m/s^2
+
+# --- VIO health (R3.5b, gdn/odom_health.hpp; TEST-060, TEST-061) -----------------------------
+# With VIO as the odometry (OpenVINS, through tools/vio_bridge.py) there's no lidar scan to
+# judge; the VIO's status (/gdn/vio_status, one per update) says how many SLAM features its
+# state holds. TEST-060: in slow vertical moves 50 to 65 m above the surface they went to
+# zero, and 83% of those 10 s windows drifted over 10% (2% with SLAM features while moving
+# forward); its covariance didn't show it. So the odometry is out while the VIO has fewer
+# than odom_min_slam, and back in as after any other reason (odom_readmit_s good, and agreeing
+# with the IMU). No status for odom_scan_max_age_s (once statuses have come): out. No
+# restart: OpenVINS starts only when still. 0 doesn't check.
+odom_min_slam: 1                   # SLAM features
 
 # --- Gain limits per update (R1.4) ---------------------------------------------------
 # A block's gain is scaled down until its correction fits the limit (the covariance

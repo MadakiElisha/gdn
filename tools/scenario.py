@@ -56,6 +56,8 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
     odometry:                         # optional (R3.2a): GDN takes odometry (aiding.odom on)
       source: sim                     #   sim: simulated LIO from the truth (tools/sim_odom.py);
                                       #   lio: FAST-LIO2 live on the Mid-360S (R3.2b; no more keys)
+                                      #   vio: OpenVINS live on the OAK-D Lite (R3.5b; no more
+                                      #     keys; needs route.hold_s, where it starts)
       sigma_mps: 0.1                  #   sim only: its velocity noise, m/s per axis
       scale: 0                        #   sim only, optional: its scale error (0.01 = reads 1% fast)
     record:                           # optional (R3.5a): what the run records beyond its bag
@@ -66,8 +68,8 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
 Every key is checked: unknown keys, missing required keys and values out of range are
 errors, with the file and key named. Spoofing, faults and lighting came with R2.6b; tiers
 and the generated matrix (config/scenarios/matrix/, tools/scenario_matrix.py) with R2.8;
-odometry with R3.2a, FAST-LIO2 live as its source with R3.2b; suites, and the Nigerian
-matrix (config/scenarios/matrix_ng/), with R3.7c.
+odometry with R3.2a, FAST-LIO2 live as its source with R3.2b, OpenVINS with R3.5b; suites,
+and the Nigerian matrix (config/scenarios/matrix_ng/), with R3.7c.
 
     python3 tools/scenario.py config/scenarios/x500_emmental_gnss_cut.yaml   # read and print
     python3 tools/scenario.py --list                                          # every scenario
@@ -251,11 +253,14 @@ def parse(data, label="scenario", check_names=True):
             _keys(od, w, ("source", "sigma_mps", "scale"))
             od = {"source": "sim", "sigma_mps": _num(od, "sigma_mps", w, 0, 5),
                   "scale": _num(od, "scale", w, -0.2, 0.2, default=0.0, required=False)}
-        elif src == "lio":
+        elif src in ("lio", "vio"):
             _keys(od, w, ("source",))
-            od = {"source": "lio"}
+            od = {"source": src}
+            # R3.5b: OpenVINS starts only when still, in the hover before the route
+            if src == "vio" and not out["route"]["hold_s"]:
+                raise ScenarioError(f"{w}.source: vio needs route.hold_s (OpenVINS starts in that hover)")
         else:
-            raise ScenarioError(f"{w}.source: sim or lio (is {src!r})")
+            raise ScenarioError(f"{w}.source: sim, lio or vio (is {src!r})")
     out["odometry"] = od
     rc = data.get("record")         # R3.5a: what the run records beyond its bag
     if rc is not None:
@@ -324,7 +329,7 @@ def sim_env(s):
         env["GDN_LIGHTING"] = f"{li['sun_elevation_deg']:g} {li['sun_azimuth_deg']:g} {li['intensity']:g}"
     od = s["odometry"]
     if od:
-        env["GDN_ODOM"] = (f"sim {od['sigma_mps']:g} {od['scale']:g}" if od["source"] == "sim" else "lio")
+        env["GDN_ODOM"] = f"sim {od['sigma_mps']:g} {od['scale']:g}" if od["source"] == "sim" else od["source"]
     if (s.get("record") or {}).get("images"):
         env["GDN_BAG_IMAGES"] = "1"     # the OAK-D Lite's images in RUN/image_bag (R3.5a: VIO replays)
     return env
@@ -332,7 +337,8 @@ def sim_env(s):
 
 def odom_label(od):
     """How --list shows a scenario's odometry."""
-    return f", odometry {od['sigma_mps']:g} m/s" if od["source"] == "sim" else ", odometry FAST-LIO2"
+    return {"sim": f", odometry {od.get('sigma_mps', 0):g} m/s", "lio": ", odometry FAST-LIO2",
+            "vio": ", odometry OpenVINS"}[od["source"]]
 
 
 def files():

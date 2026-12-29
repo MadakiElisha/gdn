@@ -212,6 +212,12 @@ jobs:
           python3 tools/vio_config.py --selfcheck
           python3 tools/vio_config.py --check
 
+      # R3.5b: the VIO bridge pairs each OpenVINS update's pose with its SLAM cloud (sent
+      # after it, stamped with node time) and sends a pose with no cloud alone, on made-up
+      # messages (no ROS needed).
+      - name: VIO bridge self-check (R3.5b)
+        run: python3 tools/vio_bridge.py --selfcheck
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh

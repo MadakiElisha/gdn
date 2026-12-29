@@ -391,7 +391,7 @@ Raised in R3.7b, where the Arsenio's setup was fixed (TEST-055; `docs/SIMULATION
   (`Vehicle.mag_sensor`), and `SENS_EN_MAGSIM 1`. Its own airframe file then replaces
   the stock one.
 
-### OI-026: a LIO that's steadily wrong passes the odometry health's IMU check (open)
+### OI-026: an odometry that's steadily wrong passes the odometry health's IMU check (open)
 Found by TEST-059 (R3.7d-b; agreed there: R3.3 tested as it is, changes to an item).
 - **What happened:** in Jos run 1 FAST-LIO2 was a steady 12 to 13.5 m/s off from 222 s.
   The IMU check (`gdn/odom_health.hpp`) compares the odometry's velocity less the IMU's
@@ -415,6 +415,34 @@ Found by TEST-059 (R3.7d-b; agreed there: R3.3 tested as it is, changes to an it
     the geometry above its limit for longer);
   - TEST-058's objects in view, from the scan, is a third measure, but needs scans,
     which TEST-059 didn't keep: new flights with their bags.
+- **For a VIO too** (TEST-061, R3.5b): in Seeland run 1 OpenVINS found no features in
+  the hover, drifted, and with 27 to 49 SLAM features back was a steady 2.3 to 3.8 m/s off.
+  The IMU check fell under 0.75 m/s and GDN let it in at 21 s; it took 50 s of it and was
+  3.7 km off over 5 min. R3.5b's SLAM-feature gate can't see it either: the features were
+  there. Once in TEST-061's 10 VIO flights.
+
+### OI-027: the IMU check keeps a right odometry out once GDN has drifted (open)
+Found by TEST-061 (R3.5b).
+- **What happened:** in Emmental run 1 GDN held 10 m with OpenVINS for 7.5 min. At 451 s
+  OpenVINS lost its SLAM features and the health took it out. With no velocity aiding,
+  the radar-altitude terrain updates (AGL on GLO-30) were GDN's only horizontal
+  correction. Their innovations grew from 2 to 24 m, and GDN went 11 → 117 m off in 15 s
+  and 2.4 km by 514 s. OpenVINS had its features back within 10 s and was right (0.05 to
+  0.4 m/s off) to the end. But the IMU check, which integrates the IMU in GDN's attitude,
+  saw it 6 to 20 m/s off and refused re-admission for the remaining 108 s. 4.1 km at the
+  end.
+- **Why it matters:** the odometry is shut out exactly when GDN needs it. The check was
+  meant to be blind to GDN's own drift (`gdn/odom_health.hpp`); its attitude still enters.
+- **How often:** once in TEST-061's 10 VIO flights. The other nine were back in within the
+  last 30 s of the route.
+- **Next, by replay of TEST-061's run log** (`gdn_replay --set ... --health-trace`):
+  - confirm the chain (odometry out → terrain updates pull → IMU check refuses) by
+    replaying with the odometry forced in after 455 s, and with the AGL updates' innovation
+    capped while odometry is out;
+  - after a long time out, let a VIO back in on its features alone (a time limit on the
+    IMU check), with OI-026's guard against a steady offset in mind;
+  - R3.6's cross-check (LIO against VIO) is the lasting answer: a second odometry to agree
+    with, instead of GDN's own state.
 
 ## Closed
 

@@ -1,0 +1,12 @@
+# TEST-061 (R3.5b): GDN without odometry, the reference for x500_zurich_10cm_vio. TEST-060's
+# vio_zurich_c20 route: x500 over ch_zurich_vio (the fine 1 km site with SWISSIMAGE's 10 cm
+# photo), 20 m clearance, 20 m look-ahead, 6 m/s, holding still 8 s at cruise height before
+# the route as the VIO run does. About 10 minutes.
+schema: 1
+name: x500_zurich_10cm
+description: x500 over ch_zurich_vio at 20 m, GDN without odometry
+vehicle: x500
+world: ch_zurich_vio
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6, hold_s: 8}
+gnss: {loss: none}
+limits: {timeout_s: 1800}

@@ -44,9 +44,10 @@ This is the technical reference for the estimator. For the project overview see 
 | sub | `/gdn/trn_meas` | `std_msgs/Float64` | terrain elevation under the vehicle, m (`trn_model:=ideal`, legacy) |
 | sub | `/gdn/baro_meas` | `std_msgs/Float64` | barometric altitude, NED z, m |
 | sub | `/gdn/odom_meas` | `nav_msgs/Odometry` | odometry poses (a LIO's, any fixed frame), used when the profile's `aiding.odom` is on (R3.2a) |
+| sub | `/gdn/vio_status` | `gdn_msgs/VioStatus` | a VIO's SLAM and MSCKF feature counts per update, stamped as its pose, for the odometry's health (R3.5b); only when the odometry sensor is an IMU (a VIO), odometry is on and the filter config has the health keys. Reliable QoS, depth 10 |
 | sub | the odometry lidar's scan topic (the profile's, e.g. `/livox/lidar`) | `livox_ros_driver2/CustomMsg` | its scans' geometry for the odometry's health (R3.3), measured in the node; only when odometry is on and the filter config has the health keys (schema 3). Reliable QoS, depth 5 (R3.3b: every scan counts, and a best-effort reader lost scans after LIO restarts; the Livox driver and SITL publish reliable) |
 | pub | `/gdn/odom` | `nav_msgs/Odometry` | fused state, frame `map` |
-| pub | `/gdn/odom_health` | `gdn_msgs/OdomHealth` | the odometry's health after each lidar scan: in or out and why, the scan's weakest direction, the IMU disagreement, and how many LIO restarts GDN has asked for (R3.3b; `tools/lio_supervisor.py` restarts the LIO when that count goes up). Only with the health on |
+| pub | `/gdn/odom_health` | `gdn_msgs/OdomHealth` | the odometry's health after each lidar scan: in or out and why, the scan's weakest direction, the IMU disagreement, how many LIO restarts GDN has asked for (R3.3b; `tools/lio_supervisor.py` restarts the LIO when that count goes up), and a VIO's SLAM features (R3.5b; -1 without a VIO). After each scan or VIO status. Only with the health on |
 | pub | `/gdn/sigma` | `std_msgs/Float64` | horizontal position 1-sigma, m (1 Hz) |
 
 Node parameters: `map_path` (relative paths resolve against `$GDN_ROOT`), `trn_model`
@@ -80,7 +81,7 @@ Every node run writes one MCAP file (`log/gdn_runs/gdn_<UTC time>/`, parameters
 | Topic | Type | What |
 |---|---|---|
 | `/gdn/log/run_info` | `gdn_msgs/RunInfo` | first message: the config's values, name and fingerprint, overrides, map path and fingerprint, origin, `trn_model`, the build's `git describe` |
-| the input topics | as received | `sensor_combined`, `mag_meas`, `agl_meas`, `baro_meas`, `trn_meas`, PX4's `vehicle_status` and `vehicle_land_detected` (the flight regime, R2.5b), `odom_meas` (odometry, R3.2a), `/gdn/scan_geometry` (`gdn_msgs/ScanGeometry`: each scan's points, planes and plane-normal information as the node measured it, R3.3), and PX4's local position and attitude (reference only) |
+| the input topics | as received | `sensor_combined`, `mag_meas`, `agl_meas`, `baro_meas`, `trn_meas`, PX4's `vehicle_status` and `vehicle_land_detected` (the flight regime, R2.5b), `odom_meas` (odometry, R3.2a), `/gdn/scan_geometry` (`gdn_msgs/ScanGeometry`: each scan's points, planes and plane-normal information as the node measured it, R3.3), `/gdn/vio_status` (`gdn_msgs/VioStatus`, a VIO's feature counts, R3.5b), and PX4's local position and attitude (reference only) |
 | `/gdn/log/state` | `gdn_msgs/NavState` | the state after every input: position, velocity, attitude, biases, covariance diagonal, flags |
 | `/gdn/log/update` | `gdn_msgs/NavUpdate` | every measurement and ZUPT: sensor, decision (applied, gated, or skipped and why), innovation, its predicted variance, NIS, whether a gain limit acted |
 | `/gdn/log/vehicle_profile` | `gdn_msgs/VehicleProfileInfo` | second message, when the node had a vehicle profile (R2.5a): its name, path, fingerprint and text |
@@ -233,6 +234,18 @@ core; the node drops IMU gaps above 0.25 s. Covariance: P ← ΦPΦᵀ + Qc·h, 
      because that removal cut GDN's scans for 20 to 49 s at times (TEST-053). The restarted LIO's poses are a
      new frame, and the pause is longer than `odom_max_dt`, so GDN's differencing starts
      again on its own; it's then let back in through the usual readmission.
+   - **VIO health** (R3.5b, TEST-061). A VIO has no scan to measure, and OpenVINS breaks
+     when it has no SLAM features in its state (TEST-060), without its covariance showing
+     it. So with a VIO as the odometry (the profile's odometry sensor is an IMU) the node
+     takes `/gdn/vio_status` (`gdn_msgs/VioStatus`: each update's pose stamp and SLAM and
+     MSCKF feature counts, from `tools/vio_bridge.py`), and the odometry goes out at once
+     with fewer than `odom_min_slam` SLAM features ("no SLAM features"), or with no status
+     for `odom_scan_max_age_s` ("no VIO status"). It comes back in as above: none of those
+     for `odom_readmit_s`, and the IMU check. No restart is asked for: OpenVINS needs to be
+     still to start. The scan checks don't apply to a VIO, and the feature check doesn't
+     apply to a LIO (no statuses). Known gaps, both at re-admission: a steady offset passes
+     the IMU check (OI-026), and once GDN itself has drifted the IMU check refuses a right
+     odometry (OI-027).
 
 **Configuration** (R1.10, TEST-028). Every tuning value is in one file,
 `config/filter/default.yaml`, with what each one is for and where its value came from.
@@ -261,8 +274,9 @@ barometer, IMU process noise, static alignment, starting covariance (`p0_*`,
 `yaw_sigma_*`), on-ground detection and ZUPT (`ground_*`, `zupt_sigma_v`), magnetometer
 (`mag_fusion`, noise, `mag_auto_*`, the reference field `mag_ref_*`), gain limits
 (`clamp_*`), IMU holes (`gap_*`, node only) and odometry (`odom_*`, R3.2a; its health
-R3.3a; the LIO restart R3.3b). Schema 2 added the odometry keys, schema 3 the health keys
-and schema 4 the restart keys (`odom_restart_*`; a schema 3 file asks for no restart); older files still
+R3.3a; the LIO restart R3.3b; the VIO's SLAM features R3.5b). Schema 2 added the odometry keys, schema 3 the health keys,
+schema 4 the restart keys (`odom_restart_*`; a schema 3 file asks for no restart) and schema 5
+`odom_min_slam` (a schema 4 file doesn't check a VIO's features); older files still
 read, with the same fingerprint, so older run logs replay. Other vehicles or sites get their own
 file in `config/filter/`; the selftest loads every file there.
 

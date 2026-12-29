@@ -217,8 +217,10 @@ public:
             RCLCPP_INFO(get_logger(), "odometry: %s on %s (%s), lever %.3f %.3f %.3f m FRD; aiding.odom %s",
                         os->id.c_str(), gdn::kTopicOdomIn, os->frame_id.c_str(), lever.x(), lever.y(), lever.z(),
                         profile_.aiding.odom ? "on" : "off");
-            // R3.3: the odometry's health judges the geometry of that lidar's scans.
+            // R3.3: the odometry's health judges the geometry of that lidar's scans; R3.5b: a
+            // VIO's (its odometry sensor is the camera's IMU), its status's SLAM features.
             if (os->kind == "lidar" && profile_.aiding.odom && core_->odom_health_on()) scan_topic_ = os->topic;
+            vio_health_ = os->kind == "imu" && profile_.aiding.odom && core_->odom_health_on();
         }
         if (start_n_ != 0.0 || start_e_ != 0.0)
             RCLCPP_WARN(get_logger(), "start error asked: %.1f m north, %.1f m east, applied once heading is aligned",
@@ -247,6 +249,13 @@ public:
         // R3.2: odometry in (LIO's nav_msgs/Odometry); used where the profile has aiding.odom.
         odom_in_sub_ = create_subscription<nav_msgs::msg::Odometry>(
             gdn::kTopicOdomIn, qos, std::bind(&EskfNode::OdomInCb, this, std::placeholders::_1));
+        if (vio_health_) {
+            // R3.5b: reliable, as the scans: a missing status takes the odometry out.
+            vio_sub_ = create_subscription<gdn_msgs::msg::VioStatus>(
+                gdn::kTopicVioIn, rclcpp::QoS(10).reliable(), std::bind(&EskfNode::VioCb, this, std::placeholders::_1));
+            RCLCPP_INFO(get_logger(), "odometry health: VIO status from %s (min SLAM features %d)", gdn::kTopicVioIn,
+                        fc_.odom_min_slam);
+        }
         if (!scan_topic_.empty()) {
 #ifdef GDN_HAVE_LIVOX
             // Reliable, not the sensor-data QoS: a best-effort reader lost most scans after a
@@ -387,22 +396,34 @@ private:
         core_->Odom(gdn::OdomStamp(*msg), gdn::OdomPosition(*msg), gdn::OdomOrientation(*msg));
     }
 
+    // R3.5b: a VIO update's status (tools/vio_bridge.py), logged as an input.
+    void VioCb(const gdn_msgs::msg::VioStatus::ConstSharedPtr& msg) {
+        LogInput(*msg, gdn::kTopicVioIn);
+        core_->Vio(gdn::StampS(msg->stamp), static_cast<int>(msg->slam_features));
+        PublishHealth(msg->stamp);
+    }
+
+    // R3.3b: the health, for the LIO's supervisor (restart_requests); R3.5b: after VIO statuses too.
+    void PublishHealth(const builtin_interfaces::msg::Time& stamp) {
+        const gdn::OdomHealth& h = core_->odom_health();
+        gdn_msgs::msg::OdomHealth m;
+        m.stamp = stamp;
+        m.odom_in = h.in();
+        m.why = gdn::OdomWhyName(h.why());
+        m.info = h.info();
+        m.disagree_mps = h.disagree();
+        m.restart_requests = static_cast<std::uint32_t>(h.restarts());
+        m.slam_features = h.slam();
+        health_pub_->publish(m);
+    }
+
 #ifdef GDN_HAVE_LIVOX
     // R3.3: the scan itself isn't logged (2 GB a flight), what it measured is, as the input.
     void ScanCb(const livox_ros_driver2::msg::CustomMsg::ConstSharedPtr& msg) {
         const gdn_msgs::msg::ScanGeometry g = gdn::ScanGeometryMsg(msg->header.stamp, gdn::MeasureLivox(*msg));
         LogInput(g, gdn::kTopicScanIn);
         core_->Scan(gdn::StampS(g.stamp), gdn::FromMsg(g));
-        // R3.3b: the health, for the LIO's supervisor (restart_requests).
-        const gdn::OdomHealth& h = core_->odom_health();
-        gdn_msgs::msg::OdomHealth m;
-        m.stamp = g.stamp;
-        m.odom_in = h.in();
-        m.why = gdn::OdomWhyName(h.why());
-        m.info = h.info();
-        m.disagree_mps = h.disagree();
-        m.restart_requests = static_cast<std::uint32_t>(h.restarts());
-        health_pub_->publish(m);
+        PublishHealth(g.stamp);
     }
 #endif
 
@@ -426,6 +447,8 @@ private:
     rclcpp::Subscription<livox_ros_driver2::msg::CustomMsg>::SharedPtr scan_sub_;
 #endif
     std::string scan_topic_;  // R3.3: the odometry lidar's scans, if its health uses them
+    rclcpp::Subscription<gdn_msgs::msg::VioStatus>::SharedPtr vio_sub_;  // R3.5b
+    bool vio_health_ = false;  // R3.5b: the odometry is a VIO and its health judges its status
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr sig_pub_;
     rclcpp::Publisher<gdn_msgs::msg::OdomHealth>::SharedPtr health_pub_;  // R3.3b

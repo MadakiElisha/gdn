@@ -11,7 +11,7 @@
 //                                           /gdn/agl_meas, /gdn/baro_meas, /gdn/trn_meas,
 //                                           /gdn/odom_meas (R3.2), /gdn/scan_geometry
 //                                           (R3.3: what the node measured from each lidar
-//                                           scan, not the scan),
+//                                           scan, not the scan), /gdn/vio_status (R3.5b),
 //                                           and the PX4 reference (local position, attitude)
 //   /gdn/log/state      gdn_msgs/NavState   after every input (seq = input number)
 //   /gdn/log/update     gdn_msgs/NavUpdate  every measurement and ZUPT, skipped ones too
@@ -23,6 +23,7 @@
 #include <gdn_msgs/msg/scan_geometry.hpp>
 #include <gdn_msgs/msg/start_error.hpp>
 #include <gdn_msgs/msg/vehicle_profile_info.hpp>
+#include <gdn_msgs/msg/vio_status.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rosbag2_cpp/writer.hpp>
@@ -51,6 +52,7 @@ inline constexpr const char* kTopicProfile = "/gdn/log/vehicle_profile";  // R2.
 inline constexpr const char* kTopicStartError = "/gdn/log/start_error";   // R2.6a, after RunInfo (and the profile)
 inline constexpr const char* kTopicOdomIn = "/gdn/odom_meas";  // R3.2: the odometry input (nav_msgs/Odometry)
 inline constexpr const char* kTopicScanIn = "/gdn/scan_geometry";  // R3.3: gdn_msgs/ScanGeometry, logged as an input
+inline constexpr const char* kTopicVioIn = "/gdn/vio_status";      // R3.5b: gdn_msgs/VioStatus, an input
 
 // The message constants and the core's enums must agree.
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_TRN == static_cast<std::uint8_t>(Eskf::Sensor::kTrn));

@@ -1159,9 +1159,10 @@ profile, and a scenario turns it on, from simulated LIO or from FAST-LIO2 live:
 ```yaml
 odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 reads 1% fast
 odometry: {source: lio}                               # FAST-LIO2 live on the Mid-360S (R3.2b)
+odometry: {source: vio}                               # OpenVINS live on the OAK-D Lite (R3.5b; needs route.hold_s)
 ```
 
-- **The runner:** `GDN_ODOM="sim SIGMA SCALE"` or `GDN_ODOM=lio` in `tools/sim_run.sh`.
+- **The runner:** `GDN_ODOM="sim SIGMA SCALE"`, `GDN_ODOM=lio` or `GDN_ODOM=vio` in `tools/sim_run.sh`.
   GDN runs on a copy of the profile with `aiding.odom: true` (`$LOG/profile_odom.yaml`, so
   the run log carries the profile it ran with), and `/gdn/odom_meas` goes into the bag.
 - **FAST-LIO2 live** (`lio`, R3.2b, in the dev image only): `fastlio_mapping` starts with
@@ -1180,6 +1181,19 @@ odometry: {source: lio}                               # FAST-LIO2 live on the Mi
   Fast DDS profile (`--dds-profile config/lio/fastdds_lio.xml`: a 2 s lease): FAST-LIO2
   crashes when stopped, and with the default 20 s lease its removal from discovery cut
   GDN's lidar scans for 20 to 49 s in 3 of 10 flights (TEST-053).
+- **OpenVINS live** (`vio`, R3.5b, in the dev image only; with `GDN_FLY_ARGS="--hold-s N"`,
+  which a scenario's `route.hold_s` sets): `run_subscribe_msckf` with
+  `config/vio/ov_oakd_lite/` as R3.5a replayed it, on wall time, started when
+  `tools/sim_fly.py` logs that the vehicle is still at cruise height before the route
+  (`$LOG/vio_start.log`). It can't start on the pad or in the climb (TEST-060), and its
+  static initialiser waits for the first jolt after 2 s still: in TEST-061 its first pose
+  came 4.5 s before to 0.5 s after the route's start, with an 8 s hold. The profile's
+  `oakd_imu` becomes GDN's odometry sensor (any other `gdn_input: odom` is set to none).
+  `tools/vio_bridge.py` sends GDN each update's pose (`/ov_msckf/poseimu`, 10 Hz) on
+  `/gdn/odom_meas`, after a `/gdn/vio_status` with that update's SLAM and MSCKF feature
+  counts, for GDN's odometry health (`docs/ARCHITECTURE.md`). Logs `$LOG/open_vins.log` and
+  `$LOG/vio_bridge.log`; `$LOG/vio_cpu.csv` has its CPU and memory once a second (about
+  19% of one core). No restart. Not with `GDN_SIM_CPU` (no camera).
 - **Simulated LIO** (`tools/sim_odom.py`, in the adapter): the lidar's pose from the truth
   (the payload's pose and the lidar's mount in `gdn_payload`) at 10 Hz, in the frame of its
   first pose as FAST-LIO2's `camera_init` is, with white noise on the velocity between
@@ -1199,6 +1213,10 @@ odometry: {source: lio}                               # FAST-LIO2 live on the Mi
   R3.3, and `--health-trace=CSV` writes the health per odometry sample (with the
   restarts asked so far, R3.3b). After `odom_restart_s` out with good scans and the
   vehicle steady, GDN asks for the LIO's restart (R3.3b, `docs/ARCHITECTURE.md`).
+  With OpenVINS (R3.5b) there are no scans: the node takes `/gdn/vio_status` (logged
+  as an input) and holds the odometry out while the VIO's update has no SLAM features
+  (`odom_min_slam`) or no status comes; no restart (TEST-061). `--health-trace` has the
+  SLAM count per sample.
 - **Check:** `tools/check_scenario.py` checks GDN ran with `aiding.odom` on, the odometry
   arrived at 10 Hz and at least 95% of it was applied or held by its health (and none
 without it), and that the scans' geometry reached GDN on the route at 9.5 Hz or more, the longest gap

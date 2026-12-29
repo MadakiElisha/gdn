@@ -1,0 +1,54 @@
+=== pass 1, x500_emmental_10cm_vio 09:53
+    20261229_085313: check passed, rtf 0.996017323421698, CEP95 5 min 10.2 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_emmental_10cm_vio/20261229_085313: 563 s scored, lost at - s; bag dropped (2.7 GB)
+=== pass 1, x500_neuchatel_10cm_vio 10:05
+    20261229_090509: check passed, rtf 0.9932069145302542, CEP95 5 min 8.0 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_neuchatel_10cm_vio/20261229_090509: 507 s scored, lost at - s; bag dropped (2.4 GB)
+=== pass 1, x500_seeland_10cm_vio 10:16
+    20261229_091611: check passed, rtf 0.9843855688522302, CEP95 5 min 3717.6 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_seeland_10cm_vio/20261229_091611: 509 s scored, lost at - s; bag dropped (2.4 GB)
+=== pass 1, x500_zermatt_10cm_vio 10:27
+    20261229_092704: check passed, rtf 0.9900516974113837, CEP95 5 min 34.4 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_zermatt_10cm_vio/20261229_092704: 559 s scored, lost at 66.0 s; bag dropped (2.7 GB)
+=== pass 1, x500_zurich_10cm_vio 10:39
+    20261229_093907: check passed, rtf 0.9914360243582832, CEP95 5 min 19.0 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_zurich_10cm_vio/20261229_093907: 549 s scored, lost at 530.0 s; bag dropped (2.6 GB)
+=== pass 1, x500_emmental_10cm 10:49
+    20261229_095000: check passed, rtf 0.9984483080013522, CEP95 5 min 310.0 m
+=== pass 1, x500_neuchatel_10cm 11:00
+    20261229_100101: check passed, rtf 0.9970034855299497, CEP95 5 min 1330.0 m
+=== pass 1, x500_seeland_10cm 11:11
+    20261229_101104: check passed, rtf 0.9970482109174243, CEP95 5 min 227.3 m
+=== pass 1, x500_zermatt_10cm 11:20
+    20261229_102057: check passed, rtf 0.9987481713019543, CEP95 5 min 95.8 m
+=== pass 1, x500_zurich_10cm 11:31
+    20261229_103147: check passed, rtf 0.9978783721306681, CEP95 5 min 672.5 m
+=== pass 2, x500_emmental_10cm_vio 11:42
+--- restart 12:09 after the 11:47 shutdown
+run_sitl: waiting (on battery)
+=== pass 2, x500_emmental_10cm_vio 12:10
+    20261229_111036: check passed, rtf 0.9935695128386182, CEP95 5 min 65.6 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_emmental_10cm_vio/20261229_111036: 560 s scored, lost at 236.0 s; bag dropped (2.7 GB)
+=== pass 2, x500_neuchatel_10cm_vio 12:21
+    20261229_112150: check passed, rtf 0.99515894803453, CEP95 5 min 22.3 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_neuchatel_10cm_vio/20261229_112150: 507 s scored, lost at - s; bag dropped (2.4 GB)
+=== pass 2, x500_seeland_10cm_vio 12:32
+    20261229_113206: check passed, rtf 0.9966764339552261, CEP95 5 min 84.0 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_seeland_10cm_vio/20261229_113206: 510 s scored, lost at - s; bag dropped (2.4 GB)
+=== pass 2, x500_zermatt_10cm_vio 12:42
+    20261229_114213: check passed, rtf 0.9944433158484083, CEP95 5 min 9.2 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_zermatt_10cm_vio/20261229_114213: 565 s scored, lost at 329.0 s; bag dropped (2.7 GB)
+=== pass 2, x500_zurich_10cm_vio 12:53
+    20261229_115318: check passed, rtf 0.9932969306072466, CEP95 5 min 20.9 m
+cache_vio: /home/bf-s2/gdn_workspace/log/r35b/sitl/x500_zurich_10cm_vio/20261229_115318: 553 s scored, lost at 538.0 s; bag dropped (2.6 GB)
+=== pass 2, x500_emmental_10cm 13:04
+    20261229_120413: check passed, rtf 0.9965321993711623, CEP95 5 min 300.7 m
+=== pass 2, x500_neuchatel_10cm 13:15
+    20261229_121515: check passed, rtf 0.9981963373297987, CEP95 5 min 1294.1 m
+=== pass 2, x500_seeland_10cm 13:25
+    20261229_122518: check passed, rtf 0.9962249613555746, CEP95 5 min 308.0 m
+=== pass 2, x500_zermatt_10cm 13:35
+    20261229_123512: check passed, rtf 0.9971916722975819, CEP95 5 min 85.0 m
+=== pass 2, x500_zurich_10cm 13:46
+    20261229_124603: check passed, rtf 0.9988156588169598, CEP95 5 min 1104.9 m
+=== done 13:56

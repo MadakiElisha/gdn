@@ -1,0 +1,22 @@
+scenario,site,odometry,run,check,rtf_min_30s,counts,cep95_5min_m,cep95_10min_m
+x500_emmental_10cm,emmental,none,20261229_095000,PASSED,0.998,True,309.97,819.53
+x500_emmental_10cm,emmental,none,20261229_120413,PASSED,0.997,True,300.68,336.26
+x500_emmental_10cm_vio,emmental,vio,20261229_085313,PASSED,0.996,True,10.22,1926.92
+x500_emmental_10cm_vio,emmental,vio,20261229_104228,none (cut off),,False,,
+x500_emmental_10cm_vio,emmental,vio,20261229_111036,PASSED,0.994,True,65.59,54.66
+x500_neuchatel_10cm,neuchatel,none,20261229_100101,PASSED,0.997,True,1329.97,2438.34
+x500_neuchatel_10cm,neuchatel,none,20261229_121515,PASSED,0.998,True,1294.11,2360.72
+x500_neuchatel_10cm_vio,neuchatel,vio,20261229_090509,PASSED,0.993,True,7.98,19.02
+x500_neuchatel_10cm_vio,neuchatel,vio,20261229_112150,PASSED,0.995,True,22.3,22.21
+x500_seeland_10cm,seeland,none,20261229_101104,PASSED,0.997,True,227.33,1052.64
+x500_seeland_10cm,seeland,none,20261229_122518,PASSED,0.996,True,308.03,641.53
+x500_seeland_10cm_vio,seeland,vio,20261229_091611,PASSED,0.984,True,3717.58,3888.73
+x500_seeland_10cm_vio,seeland,vio,20261229_113206,PASSED,0.997,True,84.04,91.7
+x500_zermatt_10cm,zermatt,none,20261229_102057,PASSED,0.999,True,95.76,94.45
+x500_zermatt_10cm,zermatt,none,20261229_123512,PASSED,0.997,True,84.96,884.49
+x500_zermatt_10cm_vio,zermatt,vio,20261229_092704,PASSED,0.99,True,34.37,32.06
+x500_zermatt_10cm_vio,zermatt,vio,20261229_114213,PASSED,0.994,True,9.2,53.69
+x500_zurich_10cm,zurich,none,20261229_103147,PASSED,0.998,True,672.5,657.42
+x500_zurich_10cm,zurich,none,20261229_124603,PASSED,0.999,True,1104.92,1678.16
+x500_zurich_10cm_vio,zurich,vio,20261229_093907,PASSED,0.991,True,19.0,22.18
+x500_zurich_10cm_vio,zurich,vio,20261229_115318,PASSED,0.993,True,20.9,21.16

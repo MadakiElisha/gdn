@@ -1,0 +1,13 @@
+# TEST-061 (R3.5b): as x500_seeland_10cm, and GDN takes OpenVINS's odometry live: OpenVINS
+# runs beside GDN on the simulated OAK-D Lite (config/vio/ov_oakd_lite/), started in the 8 s
+# hover, and tools/vio_bridge.py sends its poses to /gdn/odom_meas and each update's SLAM
+# features to /gdn/vio_status (GDN's odometry health). About 10 minutes.
+schema: 1
+name: x500_seeland_10cm_vio
+description: x500 over ch_seeland_vio at 20 m, GDN with OpenVINS's odometry live
+vehicle: x500
+world: ch_seeland_vio
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6, hold_s: 8}
+gnss: {loss: none}
+odometry: {source: vio}
+limits: {timeout_s: 1800}
