@@ -694,6 +694,10 @@ class Flyer(Node):
             # Still: under 0.2 m/s; the hold counts from when it's still, and the route
             # (and its clock) starts after hold_s of it.
             still = float(np.linalg.norm(self.vel)) < 0.2 if self.vel is not None else False
+            if still and self.still_k is None:
+                # R3.5b: tools/sim_run.sh starts OpenVINS live on this line, so it starts in
+                # the hover, not on the climb (the R3.5a replays started there, --from-s).
+                self.get_logger().info("still at cruise height (VIO start)")
             self.still_k = (self.still_k if self.still_k is not None else self.k) if still else None
             if self.still_k is not None and self.k - self.still_k >= self.hold_s * 10:
                 self.start_route()

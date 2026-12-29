@@ -17,7 +17,9 @@
 // the odometry health keys; schemas 1 and 2 read without them, and GDN then uses every
 // odometry sample as it did (no health), so their run logs replay as they ran. Schema 4
 // (R3.3b) adds the LIO restart keys; schema 3 reads without them, and GDN then never asks
-// for a restart, as it ran.
+// for a restart, as it ran. Schema 5 (R3.5b) adds odom_min_slam, the VIO's SLAM features;
+// schema 4 reads without it, and GDN then doesn't check them (no run log before R3.5b has
+// any VIO status to check).
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -34,7 +36,7 @@
 namespace gdn {
 
 inline constexpr const char* kDefaultFilterConfig = "config/filter/default.yaml";
-inline constexpr int kFilterConfigSchema = 4;
+inline constexpr int kFilterConfigSchema = 5;
 
 struct FilterConfig {
     int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values, schema 2 no health
@@ -61,6 +63,8 @@ struct FilterConfig {
     double odom_restart_steady_s = kUnset;      // ... once the vehicle has been steady this long, s
     double odom_restart_max_rate_dps = kUnset;  // steady: rotating slower than this, deg/s
     double odom_restart_max_accel = kUnset;     // ... and accelerating less than this, m/s^2
+    // R3.5b: the VIO's health (gdn/odom_health.hpp).
+    int odom_min_slam = 0;  // fewer SLAM features than this in the VIO's state: out (0: not checked)
 };
 
 struct ConfigField {
@@ -141,6 +145,7 @@ inline std::vector<ConfigField> ConfigFields(FilterConfig* c) {
         {"odom_restart_steady_s", &c->odom_restart_steady_s, F::kNonNegative, 4},
         {"odom_restart_max_rate_dps", &c->odom_restart_max_rate_dps, F::kPositive, 4},
         {"odom_restart_max_accel", &c->odom_restart_max_accel, F::kPositive, 4},
+        {"odom_min_slam", &c->odom_min_slam, F::kNonNegative, 5},
         {"clamp_dv", &e.clamp_dv, F::kPositive},
         {"clamp_dtheta_deg", &e.clamp_dtheta_deg, F::kPositive},
         {"clamp_dva", &e.clamp_dva, F::kPositive},

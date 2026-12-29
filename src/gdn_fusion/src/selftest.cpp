@@ -172,7 +172,7 @@ static void TestFilterConfig() {
     CHECK(refused(edited("r_agl", "r_agl: -100"), "r_agl must be > 0") &&
               refused(edited("mag_fusion", "mag_fusion: magic"), "mag_fusion must be"),
           "config: TEST-028 an out-of-range value is an error");
-    CHECK(refused(edited("schema", "schema: 5"), "schema"),
+    CHECK(refused(edited("schema", "schema: " + std::to_string(kFilterConfigSchema + 1)), "schema"),
           "config: TEST-028 a file of another schema version is refused");
 
     // What the MC writes with --dump-config loads back to the same numbers, bit for bit.
@@ -923,7 +923,7 @@ static void TestOdometry() {
     std::printf("      schema 1 (no odom_*): fingerprint %s, the default's before R3.2 9025345f59ba; now %s\n",
                 v1_ok ? FilterFingerprint(v1).c_str() : "-", FilterFingerprint(DefaultConfig()).c_str());
     CHECK(v1_ok && v1.schema == 1 && FilterFingerprint(v1) == "9025345f59ba" && dumped && refused &&
-              DefaultConfig().schema == 4,
+              DefaultConfig().schema == kFilterConfigSchema,
           "odom: TEST-050 config schema 1 reads without odom_* and fingerprints as before R3.2 (run logs replay); "
           "dumps back; an odom_ key in it is refused");
 
@@ -1189,7 +1189,7 @@ static void TestLioRestart() {
     // Config: schema 4 adds the restart keys; a schema 3 file (every run log of R3.3a) reads
     // without them, fingerprints as it did, and never asks.
     static const char* kRestartKeys[] = {"odom_restart_s", "odom_restart_steady_s", "odom_restart_max_rate_dps",
-                                         "odom_restart_max_accel"};
+                                         "odom_restart_max_accel", "odom_min_slam"};  // and R3.5b's (schema 5)
     std::vector<std::string> lines;
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
@@ -1270,15 +1270,115 @@ static void TestLioRestart() {
           "first), while the odometry is in, or with odom_restart_s 0");
 }
 
+// R3.5b: a VIO's health (gdn/odom_health.hpp): its status's SLAM features in place of a
+// lidar scan's geometry; no restart asked.
+// The default's fingerprint at schema 4 (R3.3b to R3.7d, main c2deb6a: mc_campaign
+// --dump-config built from it).
+static constexpr const char* kFingerprintR33b = "a48ef1cc6e9e";
+static void TestVioHealth() {
+    using V3 = Eigen::Vector3d;
+    std::string err;
+    // Config: schema 5 adds odom_min_slam; a schema 4 file (every run log of R3.3b to R3.7)
+    // reads without it, fingerprints as it did, and doesn't check the features.
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(DataPath(kDefaultFilterConfig));
+        for (std::string l; std::getline(f, l);)
+            if (l.rfind("odom_min_slam:", 0) != 0) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 4" : l);
+    }
+    const std::string tp = "/tmp/gdn_selftest_filter_v4.yaml";
+    {
+        std::ofstream f(tp);
+        for (const auto& l : lines) f << l << "\n";
+    }
+    FilterConfig v4, bad;
+    const bool v4_ok = LoadFilterConfig(tp, &v4, &err);
+    if (!v4_ok) std::printf("      %s\n", err.c_str());
+    { std::ofstream(tp + ".bad") << DumpFilterConfig(v4) << "odom_min_slam: 1\n"; }
+    const bool refused = !LoadFilterConfig(tp + ".bad", &bad, &err) && err.find("needs schema 5") != std::string::npos;
+    std::printf("      schema 4 (no odom_min_slam): fingerprint %s, the default's before R3.5b (R3.3b) %s\n",
+                v4_ok ? FilterFingerprint(v4).c_str() : "-", kFingerprintR33b);
+    CHECK(
+        v4_ok && v4.schema == 4 && FilterFingerprint(v4) == kFingerprintR33b && refused &&
+            DefaultConfig().odom_min_slam == 1,
+        "odom health: TEST-061 config schema 4 reads without odom_min_slam and fingerprints as before R3.5b (run logs "
+        "replay); odom_min_slam in it is refused; the default holds a VIO out with no SLAM features");
+
+    OdomHealthConfig hc;
+    hc.min_info = 0.5;
+    hc.scan_max_age_s = 0.5;
+    hc.check_s = 5.0;
+    hc.check_mps = 0.75;
+    hc.out_rejects = 10;
+    hc.readmit_s = 2.0;
+    hc.restart_s = 10.0;
+    hc.steady_s = 1.0;
+    hc.steady_rate = 15.0 * Eskf::kDeg;
+    hc.steady_accel = 1.5;
+    hc.min_slam = 1;
+    const V3 c0(1.0, 2.0, 0.0);
+    // 10 Hz, each status just before its pose (tools/vio_bridge.py), the vehicle steady.
+    OdomHealth h(hc);
+    double t_in = -1.0;
+    for (int i = 0; i < 100; ++i) {
+        h.Imu(0.01, 0.1, 0.1);
+        h.Vio(i * 0.1, 30);
+        if (h.Sample(i * 0.1, c0).readmitted) t_in = i * 0.1;
+    }
+    // No SLAM features: out at once; 2 s with some again: back in.
+    h.Vio(10.0, 0);
+    const OdomHealth::Verdict v0 = h.Sample(10.0, c0);
+    double t_back = -1.0;
+    for (int i = 101; i < 400 && t_back < 0; ++i) {
+        h.Imu(0.01, 0.1, 0.1);
+        h.Vio(i * 0.1, i < 150 ? 0 : 25);
+        if (h.Sample(i * 0.1, c0).readmitted) t_back = i * 0.1;
+    }
+    // Statuses stop: out after 0.5 s.
+    double t_stale = -1.0;
+    for (int i = 0; i < 20 && t_stale < 0; ++i)
+        if (h.Sample(t_back + 0.1 * (i + 1), c0).went_out) t_stale = 0.1 * (i + 1);
+    const OdomWhy why_stale = h.why();
+    // Out 30 s with no SLAM features, steady: no restart asked (a VIO starts only when still).
+    OdomHealth hr(hc);
+    for (int i = 0; i < 300; ++i) {
+        hr.Imu(0.01, 0.1, 0.1);
+        hr.Vio(i * 0.1, i < 50 ? 30 : 0);
+        hr.Sample(i * 0.1, c0);
+    }
+    // odom_min_slam 0, or no status at all: the features aren't checked.
+    OdomHealthConfig off = hc;
+    off.min_slam = 0;
+    OdomHealth h0(off), hn(hc);
+    for (int i = 0; i < 100; ++i) {
+        h0.Vio(i * 0.1, 0);
+        h0.Sample(i * 0.1, c0);
+        hn.Sample(i * 0.1, c0);
+    }
+    std::printf(
+        "      in after %.1f s, no SLAM features out (%s, %.0f), back in %.1f s after they return, statuses stopped: "
+        "out "
+        "after %.1f s (%s); 25 s out: %d restarts; min 0: %s, no statuses: %s (slam %d)\n",
+        t_in, OdomWhyName(v0.why), v0.value, t_back - 15.0, t_stale, OdomWhyName(why_stale), hr.restarts(),
+        h0.in() ? "in" : "out", hn.in() ? "in" : "out", hn.slam());
+    CHECK(std::abs(t_in - 5.0) < 0.05 && v0.went_out && !v0.use && v0.why == OdomWhy::kNoSlam &&
+              std::abs(t_back - 17.0) < 0.15 && t_stale > 0.45 && t_stale < 0.75 && why_stale == OdomWhy::kNoVio,
+          "odom health: TEST-061 a VIO is out at once with no SLAM features, back in 2 s after they return (and the "
+          "IMU agrees); statuses stopping take it out after 0.5 s");
+    CHECK(!hr.in() && hr.why() == OdomWhy::kNoSlam && hr.restarts() == 0 && h0.in() && hn.in() && hn.slam() == -1,
+          "odom health: TEST-061 no restart asked for a VIO; odom_min_slam 0 or no status at all leaves the features "
+          "unchecked");
+}
+
 static void TestOdomHealth() {
     using V3 = Eigen::Vector3d;
     std::string err;
     // --- Config: schema 3 adds the health keys; a schema 2 file (every run log of R3.2)
     // reads without them, fingerprints as it did, and NavCore then uses every sample.
-    static const char* kHealthKeys[] = {"odom_min_info",         "odom_scan_max_age_s",   "odom_check_s",
-                                        "odom_check_mps",        "odom_out_rejects",      "odom_readmit_s",
-                                        "odom_restart_s",        "odom_restart_steady_s", "odom_restart_max_rate_dps",
-                                        "odom_restart_max_accel"};  // and R3.3b's (schema 4)
+    static const char* kHealthKeys[] = {"odom_min_info",          "odom_scan_max_age_s",   "odom_check_s",
+                                        "odom_check_mps",         "odom_out_rejects",      "odom_readmit_s",
+                                        "odom_restart_s",         "odom_restart_steady_s", "odom_restart_max_rate_dps",
+                                        "odom_restart_max_accel", "odom_min_slam"};  // and R3.3b's, R3.5b's
     std::vector<std::string> lines;
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
@@ -1300,9 +1400,9 @@ static void TestOdomHealth() {
     std::printf("      schema 2 (no health keys): fingerprint %s, the default's before R3.3 (R3.2) 9c9c7d3933ee\n",
                 v2_ok ? FilterFingerprint(v2).c_str() : "-");
     CHECK(v2_ok && v2.schema == 2 && FilterFingerprint(v2) == "9c9c7d3933ee" && refused &&
-              DefaultConfig().schema == 4 && DefaultConfig().odom_min_info == 0.5,
+              DefaultConfig().schema == 5 && DefaultConfig().odom_min_info == 0.5,
           "odom health: TEST-052 config schema 2 reads without the health keys and fingerprints as before R3.3 (run "
-          "logs replay); a health key in it is refused; the default is schema 4");
+          "logs replay); a health key in it is refused; the default is schema 5");
 
     // --- The scan geometry (gdn/scan_geometry.hpp).
     std::mt19937_64 rng(52);
@@ -1567,6 +1667,7 @@ static void TestOdomHealth() {
           "scans let it back");
 
     TestLioRestart();
+    TestVioHealth();
 }
 
 int main() {

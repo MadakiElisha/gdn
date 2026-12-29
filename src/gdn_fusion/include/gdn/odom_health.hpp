@@ -43,6 +43,15 @@
 // restarts replayed on TEST-052's bags). Then again at most every restart_s. Checked on
 // every scan, so a LIO that stopped publishing is restarted too. The IMU agreement
 // starts over: what's in its window is the old LIO's.
+//
+// R3.5b: VIO in place of the lidar's geometry. With VIO as the odometry there's no scan;
+// its status (one per VIO update, from tools/vio_bridge.py) says how many SLAM features
+// its state holds. TEST-060: OpenVINS broke in slow vertical moves with none (83% of
+// such 10 s windows drifted over 10%, 2% moving forward with some), and its covariance
+// didn't show it. So, like a weak scan: fewer than min_slam takes it out and keeps it
+// out, and no status for scan_max_age_s (once statuses have come) does too. Without any
+// status the features aren't checked. No restart is asked for a VIO: OpenVINS starts only
+// when still.
 #include <Eigen/Dense>
 #include <algorithm>
 #include <cmath>
@@ -66,9 +75,10 @@ struct OdomHealthConfig {
     double steady_s = 0.0;        // odom_restart_steady_s: steady this long before
     double steady_rate = 0.0;     // odom_restart_max_rate_dps, as rad/s: steady is under this rate
     double steady_accel = 0.0;    // odom_restart_max_accel: and under this acceleration, m/s^2
+    int min_slam = 0;             // odom_min_slam (R3.5b): the VIO's SLAM features at least this (0: not checked)
 };
 
-enum class OdomWhy : std::uint8_t { kNone, kStart, kGeometry, kNoScans, kImu, kRejects };
+enum class OdomWhy : std::uint8_t { kNone, kStart, kGeometry, kNoScans, kImu, kRejects, kNoSlam, kNoVio };
 
 inline const char* OdomWhyName(OdomWhy w) {
     switch (w) {
@@ -84,6 +94,10 @@ inline const char* OdomWhyName(OdomWhy w) {
             return "disagrees with the IMU";
         case OdomWhy::kRejects:
             return "outside the gate";
+        case OdomWhy::kNoSlam:
+            return "no SLAM features";
+        case OdomWhy::kNoVio:
+            return "no VIO status";
     }
     return "?";
 }
@@ -119,6 +133,15 @@ public:
         return true;
     }
 
+    // R3.5b: one VIO update's status at t (its pose's stamp, s): the SLAM features in its
+    // state. tools/vio_bridge.py sends it just before that pose, so a sample is judged on
+    // its own update's features.
+    void Vio(double t, int slam) {
+        have_vio_ = true;
+        vio_t_ = t;
+        slam_ = slam;
+    }
+
     // One IMU sample: its rate (bias taken out, rad/s), acceleration (navigation frame,
     // gravity taken out, m/s^2) and the time it covers (s). For the restart's steadiness.
     void Imu(double rate, double accel, double dt) {
@@ -145,6 +168,12 @@ public:
         } else if (have_scan_ && c_.min_info > 0.0 && info_ < c_.min_info) {
             bad = OdomWhy::kGeometry;
             val = info_;
+        } else if (have_vio_ && t - vio_t_ > c_.scan_max_age_s) {  // R3.5b
+            bad = OdomWhy::kNoVio;
+            val = t - vio_t_;
+        } else if (have_vio_ && c_.min_slam > 0 && slam_ < c_.min_slam) {
+            bad = OdomWhy::kNoSlam;
+            val = slam_;
         }
         // The IMU agreement: judged always (the trace), decides only while out.
         V3 now = V3::Zero(), then = V3::Zero();
@@ -195,6 +224,7 @@ public:
     OdomWhy why() const { return why_; }
     double out_since() const { return out_t_; }  // when it last went out (its first sample, at the start)
     double info() const { return have_scan_ ? info_ : std::numeric_limits<double>::quiet_NaN(); }
+    int slam() const { return have_vio_ ? slam_ : -1; }  // R3.5b: the last VIO status's SLAM features (-1: none yet)
     double disagree() const { return disagree_; }  // the last IMU agreement number, m/s (NaN: not judged)
     int restarts() const { return restarts_; }     // R3.3b: restarts asked for so far
     double restart_value() const { return restart_value_; }  // the last one's time out with good scans, s
@@ -216,11 +246,13 @@ private:
     OdomHealthConfig c_;
     std::deque<Item> buf_;
     double scan_t_ = 0.0, info_ = 0.0, last_t_ = 0.0, out_t_ = 0.0, bad_t_ = 0.0;
+    double vio_t_ = 0.0;  // R3.5b
+    int slam_ = 0;
     double weak_t_ = 0.0, restart_t_ = 0.0, restart_value_ = 0.0, steady_for_ = 0.0;  // R3.3b
     int restarts_ = 0;
     double disagree_ = std::numeric_limits<double>::quiet_NaN();
     int rejects_ = 0;
-    bool have_scan_ = false, started_ = false, in_ = false;
+    bool have_scan_ = false, have_vio_ = false, started_ = false, in_ = false;
     OdomWhy why_ = OdomWhy::kStart;
 };
 

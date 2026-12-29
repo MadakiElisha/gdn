@@ -1,0 +1,37 @@
+1. GDN per site and run (pass 1 / pass 2): CEP95 over 5 min, over 10 min, final error
+site       odometry                  5 min                 10 min                  final
+emmental   none       310.0 m  /   300.7 m    819.5 m  /   336.3 m    1.09 km /   375.9 m 
+emmental   vio         10.2 m  /    65.6 m    1.93 km /    54.7 m    4.13 km /    10.2 m 
+neuchatel  none        1.33 km /   1.29 km    2.44 km /   2.36 km   881.9 m  /   800.5 m 
+neuchatel  vio          8.0 m  /    22.3 m     19.0 m  /    22.2 m     12.2 m  /     4.1 m 
+seeland    none       227.3 m  /   308.0 m    1.05 km /   641.5 m    1.09 km /   549.4 m 
+seeland    vio        3.72 km /    84.0 m    3.89 km /    91.7 m    2.06 km /    84.3 m 
+zermatt    none        95.8 m  /    85.0 m     94.5 m  /   884.5 m     65.7 m  /   731.4 m 
+zermatt    vio         34.4 m  /     9.2 m     32.1 m  /    53.7 m      4.3 m  /    13.4 m 
+zurich     none       672.5 m  /   1.10 km   657.4 m  /   1.68 km   356.7 m  /   1.65 km
+zurich     vio         19.0 m  /    20.9 m     22.2 m  /    21.2 m     12.5 m  /     9.5 m 
+  none: 5 min median 309.0 m, range 85.0-1330.0 m, 0 of 10 within 15 m; 10 min median 852.0 m
+  vio: 5 min median 21.6 m, range 8.0-3717.6 m, 3 of 10 within 15 m; 10 min median 42.9 m
+
+2. Per VIO run: OpenVINS and GDN's odometry health
+site       run               first   lost  err med      p95  SLAM  no SLAM  out  applied   held  gated  last in
+emmental   20261229_085313   -2.4s      -    0.12     0.85    37      21%   10     3439   2169      0    451s/559
+emmental   20261229_111036    0.5s 236.0s    0.12     1.04    37      21%   11     3777   1796      7    529s/559
+neuchatel  20261229_090509    0.5s      -    0.10     0.47    39       5%    6     4316    739      0    506s/506
+neuchatel  20261229_112150    0.4s      -    0.12     0.69    40       8%    6     4365    692      1    477s/506
+seeland    20261229_091611   -4.5s   0.0s  265.23   400.07     0      86%    1      485   4580     11     70s/504
+seeland    20261229_113206   -4.1s   0.0s    0.15     1.97    39       9%    6     3953   1117      8    474s/504
+zermatt    20261229_092704    0.0s  66.0s    0.22     2.56    29      28%   10     3313   2259      7    529s/558
+zermatt    20261229_114213   -4.2s 329.0s    0.19     2.73    27      28%   10     3315   2309      1    530s/559
+zurich     20261229_093907    0.4s 530.0s    0.13     0.79    35      17%    9     4094   1382      0    519s/549
+zurich     20261229_115318   -2.6s 538.0s    0.13     0.75    34      17%   10     4041   1472      0    519s/549
+
+3. OpenVINS's seconds on the route by its velocity error, and GDN's updates in them (ten VIO runs)
+  under 0.5 m/s         :  4227 s; updates applied  33185, held   8992 (21.3% held)
+  0.5 m/s to the gate   :   684 s; updates applied   1904, held   4873 (71.9% held)
+                          without Seeland pass 1: applied 1578, held 4675 (74.8% held)
+  beyond the gate       :   450 s; updates applied      9, held   4463 (99.8% held)
+
+4. The CPU flight (Zurich, VIO, not counted with the twenty), once a second
+  OpenVINS: CPU mean  19.1%, p95  20.0%, max  34.1% of one core; memory max 204 MB (554 samples)
+  GDN     : CPU mean   3.7%, p95   5.0%, max   6.0% of one core; memory max 47 MB (553 samples)

@@ -33,6 +33,8 @@
 #                                         # of the profile in $LOG): simulated LIO from the truth
 #                                         # (tools/sim_odom.py), noise m/s per axis, scale error
 #   GDN_ODOM=lio tools/sim_run.sh        # R3.2b: the same, from FAST-LIO2 live on the Mid-360S
+#   GDN_ODOM=vio GDN_FLY_ARGS="--hold-s 5" tools/sim_run.sh   # R3.5b: from OpenVINS live on the
+#                                         # OAK-D Lite, started in the hover before the route
 #   tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml   # R2.6a: a whole scenario
 #   GDN_KEEP_ULOG=1 tools/sim_run.sh      # R3.7b: keep PX4's own flight log (setpoints, guidance,
 #                                         # estimator; about 14 MB a minute) as $LOG/px4.ulg
@@ -46,6 +48,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LIO_PARAMS="$ROOT/config/lio/fast_lio_mid360s.yaml"   # R3.2b: FAST-LIO2 live (GDN_ODOM=lio)
+VIO_CONFIG="$ROOT/config/vio/ov_oakd_lite/estimator_config.yaml"   # R3.5b: OpenVINS live (GDN_ODOM=vio)
 cd "$ROOT"
 PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot-1.16}"
 SITE="${GDN_SITE:-}"
@@ -103,6 +106,7 @@ PROFILE="${GDN_PROFILE:-config/vehicles/$VEHICLE.yaml}"
 # it ran with).
 ADAPTER_ODOM=()
 LIO_LIVE=""
+VIO_LIVE=""
 if [ -n "${GDN_ODOM:-}" ]; then
   read -r OD_SRC OD_SIGMA OD_SCALE <<< "$GDN_ODOM"
   case "$OD_SRC" in
@@ -116,10 +120,24 @@ if [ -n "${GDN_ODOM:-}" ]; then
       ros2 pkg prefix fast_lio >/dev/null 2>&1 || die "GDN_ODOM=lio: no fast_lio package (the dev image has it: tools/docker_dev.sh)"
       LIO_LIVE=1
       OD_TEXT="FAST-LIO2 live ($LIO_PARAMS)" ;;
-    *) die "GDN_ODOM: source '$OD_SRC': sim or lio" ;;
+    vio)
+      [ -z "${OD_SIGMA:-}" ] || die "GDN_ODOM: vio takes nothing more"
+      [ -z "${GDN_SIM_CPU:-}" ] || die "GDN_ODOM=vio needs the cameras (not GDN_SIM_CPU)"
+      [[ "${GDN_FLY_ARGS:-}" == *--hold-s* ]] || die "GDN_ODOM=vio needs the hover it starts in (GDN_FLY_ARGS=\"--hold-s 5\")"
+      ros2 pkg prefix ov_msckf >/dev/null 2>&1 || die "GDN_ODOM=vio: no ov_msckf package (the dev image has it: tools/docker_dev.sh)"
+      grep -q '^sensor\.oakd_imu\.gdn_input: ' "$PROFILE" || die "GDN_ODOM=vio: $PROFILE has no oakd_imu sensor"
+      VIO_LIVE=1
+      OD_TEXT="OpenVINS live ($VIO_CONFIG)" ;;
+    *) die "GDN_ODOM: source '$OD_SRC': sim, lio or vio" ;;
   esac
   grep -q '^aiding.odom: ' "$PROFILE" || die "GDN_ODOM: $PROFILE has no aiding.odom (profile schema 3, R3.2)"
-  sed 's/^aiding\.odom: .*/aiding.odom: true/' "$PROFILE" > "$LOG/profile_odom.yaml"
+  # R3.5b: with a VIO, GDN's odometry sensor is the OAK-D Lite's IMU (OpenVINS's poses are
+  # that IMU's), not the lidar: its mount turns the velocity into the body frame, and the
+  # health judges the VIO's status, not the lidar's scans.
+  ODOM_SENSOR=(-e 's/^aiding\.odom: .*/aiding.odom: true/')
+  [ -n "$VIO_LIVE" ] && ODOM_SENSOR+=(-e 's/^\(sensor\.[a-z0-9_]*\.gdn_input:\) odom$/\1 none/'
+                                      -e 's/^sensor\.oakd_imu\.gdn_input: .*/sensor.oakd_imu.gdn_input: odom/')
+  sed "${ODOM_SENSOR[@]}" "$PROFILE" > "$LOG/profile_odom.yaml"
   PROFILE="$LOG/profile_odom.yaml"
   echo "sim_run: odometry: $OD_TEXT; GDN on $PROFILE"
 fi
@@ -141,7 +159,8 @@ PIDS=()
 SIM_PROCS=("px4_sitl_default/bin/px4" "gz sim" "MicroXRCEAgent" "ros_gz_bridge/parameter_bridge" "gdn_fusion/sim_sensors"
            "tools/sim_adapter.py" "tools/sim_spoof.py" "tools/replay_scorer.py" "tools/sim_fly.py" "gdn_fusion/map_viz_node"
            "rviz2 -d $ROOT/sim/gdn_sim.rviz" "ros2 bag record -s mcap -o $LOG/sitl_bag"
-           "ros2 bag record -s mcap -o $LOG/image_bag" "tools/lio_supervisor.py" "fast_lio/lib/fast_lio/fastlio_mapping")
+           "ros2 bag record -s mcap -o $LOG/image_bag" "tools/lio_supervisor.py" "fast_lio/lib/fast_lio/fastlio_mapping"
+           "tools/vio_bridge.py" "lib/ov_msckf/run_subscribe_msckf")
 stop_sim() {
   # GDN first, with SIGINT (its clean shutdown), so its run log (R1.11) is closed and
   # indexed; after a hard kill it needs "ros2 bag reindex". Up to 15 s.
@@ -448,6 +467,33 @@ if [ -n "$LIO_LIVE" ]; then
       [ -n "$pid" ] && ps -o %cpu=,rss= -p "$pid" | awk -v t="$(date +%s)" '{printf "%s,%s,%.0f\n", t, $1, $2 / 1024}'
     done ) > "$LOG/lio_cpu.csv" 2>/dev/null & PIDS+=($!)
 fi
+# R3.5b: OpenVINS live (GPL-3.0, its own process, built in the dev image; R3.5a) on the
+# OAK-D Lite's stereo pair and IMU, with config/vio/ov_oakd_lite/ as R3.5a replayed it, on
+# wall time (it estimates on the sensors' stamps). It can't start on the pad (the camera
+# sees the runway strip, no features) or in the climb (TEST-060), so it starts once
+# tools/sim_fly.py is still in the hover before the route: a fresh start has no tracks from
+# the climb (the replays started from there, vio_replay --from-s). It needs its start-up and
+# then 2 s of IMU and still images (init_window_time), and it initialises at the first jolt
+# after them (its static initialiser waits for one, init_imu_thresh): a correction in the
+# hover or the route's first move (TEST-061: first pose 4.5 s before to 0.5 s after the
+# route's start). The VIO scenarios hold 8 s. tools/vio_bridge.py turns its poses into
+# GDN's odometry and each update's SLAM features into GDN's VIO status. vio_cpu.csv: its
+# CPU and memory.
+if [ -n "$VIO_LIVE" ]; then
+  python3 tools/vio_bridge.py > "$LOG/vio_bridge.log" 2>&1 & PIDS+=($!)
+  ( for _ in $(seq 1 6000); do
+      grep -q "still at cruise height (VIO start)" "$LOG/fly.log" 2>/dev/null && break
+      sleep 0.2
+    done
+    echo "sim_run: starting OpenVINS at $(date +%T.%N | cut -c1-12)" >> "$LOG/vio_start.log"
+    exec ros2 run ov_msckf run_subscribe_msckf --ros-args -r __ns:=/ov_msckf -p config_path:="$VIO_CONFIG" \
+      -p use_sim_time:=false -p verbosity:=INFO > "$LOG/open_vins.log" 2>&1 ) & PIDS+=($!)
+  ( echo "t,cpu_pct,rss_mb"
+    while sleep 1; do
+      pid="$(pgrep -f "lib/ov_msckf/run_subscribe_msckf" | head -1)"
+      [ -n "$pid" ] && ps -o %cpu=,rss= -p "$pid" | awk -v t="$(date +%s)" '{printf "%s,%s,%.0f\n", t, $1, $2 / 1024}'
+    done ) > "$LOG/vio_cpu.csv" 2>/dev/null & PIDS+=($!)
+fi
 
 # GDN in shadow mode. The mag reference is the field Gazebo's magnetometer actually
 # simulates (its built-in model at the world's lat/lon, with odd axes: see on_mag in
@@ -493,7 +539,7 @@ if [ -n "${GDN_BAG_IMAGES:-}" ]; then
 fi
 ros2 bag record -s mcap -o "$LOG/sitl_bag" --qos-profile-overrides-path "$ROOT/tools/bag_qos.yaml" \
   /fmu/out/sensor_combined /fmu/out/vehicle_attitude /fmu/out/vehicle_local_position \
-  /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas /gdn/odom_meas \
+  /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas /gdn/odom_meas /gdn/vio_status \
   /gdn/sim/truth_odom /gdn/sim/agl_scan /imu/data /livox/imu /oak/imu/data /tfmini/range \
   /oak/left/camera_info /oak/right/camera_info /gdn/sim/raw/imu_h30wp /livox/lidar \
   /gdn/sim/route_start /gdn/sim/fault /gdn/sim/spoof_offset /gdn/sim/image_brightness /gdn/sim/scene_light \

@@ -372,6 +372,8 @@ public:
             std::snprintf(b, sizeof b, "odometry out at t=%.1f: %s (%s %.2f) (count %d)", t_cur_, OdomWhyName(hv.why),
                           hv.why == OdomWhy::kGeometry  ? "info"
                           : hv.why == OdomWhy::kNoScans ? "s since a scan"
+                          : hv.why == OdomWhy::kNoSlam  ? "SLAM features"
+                          : hv.why == OdomWhy::kNoVio   ? "s since a VIO status"
                                                         : "m/s",
                           hv.value, n_odom_out_);
             Emit(EventLevel::kWarn, b, true);
@@ -419,6 +421,12 @@ public:
                           t_cur_, health_.restart_value(), health_.restarts());
             Emit(EventLevel::kWarn, b, true);
         }
+        Done(false);
+    }
+    // R3.5b: one VIO update's status (tools/vio_bridge.py): its SLAM features, with its
+    // pose's stamp (s, the odometry's clock). Odometry health only.
+    void Vio(double stamp_s, int slam) {
+        if (aid_.odom && health_on_) health_.Vio(stamp_s, slam);
         Done(false);
     }
     int odom_restarts_asked() const { return health_.restarts(); }  // R3.3b
@@ -483,6 +491,8 @@ private:
         h.steady_s = fc.odom_restart_steady_s;
         h.steady_rate = fc.odom_restart_max_rate_dps * Eskf::kDeg;
         h.steady_accel = fc.odom_restart_max_accel;
+        if (fc.schema < 5) return h;  // R3.5b: the VIO's SLAM features not checked (min_slam 0)
+        h.min_slam = fc.odom_min_slam;
         return h;
     }
     // The current regime's rule for one aiding (no regime: no rule, allowed).
