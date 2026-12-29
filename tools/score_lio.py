@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Score a LIO replay against the simulation's truth (roadmap R3.1).
+"""Score a LIO or VIO replay against the simulation's truth (roadmap R3.1, R3.5a).
 
     python3 tools/score_lio.py RUN_DIR/lio        # metrics.json, report.md, report.png there
+    python3 tools/score_lio.py RUN_DIR/vio        # the same for tools/vio_replay.py (R3.5a)
     python3 tools/score_lio.py --selfcheck        # known answers (CI, no ROS)
+
+VIO (R3.5a): info.json's "odometry": "vio" reads vio.csv (OpenVINS's /ov_msckf/odomimu, the
+OAK-D Lite IMU's pose) against truth.csv (that IMU's true pose), and feats.csv (the MSCKF
+features each update used) in place of the scans; scored the same way.
 
 Reads what tools/lio_replay.py wrote: lio.csv (FAST-LIO2's /Odometry), truth.csv (the
 Mid-360S's true pose, on the sensors' clock), scans.csv (the points each scan's update
@@ -36,6 +41,14 @@ SEG_M = 100.0           # relative error over stretches of this much flown path
 LOST_M = 50.0           # horizontal error over this: LIO lost (reported as a time share)
 GAP_S = 0.5             # no LIO output for longer than this: a gap
 TIMES = (60.0, 120.0, 300.0)
+# What each kind of odometry replay writes (info.json "odometry"; lio when absent). The
+# measure of what an update had: lidar points per scan, or the features an update used.
+KINDS = {
+    "lio": {"file": "lio.csv", "meas": "scans.csv", "name": "FAST-LIO2", "key": "points_per_scan",
+            "few": FEW_POINTS, "what": "points per scan the update used", "unit": "points"},
+    "vio": {"file": "vio.csv", "meas": "feats.csv", "name": "OpenVINS", "key": "features_per_update",
+            "few": 20, "what": "features each update used", "unit": "features"},
+}
 
 
 # --- geometry -----------------------------------------------------------------------------
@@ -106,15 +119,22 @@ def load(d):
         a = np.loadtxt(f, delimiter=",", skiprows=1, ndmin=2)
         return a
     info = json.loads((d / "info.json").read_text()) if (d / "info.json").exists() else {}
-    return csv("lio.csv"), csv("truth.csv"), csv("scans.csv"), csv("cpu.csv"), info
+    k = KINDS[info.get("odometry", "lio")]
+    return csv(k["file"]), csv("truth.csv"), csv(k["meas"]), csv("cpu.csv"), info
 
 
 def score(lio, truth, scans, cpu, info):
     t_route = info.get("route_start_sensor_s")
-    m = {"scenario": info.get("scenario"), "vehicle": info.get("vehicle"), "fast_lio": info.get("fast_lio"),
-         "params": info.get("params"), "few_points": FEW_POINTS, "seg_m": SEG_M}
+    kind = info.get("odometry", "lio")
+    K = KINDS[kind]
+    m = {"scenario": info.get("scenario"), "vehicle": info.get("vehicle")}
+    if kind == "lio":                   # the keys in the order they always had (R3.1)
+        m["fast_lio"] = info.get("fast_lio")
+    else:
+        m.update(odometry=kind, open_vins=info.get("open_vins"))
+    m.update(params=info.get("params"), few_points=K["few"], seg_m=SEG_M)
     if len(lio) < 10 or lio.shape[1] < 8:
-        m["status"] = "no LIO output"
+        m["status"] = f"no {kind.upper()} output"
         return m, None
     if t_route is None:
         t_route = float(lio[0, 0])
@@ -128,7 +148,7 @@ def score(lio, truth, scans, cpu, info):
     m["lio_start_s"] = float(t[0])
     m["lio_end_s"] = float(t[-1])
     if route.sum() < 10:
-        m["status"] = "no LIO output after the route's start"
+        m["status"] = f"no {kind.upper()} output after the route's start"
         return m, None
     tr, eh, ev = t[route], e_h[route], e_v[route]
     path = path_length(p_true[route])
@@ -153,9 +173,9 @@ def score(lio, truth, scans, cpu, info):
     if len(scans) and scans.shape[1] >= 2:
         st = scans[:, 0] - t_route
         n = scans[st >= 0, 1]
-        m["points_per_scan"] = {"median": float(np.median(n)) if len(n) else None,
-                                "p05": float(np.percentile(n, 5)) if len(n) else None,
-                                "few_share": float(np.mean(n < FEW_POINTS)) if len(n) else None}
+        m[K["key"]] = {"median": float(np.median(n)) if len(n) else None,
+                       "p05": float(np.percentile(n, 5)) if len(n) else None,
+                       "few_share": float(np.mean(n < K["few"])) if len(n) else None}
     if len(cpu) and cpu.shape[1] >= 3:
         m["cpu_pct_mean"] = float(cpu[:, 1].mean())
         m["cpu_pct_max"] = float(cpu[:, 1].max())
@@ -170,13 +190,21 @@ def f(x, nd=1, unit=""):
 
 
 def report(d, m):
-    L = [f"# LIO replay: {m.get('scenario')} ({m.get('vehicle')})", "",
-         f"FAST-LIO2 `{(m.get('fast_lio') or '')[:7]}` on the simulated Mid-360S, replayed from the run's bag; "
-         f"parameters `{m.get('params')}`. Aligned once, at LIO's first pose; time from the route's start.", ""]
+    kind = m.get("odometry", "lio")
+    K = KINDS[kind]
+    if kind == "lio":
+        L = [f"# LIO replay: {m.get('scenario')} ({m.get('vehicle')})", "",
+             f"FAST-LIO2 `{(m.get('fast_lio') or '')[:7]}` on the simulated Mid-360S, replayed from the run's bag; "
+             f"parameters `{m.get('params')}`. Aligned once, at LIO's first pose; time from the route's start.", ""]
+    else:
+        L = [f"# VIO replay: {m.get('scenario')} ({m.get('vehicle')})", "",
+             f"OpenVINS `{(m.get('open_vins') or '')[:7]}` on the simulated OAK-D Lite, replayed from the run's bags; "
+             f"configuration `{m.get('params')}`. Aligned once, at VIO's first pose; time from the route's start.", ""]
     if m["status"] != "scored":
         L.append(f"**{m['status']}.**")
         return "\n".join(L) + "\n"
-    pps = m.get("points_per_scan") or {}
+    pps = m.get(K["key"]) or {}
+    proc = "fastlio_mapping" if kind == "lio" else "run_subscribe_msckf"
     seg = m["seg_err_pct"]
     L += ["| | |", "|---|---|",
           f"| route | {m['route_s']:.0f} s, {m['path_m']:.0f} m flown |",
@@ -189,14 +217,14 @@ def report(d, m):
           f"| vertical error, end / largest | {f(m['err_v_final_m'])} / {f(m['err_v_abs_max_m'])} m |",
           f"| heading error at the end | {f(m['yaw_err_final_deg'], 1, ' deg')} |",
           f"| time over {LOST_M:.0f} m off (lost) | {f(100 * m['lost_share'], 0, ' %')} |",
-          f"| points per scan the update used (median, 5th pct) | {f(pps.get('median'), 0)}, "
+          f"| {K['what']} (median, 5th pct) | {f(pps.get('median'), 0)}, "
           f"{f(pps.get('p05'), 0)} |",
-          f"| scans with under {m['few_points']} points | "
+          f"| {'scans' if kind == 'lio' else 'updates'} with under {m['few_points']} {K['unit']} | "
           f"{f(100 * pps['few_share'], 0, ' %') if pps.get('few_share') is not None else '–'} |",
           f"| output | {f(m['output_hz'], 1, ' Hz')}, gaps over {GAP_S} s: {f(m['gaps_s'], 1, ' s')} |",
-          f"| fastlio_mapping CPU (mean, max; % of a core), memory | {f(m.get('cpu_pct_mean'), 0)}, "
+          f"| {proc} CPU (mean, max; % of a core), memory | {f(m.get('cpu_pct_mean'), 0)}, "
           f"{f(m.get('cpu_pct_max'), 0)}; {f(m.get('rss_mb_max'), 0, ' MB')} |",
-          "", "![LIO](report.png)", ""]
+          "", f"![{kind.upper()}](report.png)", ""]
     return "\n".join(L) + "\n"
 
 
@@ -211,7 +239,8 @@ def plot(d, m, s):
     gs = fig.add_gridspec(2, 2, width_ratios=[1, 1.6])
     ax0 = fig.add_subplot(gs[:, 0])
     ax0.plot(s["p_true"][:, 0], s["p_true"][:, 1], color=INK, lw=1.4, label="truth")
-    ax0.plot(s["p_lio"][:, 0], s["p_lio"][:, 1], color=ORANGE, lw=1.4, label="FAST-LIO2")
+    K = KINDS[m.get("odometry", "lio")]
+    ax0.plot(s["p_lio"][:, 0], s["p_lio"][:, 1], color=ORANGE, lw=1.4, label=K["name"])
     ax0.set_aspect("equal", adjustable="datalim")
     ax0.set_xlabel("east (m)")
     ax0.set_ylabel("north (m)")
@@ -221,16 +250,16 @@ def plot(d, m, s):
     ax1.plot(s["t"], s["eh"], color=ORANGE, lw=1.2)
     ax1.set_ylabel("horizontal error (m)")
     ax1.grid(axis="y", color=GRID, lw=0.6)
-    ax1.set_title("(b) LIO's horizontal error", loc="left", fontsize=9)
+    ax1.set_title(f"(b) {K['name']}'s horizontal error", loc="left", fontsize=9)
     ax2 = fig.add_subplot(gs[1, 1], sharex=ax1)
     if s["scans"] is not None:
         st, n = s["scans"]
         k = st >= 0
         ax2.plot(st[k], n[k], color=BLUE, lw=0.8)
-        ax2.axhline(FEW_POINTS, color=INK2, ls="--", lw=0.9)
-        ax2.text(st[k][0] if k.any() else 0, FEW_POINTS, f" {FEW_POINTS} points", va="bottom", fontsize=7.5,
+        ax2.axhline(K["few"], color=INK2, ls="--", lw=0.9)
+        ax2.text(st[k][0] if k.any() else 0, K["few"], f" {K['few']} {K['unit']}", va="bottom", fontsize=7.5,
                  color=INK2)
-    ax2.set_ylabel("points per scan used")
+    ax2.set_ylabel(f"{K['unit']} per {'scan' if K['unit'] == 'points' else 'update'} used")
     ax2.set_xlabel("time from the route's start (s)")
     ax2.grid(axis="y", color=GRID, lw=0.6)
     ax2.set_title("(c) what the update had to work with", loc="left", fontsize=9)
@@ -330,6 +359,19 @@ def selfcheck():
     ck(abs(m3["points_per_scan"]["few_share"] - 0.5) < 0.01, "points per scan: half the route under 100")
     m4, _ = score(np.zeros((3, 8)), truth, scans, np.zeros((0, 3)), info)
     ck(m4["status"] == "no LIO output", "no output: said so")
+    feats = np.column_stack([lio[:, 0], np.where(lio[:, 0] > 150, 5.0, 60.0)])
+    m5, _ = score(lio, truth, feats, np.zeros((0, 3)), dict(info, route_start_sensor_s=0.0, odometry="vio"))
+    ck(m5["status"] == "scored" and "points_per_scan" not in m5 and m5["odometry"] == "vio"
+       and abs(m5["features_per_update"]["few_share"] - 0.5) < 0.01 and m5["err_h_max_m"] < 1e-6,
+       "VIO (R3.5a): scored the same, features per update in place of points (half under 20)")
+    with tempfile.TemporaryDirectory() as tdir:
+        td = Path(tdir)
+        np.savetxt(td / "vio.csv", lio, delimiter=",", header="t,x,y,z,qw,qx,qy,qz", comments="")
+        np.savetxt(td / "truth.csv", truth, delimiter=",", header="t,x,y,z,qw,qx,qy,qz", comments="")
+        (td / "info.json").write_text(json.dumps(dict(info, odometry="vio")))
+        mv = run(td, draw=False)
+        ck(mv["status"] == "scored" and "OpenVINS" in (td / "report.md").read_text(),
+           "VIO files: vio.csv read, scored, report says OpenVINS")
     with tempfile.TemporaryDirectory() as tdir:
         td = Path(tdir)
         np.savetxt(td / "lio.csv", lio, delimiter=",", header="t,x,y,z,qw,qx,qy,qz", comments="")

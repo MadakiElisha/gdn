@@ -5,7 +5,8 @@ tools/check_site.py. Needs only numpy, PIL and PyYAML (all in the dev image).
 Sources (open data, no account):
   swissALTI3D      2 m bare-earth terrain, LV95 (EPSG:2056), heights LN02, 1 km tiles
   swissSURFACE3D   0.5 m surface model (buildings, trees), same tiling
-  SWISSIMAGE       2 m orthophoto (RGB JPEG-in-TIFF), same tiling
+  SWISSIMAGE       2 m orthophoto (RGB JPEG-in-TIFF), same tiling; 10 cm for the VIO
+                   sites (R3.5a, photo_m: 0.1 in sim/sites.yaml), the same items
   Copernicus GLO-30  1 arc-second DSM, WGS84, heights EGM2008, 1 degree tiles (AWS)
 
 Downloads go to data/terrain/ (not in git). The first fetch of a site pins every
@@ -36,6 +37,7 @@ PRODUCTS = {
     "terrain": ("ch.swisstopo.swissalti3d", 2.0, "tif"),
     "surface": ("ch.swisstopo.swisssurface3d-raster", 0.5, "tif"),
     "photo": ("ch.swisstopo.swissimage-dop10", 2.0, "tif"),
+    "photo10": ("ch.swisstopo.swissimage-dop10", 0.1, "tif"),    # R3.5a: the same items' 10 cm asset
 }
 
 

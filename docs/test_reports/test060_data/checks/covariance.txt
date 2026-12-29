@@ -1,0 +1,21 @@
+flight                lost s  1σ when lost   1σ max  1σ at end  error max  error > 3σ
+vio_emmental_c10           0             -   9.34 m     2.66 m     44.4 m        54 %
+vio_emmental_c20           0             -  10.03 m     2.91 m     28.7 m        42 %
+vio_emmental_c30         124        4.49 m  12.02 m     2.81 m     59.2 m        55 %
+vio_emmental_c40         319        5.94 m  10.82 m     3.69 m    119.7 m        57 %
+vio_neuchatel_c10          0             -   8.88 m     1.75 m     19.0 m        27 %
+vio_neuchatel_c20          0             -   8.91 m     1.82 m     18.5 m        16 %
+vio_neuchatel_c30          0             -   8.82 m     2.20 m     22.3 m        17 %
+vio_neuchatel_c40          0             -   8.78 m     4.65 m     29.8 m        15 %
+vio_seeland_c10            0             -   8.93 m     2.40 m     30.9 m        22 %
+vio_seeland_c20            0             -   9.30 m     2.26 m     34.1 m        76 %
+vio_seeland_c30            0             -   9.17 m     2.97 m     25.7 m        17 %
+vio_seeland_c40            0             -   9.20 m     3.48 m     28.6 m         4 %
+vio_zermatt_c10            0             -  11.62 m     3.94 m     48.5 m        76 %
+vio_zermatt_c20          188        6.42 m  12.02 m     3.68 m     99.9 m        42 %
+vio_zermatt_c30          498        6.21 m  12.30 m     4.60 m    162.3 m        97 %
+vio_zermatt_c40          497        9.39 m  74.92 m    74.92 m   3003.2 m        87 %
+vio_zurich_c10           116        6.57 m   9.74 m     3.19 m     57.0 m        76 %
+vio_zurich_c20             0             -   9.05 m     2.53 m     30.1 m        64 %
+vio_zurich_c30             0             -   8.94 m     3.30 m     36.1 m        15 %
+vio_zurich_c40             0             -   9.11 m     3.21 m     25.0 m        13 %

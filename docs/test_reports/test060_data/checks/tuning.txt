@@ -1,0 +1,8 @@
+replay           60 s    120 s        end   flown  change
+vio             1.3 m    6.6 m    46.7 km  2727 m  replayed from the bags' start, EuRoC's settings (ZUPT in flight, fi 60 m / 40, 21 Hz)
+vio_from4       4.4 m  126.3 m    41.9 km  2727 m  from 4 s before the route: OpenVINS initialises in the hover
+vio_from4b      1.7 m   26.4 m    248.4 m  2727 m  + ZUPT only at the start (zupt_only_at_beginning)
+vio_dbg         4.4 m   28.0 m     59.2 m   650 m  the same, first 140 s only
+vio_fi          4.8 m   13.3 m     25.7 m   650 m  + fi_max_dist 500 m, fi_max_baseline 200; first 140 s
+vio_tf10        0.7 m    3.4 m     12.3 m   650 m  + track_frequency 10 Hz; first 140 s
+vio_full        0.7 m    3.4 m     32.1 m  2727 m  all four, the whole flight: the sweep's config

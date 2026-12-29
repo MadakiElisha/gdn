@@ -1,0 +1,31 @@
+%YAML:1.0
+# Written by tools/vio_config.py --write (roadmap R3.5a). Don't edit: change the tool or what it reads.
+# The OAK-D Lite's two cameras in its IMU's frame, from sim/models/gdn_payload/model.sdf;
+# the pinhole from config/sim/sensors.yaml (oakd_stereo); no distortion in the simulation.
+
+cam0:
+  T_imu_cam: # rotation from camera to IMU R_CtoI, position of camera in IMU p_CinI
+    - [0.000000000, 0.000000000, 1.000000000, 0.000000000]
+    - [-1.000000000, 0.000000000, 0.000000000, 0.037500000]
+    - [0.000000000, -1.000000000, 0.000000000, 0.000000000]
+    - [0.000000000, 0.000000000, 0.000000000, 1.000000000]
+  cam_overlaps: [1]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [432.455180, 432.455180, 319.500000, 239.500000] # fu, fv, cu, cv
+  resolution: [640, 480]
+  rostopic: /oak/left/image_raw
+cam1:
+  T_imu_cam: # rotation from camera to IMU R_CtoI, position of camera in IMU p_CinI
+    - [0.000000000, 0.000000000, 1.000000000, 0.000000000]
+    - [-1.000000000, 0.000000000, 0.000000000, -0.037500000]
+    - [0.000000000, -1.000000000, 0.000000000, 0.000000000]
+    - [0.000000000, 0.000000000, 0.000000000, 1.000000000]
+  cam_overlaps: [0]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [432.455180, 432.455180, 319.500000, 239.500000] # fu, fv, cu, cv
+  resolution: [640, 480]
+  rostopic: /oak/right/image_raw

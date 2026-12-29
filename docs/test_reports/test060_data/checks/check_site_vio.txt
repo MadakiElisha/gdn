@@ -1,0 +1,96 @@
+PASS  WGS84 -> LV95 reproduces swisstopo's example: E 2699999.76, N 1099999.97
+== ch_emmental_vio (rolling hills, fine, 10 cm photo (R3.5a): Emmental hills near Langnau, 1 km, as ch_emmental_fine with SWISSIMAGE 10 cm)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 9 source tiles are downloaded and match their sha256
+PASS  truth map exists: data/maps/ch_emmental_vio_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 46.9505000 7.7785000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches swisstopo surface at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: data/maps/ch_emmental_vio_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 10 km: 10.0 x 10.0 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 8.5 m, mean -1.3 m, 95th |diff| 20.3 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 8.5 m in place, best shift (0, 15) m gives 9.5 m
+PASS  take-off pad is level (within 15 m): heights span 0.89 m over 732 cells
+PASS  world is built: data/sim/ch_emmental_vio
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 10000x10000 px, std 38, 0.0% black
+SITE CHECK PASSED
+PASS  WGS84 -> LV95 reproduces swisstopo's example: E 2699999.76, N 1099999.97
+== ch_neuchatel_vio (coast and open water, fine, 10 cm photo (R3.5a): Lake Neuchatel at Estavayer-le-Lac, 1 km, as ch_neuchatel_fine with SWISSIMAGE 10 cm)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 13 source tiles are downloaded and match their sha256
+PASS  truth map exists: data/maps/ch_neuchatel_vio_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 46.8550000 6.8450000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches swisstopo surface at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: data/maps/ch_neuchatel_vio_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 10 km: 10.0 x 10.0 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 3.2 m, mean -1.0 m, 95th |diff| 6.8 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 3.2 m in place, best shift (0, 15) m gives 3.2 m
+FAIL  take-off pad is level (within 15 m): heights span 13.20 m over 732 cells
+      nearest level spot: centre: [46.85501, 6.84454] (35 m away, span 0.88 m, 429 m)
+PASS  world is built: data/sim/ch_neuchatel_vio
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 10000x10000 px, std 40, 0.0% black
+SITE CHECK FAILED (1)
+PASS  WGS84 -> LV95 reproduces swisstopo's example: E 2699999.76, N 1099999.97
+== ch_seeland_vio (flat farmland, fine, 10 cm photo (R3.5a): Grosses Moos, Seeland, 1 km, as ch_seeland_fine with SWISSIMAGE 10 cm)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 10 source tiles are downloaded and match their sha256
+PASS  truth map exists: data/maps/ch_seeland_vio_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 46.9750000 7.1000000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches swisstopo surface at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: data/maps/ch_seeland_vio_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 10 km: 10.0 x 10.0 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 3.7 m, mean -0.7 m, 95th |diff| 10.2 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 3.7 m in place, best shift (0, 15) m gives 3.7 m
+PASS  take-off pad is level (within 15 m): heights span 0.45 m over 732 cells
+PASS  world is built: data/sim/ch_seeland_vio
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 10000x10000 px, std 40, 0.0% black
+SITE CHECK PASSED
+PASS  WGS84 -> LV95 reproduces swisstopo's example: E 2699999.76, N 1099999.97
+== ch_zermatt_vio (mountain, fine, 10 cm photo (R3.5a): Sunnegga above Zermatt, 1 km, as ch_zermatt_fine with SWISSIMAGE 10 cm)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 10 source tiles are downloaded and match their sha256
+PASS  truth map exists: data/maps/ch_zermatt_vio_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 46.0160000 7.7712000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches swisstopo surface at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: data/maps/ch_zermatt_vio_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 10 km: 10.0 x 10.1 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 4.2 m, mean -1.1 m, 95th |diff| 10.0 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 4.2 m in place, best shift (0, 15) m gives 4.7 m
+PASS  take-off pad is level (within 15 m): heights span 1.86 m over 732 cells
+PASS  world is built: data/sim/ch_zermatt_vio
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 10000x10000 px, std 46, 0.0% black
+SITE CHECK PASSED
+PASS  WGS84 -> LV95 reproduces swisstopo's example: E 2699999.76, N 1099999.97
+== ch_zurich_vio (built-up, fine, 10 cm photo (R3.5a): Zurich, Kaserne parade ground, 1 km, as ch_zurich_fine with SWISSIMAGE 10 cm)
+PASS  tiles are pinned in sim/sites.lock
+PASS  all 13 source tiles are downloaded and match their sha256
+PASS  truth map exists: data/maps/ch_zurich_vio_truth.bin
+PASS  truth map is centred on the site, at the site's grid: centre 47.3764000 8.5308000, 1025x1025
+PASS  truth map has no holes: 0 NaN cells
+PASS  truth map matches swisstopo surface at 400 random points (5 cm): max |diff| 0.000 m
+PASS  onboard map exists: data/maps/ch_zurich_vio_glo30.bin
+PASS  onboard map is on GLO-30's 1 arc-second grid and covers 10 km: 10.0 x 10.0 km
+PASS  onboard map holds GLO-30's own pixels (200 random points): max |diff| 0.0000 m
+PASS  onboard map differs from the truth like a real one: RMS 9.8 m, mean -2.2 m, 95th |diff| 17.6 m
+PASS  onboard map is registered to the world (no 15 or 30 m shift fits 15% better): RMS 9.8 m in place, best shift (0, -15) m gives 9.7 m
+PASS  take-off pad is level (within 15 m): heights span 1.98 m over 732 cells
+PASS  world is built: data/sim/ch_zurich_vio
+PASS  world was built from these maps, origin at the pad
+PASS  world files exist (sdf, heightmap, mesh, material, photo)
+PASS  the draped photo isn't blank: 10000x10000 px, std 49, 0.0% black
+SITE CHECK PASSED

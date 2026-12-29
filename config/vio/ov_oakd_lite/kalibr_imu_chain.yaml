@@ -1,0 +1,38 @@
+%YAML:1.0
+# Written by tools/vio_config.py --write (roadmap R3.5a). Don't edit: change the tool or what it reads.
+# The OAK-D Lite's BMI270: its R1.6 fit (config/imu/oakd_lite.yaml, the worst axis), as the simulated IMU.
+
+imu0:
+  T_i_b:
+    - [1.0, 0.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0, 0.0]
+    - [0.0, 0.0, 1.0, 0.0]
+    - [0.0, 0.0, 0.0, 1.0]
+  accelerometer_noise_density: 1.246200e-03  # [ m / s^2 / sqrt(Hz) ]
+  accelerometer_random_walk: 1.541500e-04    # [ m / s^3 / sqrt(Hz) ]
+  gyroscope_noise_density: 1.000100e-04     # [ rad / s / sqrt(Hz) ]
+  gyroscope_random_walk: 1.182200e-05       # [ rad / s^2 / sqrt(Hz) ]
+  rostopic: /oak/imu/data
+  time_offset: 0.0
+  update_rate: 239.1   # the tick and its skips (config/sim/sensors.yaml)
+  model: "kalibr"
+  Tw:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  R_IMUtoGYRO:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  Ta:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  R_IMUtoACC:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  Tg:
+    - [0.0, 0.0, 0.0]
+    - [0.0, 0.0, 0.0]
+    - [0.0, 0.0, 0.0]

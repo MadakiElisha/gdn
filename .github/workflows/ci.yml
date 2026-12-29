@@ -204,6 +204,14 @@ jobs:
       - name: LIO sweep self-check (R3.1b)
         run: python3 tools/lio_sweep.py --selfcheck
 
+      # R3.5a: OpenVINS's config (cameras, IMU, their extrinsics) worked out from the
+      # simulated OAK-D Lite's sensors, checked against known answers, and the committed
+      # config/vio/ov_oakd_lite/ matches the tool that writes it.
+      - name: VIO config self-check (R3.5a)
+        run: |
+          python3 tools/vio_config.py --selfcheck
+          python3 tools/vio_config.py --check
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh

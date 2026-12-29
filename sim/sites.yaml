@@ -114,6 +114,53 @@ sites:
     size_m: 1000        # as ch_zurich_fine: 0.98 m cells, the same mesh load
     grid: 1025
 
+  # ---- Switzerland, fine with the 10 cm photo (R3.5a, for VIO) ------------------------
+  # The ch_<site>_fine worlds again (same pad, truth and 0.98 m mesh), with SWISSIMAGE's
+  # 10 cm photo in place of its 2 m one: at 20 m up one OAK-D Lite pixel covers about 7 cm
+  # of ground, and on the 2 m photo the cameras see soft blotches (TEST-036). Beside the
+  # fine worlds, not instead: TEST-049 and TEST-051 to 053 flew those, and they stay as
+  # they were. The texture is 10000 px a side (Gazebo loads it once; ogre2 takes 16384).
+  ch_zurich_vio:
+    class: built-up, fine, 10 cm photo (R3.5a)
+    place: Zurich, Kaserne parade ground, 1 km, as ch_zurich_fine with SWISSIMAGE 10 cm
+    centre: [47.3764, 8.5308]   # as ch_zurich_fine
+    truth: surface
+    size_m: 1000
+    grid: 1025
+    photo_m: 0.1
+  ch_zermatt_vio:
+    class: mountain, fine, 10 cm photo (R3.5a)
+    place: Sunnegga above Zermatt, 1 km, as ch_zermatt_fine with SWISSIMAGE 10 cm
+    centre: [46.0160, 7.7712]   # as ch_zermatt_fine
+    truth: surface
+    size_m: 1000
+    grid: 1025
+    photo_m: 0.1
+  ch_emmental_vio:
+    class: rolling hills, fine, 10 cm photo (R3.5a)
+    place: Emmental hills near Langnau, 1 km, as ch_emmental_fine with SWISSIMAGE 10 cm
+    centre: [46.9505, 7.7785]   # as ch_emmental_fine
+    truth: surface
+    size_m: 1000
+    grid: 1025
+    photo_m: 0.1
+  ch_seeland_vio:
+    class: flat farmland, fine, 10 cm photo (R3.5a)
+    place: Grosses Moos, Seeland, 1 km, as ch_seeland_fine with SWISSIMAGE 10 cm
+    centre: [46.9750, 7.1000]   # as ch_seeland_fine
+    truth: surface
+    size_m: 1000
+    grid: 1025
+    photo_m: 0.1
+  ch_neuchatel_vio:
+    class: coast and open water, fine, 10 cm photo (R3.5a)
+    place: Lake Neuchatel at Estavayer-le-Lac, 1 km, as ch_neuchatel_fine with SWISSIMAGE 10 cm
+    centre: [46.8550, 6.8450]   # as ch_neuchatel_fine
+    truth: surface
+    size_m: 1000
+    grid: 1025
+    photo_m: 0.1
+
   # ---- Nigeria (R3.7a; open global data, see "nigeria" above) -------------------------
   # Each pad is the levelest spot near where the world should sit, from a GLO-30 survey of
   # 30 km around each place (heights within 90 m spanning 1 to 3 m), checked on the photo

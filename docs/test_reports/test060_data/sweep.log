@@ -1,0 +1,115 @@
+lio_sweep: flying vio_emmental_c10 (1 of 20), attempt 1, 15:48
+lio_sweep: vio_emmental_c10: counted (rtf_min_30s 0.999)
+lio_sweep: vio_emmental_c10: passed_replay failed: python3: can't open file 'tools/passed_replay.py': [Errno 2] No such file or directory
+lio_sweep: flying vio_emmental_c20 (2 of 20), attempt 1, 15:59
+lio_sweep: vio_emmental_c10: vio_replay: 134662 poses, 5630 updates; scored: horizontal error at the end 39.0 m over 2721 m flown, max 44.4 m; log/r35a/sweep/vio_emmental_c10/20261226_144834/vio/report.md
+lio_sweep: vio_emmental_c10: sitl bag dropped (2.7 GB)
+lio_sweep: vio_emmental_c10: image bag dropped (11.0 GB)
+lio_sweep: flying vio_emmental_c20 (2 of 20), attempt 1, 16:11
+lio_sweep: vio_emmental_c20: counted (rtf_min_30s 0.996)
+lio_sweep: vio_emmental_c20: vio_replay: 133398 poses, 5577 updates; scored: horizontal error at the end 22.3 m over 2719 m flown, max 28.7 m; log/r35a/sweep/vio_emmental_c20/20261226_151122/vio/report.md
+lio_sweep: vio_emmental_c20: sitl bag dropped (2.7 GB)
+lio_sweep: vio_emmental_c20: image bag dropped (10.9 GB)
+lio_sweep: flying vio_emmental_c30 (3 of 20), attempt 1, 16:31
+lio_sweep: vio_emmental_c30: slow (569 s on battery, rtf_min_30s 0.973), flown again
+lio_sweep: waiting (on battery)
+--- resumed 28 Dec 09:41 after the 26 Dec shutdown
+lio_sweep: vio_emmental_c10 (1 of 20) done earlier (20261226_144834)
+lio_sweep: vio_emmental_c20 (2 of 20) done earlier (20261226_151122)
+lio_sweep: flying vio_emmental_c30 (3 of 20), attempt 1, 09:41
+lio_sweep: vio_emmental_c30: slow (2 s on battery, rtf_min_30s 0.960), flown again
+lio_sweep: flying vio_emmental_c30 (3 of 20), attempt 2, 09:52
+--- resumed 28 Dec 10:03: stopped at 0.3 GB free (a slow attempt's bags kept beside the retry's); unused bags now dropped, 18 GB free needed a flight
+lio_sweep: vio_emmental_c10 (1 of 20) done earlier (20261226_144834)
+lio_sweep: vio_emmental_c20 (2 of 20) done earlier (20261226_151122)
+lio_sweep: flying vio_emmental_c30 (3 of 20), attempt 1, 10:03
+lio_sweep: vio_emmental_c30: counted (rtf_min_30s 0.993)
+lio_sweep: vio_emmental_c30: vio_replay: 134212 poses, 5611 updates; scored: horizontal error at the end 54.4 m over 2714 m flown, max 59.2 m; log/r35a/sweep/vio_emmental_c30/20261228_090402/vio/report.md
+lio_sweep: vio_emmental_c30: sitl bag dropped (2.7 GB)
+lio_sweep: vio_emmental_c30: image bag dropped (11.0 GB)
+lio_sweep: flying vio_emmental_c40 (4 of 20), attempt 1, 10:24
+lio_sweep: vio_emmental_c40: counted (rtf_min_30s 0.997)
+lio_sweep: vio_emmental_c40: vio_replay: 137535 poses, 5750 updates; scored: horizontal error at the end 119.7 m over 2718 m flown, max 119.7 m; log/r35a/sweep/vio_emmental_c40/20261228_092454/vio/report.md
+lio_sweep: vio_emmental_c40: sitl bag dropped (2.8 GB)
+lio_sweep: vio_emmental_c40: image bag dropped (11.3 GB)
+lio_sweep: flying vio_neuchatel_c10 (5 of 20), attempt 1, 10:46
+lio_sweep: vio_neuchatel_c10: counted (rtf_min_30s 0.999)
+lio_sweep: vio_neuchatel_c10: vio_replay: 121782 poses, 5091 updates; scored: horizontal error at the end 15.3 m over 2721 m flown, max 19.0 m; log/r35a/sweep/vio_neuchatel_c10/20261228_094613/vio/report.md
+lio_sweep: vio_neuchatel_c10: sitl bag dropped (2.4 GB)
+lio_sweep: vio_neuchatel_c10: image bag dropped (9.9 GB)
+lio_sweep: flying vio_neuchatel_c20 (6 of 20), attempt 1, 11:04
+lio_sweep: vio_neuchatel_c20: counted (rtf_min_30s 0.998)
+lio_sweep: vio_neuchatel_c20: vio_replay: 121494 poses, 5080 updates; scored: horizontal error at the end 10.4 m over 2718 m flown, max 18.5 m; log/r35a/sweep/vio_neuchatel_c20/20261228_100501/vio/report.md
+lio_sweep: vio_neuchatel_c20: sitl bag dropped (2.4 GB)
+lio_sweep: vio_neuchatel_c20: image bag dropped (9.9 GB)
+lio_sweep: flying vio_neuchatel_c30 (7 of 20), attempt 1, 11:24
+lio_sweep: vio_neuchatel_c30: counted (rtf_min_30s 0.997)
+lio_sweep: vio_neuchatel_c30: vio_replay: 123208 poses, 5151 updates; scored: horizontal error at the end 22.3 m over 2712 m flown, max 22.3 m; log/r35a/sweep/vio_neuchatel_c30/20261228_102403/vio/report.md
+lio_sweep: vio_neuchatel_c30: sitl bag dropped (2.5 GB)
+lio_sweep: vio_neuchatel_c30: image bag dropped (10.2 GB)
+lio_sweep: flying vio_neuchatel_c40 (8 of 20), attempt 1, 11:43
+lio_sweep: vio_neuchatel_c40: counted (rtf_min_30s 0.996)
+lio_sweep: vio_neuchatel_c40: vio_replay: 125813 poses, 5261 updates; scored: horizontal error at the end 29.8 m over 2715 m flown, max 29.8 m; log/r35a/sweep/vio_neuchatel_c40/20261228_104320/vio/report.md
+lio_sweep: vio_neuchatel_c40: sitl bag dropped (2.6 GB)
+lio_sweep: vio_neuchatel_c40: image bag dropped (10.4 GB)
+lio_sweep: flying vio_seeland_c10 (9 of 20), attempt 1, 12:03
+lio_sweep: vio_seeland_c10: counted (rtf_min_30s 0.997)
+lio_sweep: vio_seeland_c10: vio_replay: 122877 poses, 5137 updates; scored: horizontal error at the end 10.1 m over 2715 m flown, max 30.9 m; log/r35a/sweep/vio_seeland_c10/20261228_110310/vio/report.md
+lio_sweep: vio_seeland_c10: sitl bag dropped (2.4 GB)
+lio_sweep: vio_seeland_c10: image bag dropped (9.9 GB)
+lio_sweep: flying vio_seeland_c20 (10 of 20), attempt 1, 12:22
+lio_sweep: vio_seeland_c20: counted (rtf_min_30s 0.999)
+lio_sweep: vio_seeland_c20: vio_replay: 120615 poses, 5042 updates; scored: horizontal error at the end 22.7 m over 2718 m flown, max 34.1 m; log/r35a/sweep/vio_seeland_c20/20261228_112221/vio/report.md
+lio_sweep: vio_seeland_c20: sitl bag dropped (2.4 GB)
+lio_sweep: vio_seeland_c20: image bag dropped (9.8 GB)
+lio_sweep: flying vio_seeland_c30 (11 of 20), attempt 1, 12:40
+lio_sweep: vio_seeland_c30: counted (rtf_min_30s 0.999)
+lio_sweep: vio_seeland_c30: vio_replay: 123763 poses, 5174 updates; scored: horizontal error at the end 25.7 m over 2723 m flown, max 25.7 m; log/r35a/sweep/vio_seeland_c30/20261228_114058/vio/report.md
+lio_sweep: vio_seeland_c30: sitl bag dropped (2.5 GB)
+lio_sweep: vio_seeland_c30: image bag dropped (10.0 GB)
+lio_sweep: flying vio_seeland_c40 (12 of 20), attempt 1, 13:00
+lio_sweep: vio_seeland_c40: counted (rtf_min_30s 0.997)
+lio_sweep: vio_seeland_c40: vio_replay: 127006 poses, 5311 updates; scored: horizontal error at the end 28.6 m over 2722 m flown, max 28.6 m; log/r35a/sweep/vio_seeland_c40/20261228_120011/vio/report.md
+lio_sweep: vio_seeland_c40: sitl bag dropped (2.5 GB)
+lio_sweep: vio_seeland_c40: image bag dropped (10.4 GB)
+lio_sweep: flying vio_zermatt_c10 (13 of 20), attempt 1, 13:19
+lio_sweep: vio_zermatt_c10: counted (rtf_min_30s 0.998)
+lio_sweep: vio_zermatt_c10: vio_replay: 131984 poses, 5518 updates; scored: horizontal error at the end 27.8 m over 2713 m flown, max 48.5 m; log/r35a/sweep/vio_zermatt_c10/20261228_121958/vio/report.md
+lio_sweep: vio_zermatt_c10: sitl bag dropped (2.6 GB)
+lio_sweep: vio_zermatt_c10: image bag dropped (10.6 GB)
+lio_sweep: flying vio_zermatt_c20 (14 of 20), attempt 1, 13:40
+lio_sweep: vio_zermatt_c20: counted (rtf_min_30s 0.999)
+lio_sweep: vio_zermatt_c20: vio_replay: 133830 poses, 5595 updates; scored: horizontal error at the end 88.7 m over 2711 m flown, max 99.9 m; log/r35a/sweep/vio_zermatt_c20/20261228_124011/vio/report.md
+lio_sweep: vio_zermatt_c20: sitl bag dropped (2.6 GB)
+lio_sweep: vio_zermatt_c20: image bag dropped (10.8 GB)
+lio_sweep: flying vio_zermatt_c30 (15 of 20), attempt 1, 14:00
+lio_sweep: vio_zermatt_c30: counted (rtf_min_30s 0.999)
+lio_sweep: vio_zermatt_c30: vio_replay: 137786 poses, 5761 updates; scored: horizontal error at the end 129.9 m over 2713 m flown, max 162.3 m; log/r35a/sweep/vio_zermatt_c30/20261228_130043/vio/report.md
+lio_sweep: vio_zermatt_c30: sitl bag dropped (2.7 GB)
+lio_sweep: vio_zermatt_c30: image bag dropped (11.1 GB)
+lio_sweep: flying vio_zermatt_c40 (16 of 20), attempt 1, 14:21
+lio_sweep: vio_zermatt_c40: counted (rtf_min_30s 0.999)
+lio_sweep: vio_zermatt_c40: vio_replay: 139933 poses, 5851 updates; scored: horizontal error at the end 3003.2 m over 2715 m flown, max 3003.2 m; log/r35a/sweep/vio_zermatt_c40/20261228_132153/vio/report.md
+lio_sweep: vio_zermatt_c40: sitl bag dropped (2.8 GB)
+lio_sweep: vio_zermatt_c40: image bag dropped (11.3 GB)
+lio_sweep: flying vio_zurich_c10 (17 of 20), attempt 1, 14:43
+lio_sweep: vio_zurich_c10: counted (rtf_min_30s 0.997)
+lio_sweep: vio_zurich_c10: vio_replay: 133023 poses, 5561 updates; scored: horizontal error at the end 57.0 m over 2728 m flown, max 57.0 m; log/r35a/sweep/vio_zurich_c10/20261228_134325/vio/report.md
+lio_sweep: vio_zurich_c10: sitl bag dropped (2.6 GB)
+lio_sweep: vio_zurich_c10: image bag dropped (10.7 GB)
+lio_sweep: flying vio_zurich_c20 (18 of 20), attempt 1, 15:03
+lio_sweep: vio_zurich_c20: counted (rtf_min_30s 0.998)
+lio_sweep: vio_zurich_c20: vio_replay: 131734 poses, 5507 updates; scored: horizontal error at the end 22.2 m over 2726 m flown, max 30.1 m; log/r35a/sweep/vio_zurich_c20/20261228_140353/vio/report.md
+lio_sweep: vio_zurich_c20: sitl bag dropped (2.6 GB)
+lio_sweep: vio_zurich_c20: image bag dropped (10.6 GB)
+lio_sweep: flying vio_zurich_c30 (19 of 20), attempt 1, 15:24
+lio_sweep: vio_zurich_c30: counted (rtf_min_30s 0.996)
+lio_sweep: vio_zurich_c30: vio_replay: 132635 poses, 5546 updates; scored: horizontal error at the end 36.1 m over 2727 m flown, max 36.1 m; log/r35a/sweep/vio_zurich_c30/20261228_142410/vio/report.md
+lio_sweep: vio_zurich_c30: sitl bag dropped (2.6 GB)
+lio_sweep: vio_zurich_c30: image bag dropped (10.8 GB)
+lio_sweep: flying vio_zurich_c40 (20 of 20), attempt 1, 15:44
+lio_sweep: vio_zurich_c40: counted (rtf_min_30s 0.998)
+lio_sweep: vio_zurich_c40: vio_replay: 134386 poses, 5619 updates; scored: horizontal error at the end 25.0 m over 2730 m flown, max 25.0 m; log/r35a/sweep/vio_zurich_c40/20261228_144451/vio/report.md
+lio_sweep: vio_zurich_c40: sitl bag dropped (2.7 GB)
+lio_sweep: vio_zurich_c40: image bag dropped (11.0 GB)
+lio_sweep: 20 of 20 done, 16:05

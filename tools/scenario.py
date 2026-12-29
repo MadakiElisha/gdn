@@ -28,6 +28,8 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
                                       #   short follows the terrain, for a low lidar height
       speed_mps: null                 # optional: null = the vehicle's (x500 10, planes 15)
       launch: runway                  # optional, fixed-wing: runway | catapult
+      hold_s: 5                       # optional, multirotor (R3.5a): hold still this long at
+                                      #   cruise height before the route (VIO starts there)
     gnss:
       loss: none                      # none | cut (PX4's EKF2_GPS_CTRL 0, as Stage B)
                                       #   | spoof (tools/sim_spoof.py: PX4's GPS walks off)
@@ -56,6 +58,8 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
                                       #   lio: FAST-LIO2 live on the Mid-360S (R3.2b; no more keys)
       sigma_mps: 0.1                  #   sim only: its velocity noise, m/s per axis
       scale: 0                        #   sim only, optional: its scale error (0.01 = reads 1% fast)
+    record:                           # optional (R3.5a): what the run records beyond its bag
+      images: true                    #   the OAK-D Lite's stereo pair, in RUN/image_bag (18 MB/s)
     limits:
       timeout_s: 1800                 # the whole run, start to teardown
 
@@ -137,7 +141,7 @@ def _keys(d, where, allowed):
 def parse(data, label="scenario", check_names=True):
     """A checked scenario as a plain dict with every default filled in."""
     top = ("schema", "name", "description", "tier", "suite", "matrix", "vehicle", "world", "route", "gnss",
-           "start_error", "wind", "faults", "lighting", "odometry", "limits")
+           "start_error", "wind", "faults", "lighting", "odometry", "record", "limits")
     _keys(data, label, top)
     for k in ("schema", "name", "vehicle", "world", "route", "gnss", "limits"):
         if k not in data:
@@ -164,14 +168,17 @@ def parse(data, label="scenario", check_names=True):
     out["vehicle"], out["world"] = data["vehicle"], data["world"]
     r = data["route"]
     _keys(r, f"{label}.route", ("legs", "leg_len_m", "spacing_m", "clearance_m", "lookahead_m", "speed_mps",
-                                "launch"))
+                                "launch", "hold_s"))
     w = f"{label}.route"
     out["route"] = {"legs": _num(r, "legs", w, 1, 40, integer=True), "leg_len_m": _num(r, "leg_len_m", w, 50, 9600),
                     "spacing_m": _num(r, "spacing_m", w, 20, 1000, default=250.0, required=False),
                     "clearance_m": _num(r, "clearance_m", w, 10, 1500, default=60.0, required=False),
                     "lookahead_m": _num(r, "lookahead_m", w, 10, 1000, required=False),
                     "speed_mps": _num(r, "speed_mps", w, 2, 40, required=False, allow_null=True),
-                    "launch": r.get("launch", "runway")}
+                    "launch": r.get("launch", "runway"),
+                    "hold_s": _num(r, "hold_s", w, 1, 120, required=False)}
+    if out["route"]["hold_s"] and check_names and _vehicles()[out["vehicle"]].kind != "multirotor":
+        raise ScenarioError(f"{w}.hold_s: for a multirotor (is {out['vehicle']})")
     if out["route"]["launch"] not in ("runway", "catapult"):
         raise ScenarioError(f"{w}.launch: runway or catapult (is {out['route']['launch']!r})")
     half = 0.5 * out["route"]["leg_len_m"]
@@ -250,6 +257,14 @@ def parse(data, label="scenario", check_names=True):
         else:
             raise ScenarioError(f"{w}.source: sim or lio (is {src!r})")
     out["odometry"] = od
+    rc = data.get("record")         # R3.5a: what the run records beyond its bag
+    if rc is not None:
+        w = f"{label}.record"
+        _keys(rc, w, ("images",))
+        if not isinstance(rc.get("images", False), bool):
+            raise ScenarioError(f"{w}.images: true or false (is {rc.get('images')!r})")
+        rc = {"images": rc.get("images", False)}
+    out["record"] = rc
     lim = data["limits"]
     _keys(lim, f"{label}.limits", ("timeout_s",))
     out["limits"] = {"timeout_s": _num(lim, "timeout_s", f"{label}.limits", 120, 14400)}
@@ -280,6 +295,8 @@ def sim_env(s):
         fly.append(f"--lookahead {r['lookahead_m']:g}")
     if r["speed_mps"] is not None:
         fly.append(f"--speed {r['speed_mps']:g}")
+    if r.get("hold_s"):
+        fly.append(f"--hold-s {r['hold_s']:g}")
     env = {"GDN_VEHICLE": s["vehicle"], "GDN_FLY_ARGS": " ".join(fly), "HEADLESS": "1"}
     if s["world"] == "zermatt":
         env["GDN_SIM_WORLD"] = "zermatt"
@@ -308,6 +325,8 @@ def sim_env(s):
     od = s["odometry"]
     if od:
         env["GDN_ODOM"] = (f"sim {od['sigma_mps']:g} {od['scale']:g}" if od["source"] == "sim" else "lio")
+    if (s.get("record") or {}).get("images"):
+        env["GDN_BAG_IMAGES"] = "1"     # the OAK-D Lite's images in RUN/image_bag (R3.5a: VIO replays)
     return env
 
 

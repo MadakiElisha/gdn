@@ -120,6 +120,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY docker/fast_lio/build.sh /tmp/fast_lio_build.sh
 RUN bash /tmp/fast_lio_build.sh /opt/fast_lio && rm -f /tmp/fast_lio_build.sh
+# OpenVINS (R3.5, agreed): stereo VIO on the simulated OAK-D Lite, as FAST-LIO2: built here
+# and not in src/ because it is GPL-3.0; its own node, GDN reads its odometry only. Ceres
+# for its initialiser. (After FAST-LIO2, so adding it rebuilt neither PX4 nor FAST-LIO2.)
+RUN apt-get update && apt-get install -y --no-install-recommends libceres-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/open_vins/build.sh /tmp/open_vins_build.sh
+RUN bash /tmp/open_vins_build.sh /opt/open_vins && rm -f /tmp/open_vins_build.sh
 COPY docker/entrypoint.sh /opt/gdn/entrypoint.sh
 RUN chmod 755 /opt/gdn/entrypoint.sh && dpkg-query -W > /opt/gdn/packages.txt
 
