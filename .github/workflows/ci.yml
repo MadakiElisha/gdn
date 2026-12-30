@@ -218,6 +218,12 @@ jobs:
       - name: VIO bridge self-check (R3.5b)
         run: python3 tools/vio_bridge.py --selfcheck
 
+      # R3.6a: a flight's watched odometries (FAST-LIO2 and OpenVINS live beside GDN) put into
+      # the replays' files: poses by stamp, velocity from them, the VIO statuses, the truth
+      # through a sensor's mount, and a perfect made-up flight scoring 0 m (no ROS needed).
+      - name: Watched odometry scoring self-check (R3.6a)
+        run: python3 tools/watch_score.py --selfcheck
+
       - name: Monte Carlo, Zermatt, 24 seeds (ideal TRN, regression guard)
         run: |
           source env.sh

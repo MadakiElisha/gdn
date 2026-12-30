@@ -80,6 +80,13 @@ target_link_libraries(gdn_replay Eigen3::Eigen)
 target_include_directories(gdn_replay PRIVATE include)
 gdn_use_livox(gdn_replay)
 
+# R3.6a: every lidar scan's geometry in a bag, as GDN's odometry health measures it
+add_executable(scan_geometry_dump src/scan_geometry_dump.cpp)
+ament_target_dependencies(scan_geometry_dump rclcpp gdn_msgs nav_msgs rosbag2_cpp)
+target_link_libraries(scan_geometry_dump Eigen3::Eigen)
+target_include_directories(scan_geometry_dump PRIVATE include)
+gdn_use_livox(scan_geometry_dump)
+
 # Monte Carlo campaign driver (ROS-free, TEST-012)
 add_executable(mc_campaign src/mc_campaign.cpp)
 target_link_libraries(mc_campaign Eigen3::Eigen)
@@ -112,7 +119,7 @@ install(TARGETS eskf_node_component
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
-install(TARGETS eskf_node gdn_replay gdn_selftest mc_campaign imu_sim map_viz_node sim_sensors
+install(TARGETS eskf_node gdn_replay scan_geometry_dump gdn_selftest mc_campaign imu_sim map_viz_node sim_sensors
   RUNTIME DESTINATION lib/${PROJECT_NAME})
 
 # `colcon test --packages-select gdn_fusion` runs the ROS-free selftest.

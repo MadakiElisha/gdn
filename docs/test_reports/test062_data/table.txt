@@ -1,0 +1,134 @@
+1. Flights (20; errors horizontal, from the route's start; lost: first over 50 m)
+
+flight                    rtf |  LIO 60 s     300 s       end  lost  good   cpu |  VIO 60 s     300 s       end  lost  good   cpu
+pair_emmental_c10      0.9961 |     5.4 m   32.5 km  241.9 km   143 0.316  11.6 |     1.3 m    25.5 m    21.9 m     - 0.919  18.7
+pair_emmental_c20      0.9944 |    16.9 m   21.3 km  171.6 km   142 0.293  11.4 |     4.3 m    26.7 m    16.4 m     - 0.911  19.0
+pair_emmental_c30      0.9919 |    30.8 m   93.8 km  362.0 km    79 0.101   9.1 |     2.4 m    75.2 m    79.0 m   257 0.830  18.6
+pair_emmental_c40      0.9955 |   421.2 m  177.1 km  701.7 km    57 0.085   7.5 |     1.5 m    94.8 m   104.5 m   257 0.810  18.9
+pair_neuchatel_c10     0.9966 |     9.2 m   474.5 m   418.5 m   142 0.658  13.5 |     2.1 m    11.1 m    12.8 m     - 0.979  18.9
+pair_neuchatel_c20     0.9920 |    48.8 m   14.9 km  297.9 km    27 0.100  14.0 |     2.2 m     5.9 m    20.1 m     - 0.964  18.6
+pair_neuchatel_c30     0.9967 |   13.1 km  126.5 km  233.5 km     1 0.000   8.0 |    27.1 m    27.3 m    47.6 m     - 0.915  18.5
+pair_neuchatel_c40     0.9936 |   12.0 km  316.2 km  499.3 km    10 0.000   6.9 |     2.3 m     7.3 m    12.3 m     - 0.953  18.1
+pair_seeland_c10       0.9870 |   154.8 m   27.0 km  132.8 km    21 0.084  20.8 |    23.0 m    21.8 m    30.0 m     - 0.888  20.2
+pair_seeland_c20       0.9940 |   165.2 m  198.9 km  627.5 km    16 0.064  14.0 |     2.8 m     4.9 m    26.0 m     - 0.964  19.3
+pair_seeland_c30       0.9917 |   275.5 m   72.6 km  356.8 km    13 0.017   8.2 |    62.7 m   495.7 m   468.2 m    26 0.602  18.8
+pair_seeland_c40       0.9930 |    1.6 km  109.5 km  510.2 km    37 0.000   6.4 |    19.4 m    29.4 m    37.3 m     - 0.859  18.9
+pair_zermatt_c10       0.9923 |    25.9 m   89.4 km   81.4 km    62 0.105  12.3 |    86.7 m   35.4 km  116.6 km     6 0.014  19.7
+pair_zermatt_c20       0.9973 |    40.6 m   65.0 km  151.9 km    61 0.096  11.3 |     5.2 m    52.7 m    65.6 m   137 0.800  20.9
+pair_zermatt_c30       0.9950 |    2.3 km  226.2 km  990.8 km    33 0.012   8.2 |    21.4 m   145.5 m    90.7 m    88 0.657  21.7
+pair_zermatt_c40       0.9903 |    3.5 km   76.5 km  513.8 km    74 0.000   6.6 |     3.1 m    27.5 m   103.2 m   371 0.756  22.4
+pair_zurich_c10        0.9932 |     9.5 m   54.5 km  287.9 km   103 0.179  13.8 |     3.7 m    69.5 m    97.7 m   194 0.811  18.9
+pair_zurich_c20        0.9953 |     1.6 m   82.8 km  176.7 km    98 0.159  11.5 |     1.8 m    20.1 m    29.7 m     - 0.924  18.7
+pair_zurich_c30        0.9958 |    1.2 km   78.8 km  123.6 km    30 0.035   8.1 |     3.0 m    16.9 m    12.1 m     - 0.935  18.9
+pair_zurich_c40        0.9872 |    6.8 km  182.5 km  606.9 km    50 0.004   7.3 |     2.2 m     8.9 m     7.3 m     - 0.953  19.1
+
+2a. FAST-LIO2: its seconds by height above the surface and flatness within 30 m
+
+                                           <20 m                         20-30 m                         30-40 m                          >=40 m
+rough (>=4 m)       n   520 good  26 % bad  73 %    n  1183 good  21 % bad  77 %    n  1705 good  14 % bad  84 %    n  1583 good   8 % bad  91 %
+some (1-4 m)        n   421 good  38 % bad  62 %    n   734 good  23 % bad  76 %    n   513 good   5 % bad  93 %    n   127 good   1 % bad  99 %
+flat (<1 m)         n   479 good   4 % bad  95 %    n   489 good   1 % bad  99 %    n   447 good   0 % bad  99 %    n     2 good   0 % bad 100 %
+all                 n  1420 good  22 % bad  77 %    n  2406 good  18 % bad  81 %    n  2665 good  10 % bad  88 %    n  1712 good   7 % bad  92 %
+
+2b. OpenVINS: its seconds by height above the surface and flatness within 30 m
+
+                                           <20 m                         20-30 m                         30-40 m                          >=40 m
+rough (>=4 m)       n   521 good  80 % bad  11 %    n  1193 good  80 % bad  15 %    n  1851 good  78 % bad  14 %    n  2533 good  77 % bad  11 %
+some (1-4 m)        n   421 good  75 % bad  22 %    n   737 good  90 % bad   7 %    n   612 good  84 % bad  10 %    n   467 good  89 % bad   6 %
+flat (<1 m)         n   481 good  89 % bad   3 %    n   489 good  97 % bad   1 %    n   461 good  79 % bad  19 %    n   440 good  91 % bad   2 %
+all                 n  1423 good  82 % bad  11 %    n  2419 good  87 % bad   9 %    n  2924 good  80 % bad  14 %    n  3440 good  81 % bad   9 %
+
+3. Each one's own sign against its own bad seconds (over 1 m/s)
+
+LIO info0 < 0.5      flagged  4672 of  8203, bad  6975: precision  93 %, recall  62 %
+VIO no SLAM          flagged  2055 of 10206, bad  1090: precision  32 %, recall  61 %
+VIO vertical move    flagged   908 of 10206, bad  1090: precision   6 %, recall   5 %
+VIO either           flagged  2326 of 10206, bad  1090: precision  29 %, recall  62 %
+LIO speed > 15       flagged  6483 of  8203, bad  6975: precision 100 %, recall  93 %
+LIO info0 or speed   flagged  7227 of  8203, bad  6975: precision  95 %, recall  99 %
+VIO speed > 15       flagged   515 of 10206, bad  1090: precision  97 %, recall  46 %
+VIO no SLAM or speed flagged  2078 of 10206, bad  1090: precision  33 %, recall  63 %
+
+4. Disagreement (m/s; p50 / p90 / p99) by which were good or bad
+
+both good            n  1013     0.20     0.39      0.62   over D: 0.5:   4 % 1.0:   0 % 1.5:   0 % 2.0:   0 % 3.0:   0 %
+LIO bad, VIO good    n  5594  2004.83  4243.98   5578.09   over D: 0.5: 100 % 1.0: 100 % 1.5:  99 % 2.0:  99 % 3.0:  98 %
+VIO bad, LIO good    n    61     1.99     5.29      9.33   over D: 0.5: 100 % 1.0: 100 % 1.5:  67 % 2.0:  49 % 3.0:  38 %
+both bad             n   864  1489.53  3351.37   4086.76   over D: 0.5: 100 % 1.0: 100 % 1.5: 100 % 2.0: 100 % 3.0:  99 %
+
+5. The rules over all 10206 seconds (bad: a bad odometry taken that second; held out: a good one not taken)
+
+signs: agreed: LIO info0 < 0.5; VIO no SLAM or vertical; speed: as agreed, and either one's own speed over 15 m/s; speed, no vertical: LIO info0 < 0.5 or speed; VIO no SLAM or speed; ranked: as speed, no vertical, but a speed over 15 m/s outranks a weak scan or no SLAM
+
+rule   signs                D m/s  readmit  bad taken  good held out  none taken  (one good)  good taken
+lio                                              6975           8364        2003        1665        1119
+vio                                              1090           1119           0           0        8364
+both                                             8065              0           0           0        8470
+signs  agreed                                    3050           1605        1654        1044        7129
+signs  speed                                      473           1605        2288        1317        7129
+signs  speed, no vertical                         481           1357        2032        1083        7363
+signs  ranked                                     481           1357        2032        1083        7363
+cross  agreed                 0.5        0        898           3256        3759        2914        5259
+cross  agreed                 1.0        0        905           3115        3679        2835        5355
+cross  agreed                 1.5        0        968           3069        3632        2792        5401
+cross  agreed                 2.0        0       1008           3052        3615        2776        5418
+cross  agreed                 3.0        0       1087           3032        3594        2757        5438
+cross  agreed                 0.5        3        898           3524        3872        3027        5145
+cross  agreed                 1.0        3        901           3222        3733        2889        5298
+cross  agreed                 1.5        3        948           3139        3672        2831        5359
+cross  agreed                 2.0        3        978           3109        3658        2815        5378
+cross  agreed                 3.0        3       1051           3068        3622        2780        5409
+cross  speed                  0.5        0        359           1544        2450        1475        6971
+cross  speed                  1.0        0        366           1403        2370        1396        7067
+cross  speed                  1.5        0        429           1357        2323        1353        7113
+cross  speed                  2.0        0        469           1340        2306        1337        7130
+cross  speed                  3.0        0        548           1320        2285        1318        7150
+cross  speed                  0.5        3        359           1812        2563        1588        6857
+cross  speed                  1.0        3        362           1510        2424        1450        7010
+cross  speed                  1.5        3        409           1427        2363        1392        7071
+cross  speed                  2.0        3        439           1397        2349        1376        7090
+cross  speed                  3.0        3        512           1356        2313        1341        7121
+cross  speed, no vertical     0.5        0        367           1314        2198        1245        7201
+cross  speed, no vertical     1.0        0        374           1178        2123        1171        7292
+cross  speed, no vertical     1.5        0        437           1133        2077        1129        7337
+cross  speed, no vertical     2.0        0        477           1117        2061        1114        7353
+cross  speed, no vertical     3.0        0        556           1098        2041        1096        7372
+cross  speed, no vertical     0.5        3        367           1579        2308        1355        7090
+cross  speed, no vertical     1.0        3        370           1285        2177        1225        7235
+cross  speed, no vertical     1.5        3        417           1203        2117        1168        7295
+cross  speed, no vertical     2.0        3        447           1174        2104        1153        7313
+cross  speed, no vertical     3.0        3        520           1131        2069        1119        7346
+cross  ranked                 0.5        0        474            582        1184         513        7933
+cross  ranked                 1.0        0        481            446        1109         439        8024
+cross  ranked                 1.5        0        544            402        1064         398        8068
+cross  ranked                 2.0        0        584            386        1048         383        8084
+cross  ranked                 3.0        0        662            369        1031         367        8101
+cross  ranked                 0.5        3        474            844        1291         620        7825
+cross  ranked                 1.0        3        477            550        1160         490        7970
+cross  ranked                 1.5        3        524            469        1101         434        8029
+cross  ranked                 2.0        3        554            436        1082         415        8051
+cross  ranked                 3.0        3        628            399        1053         387        8078
+
+6. The chosen rule (signs ranked, D 1.0 m/s, back in at the next second within D) per flight; OpenVINS alone beside it
+
+flight                    s  bad taken  good out  none  LIO taken  VIO taken | VIO alone bad
+pair_emmental_c10       530          6        29    36        177        493 |             9
+pair_emmental_c20       526         10        23    25        168        499 |            16
+pair_emmental_c30       529         38         8    22         67        506 |            46
+pair_emmental_c40       542         44         6    27         36        515 |            61
+pair_neuchatel_c10      474          1        22    24        318        449 |             6
+pair_neuchatel_c20      472          8        17    17         51        455 |             8
+pair_neuchatel_c30      482         20         2     2          0        480 |            20
+pair_neuchatel_c40      493          3        14    18          0        475 |             4
+pair_seeland_c10        481         12        19    17         47        459 |            13
+pair_seeland_c20        471          7         7     9         30        462 |             7
+pair_seeland_c30        483        155         7    19         14        462 |           166
+pair_seeland_c40        497         15        22    28          0        469 |            20
+pair_zermatt_c10        517         13        33   464         22         48 |           470
+pair_zermatt_c20        525         30        18    37         49        488 |            41
+pair_zermatt_c30        542         45        53   103          1        438 |            74
+pair_zermatt_c40        550         28        88   155          0        395 |            65
+pair_zurich_c10         524         26        26    39         86        484 |            32
+pair_zurich_c20         516         10        17    27         82        487 |            17
+pair_zurich_c30         523          7        17    19         19        504 |             9
+pair_zurich_c40         529          3        18    21          1        508 |             6

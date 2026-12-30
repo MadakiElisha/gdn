@@ -1160,6 +1160,7 @@ profile, and a scenario turns it on, from simulated LIO or from FAST-LIO2 live:
 odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 reads 1% fast
 odometry: {source: lio}                               # FAST-LIO2 live on the Mid-360S (R3.2b)
 odometry: {source: vio}                               # OpenVINS live on the OAK-D Lite (R3.5b; needs route.hold_s)
+odometry: {watch: [lio, vio]}                         # both live beside GDN, which takes neither (R3.6a)
 ```
 
 - **The runner:** `GDN_ODOM="sim SIGMA SCALE"`, `GDN_ODOM=lio` or `GDN_ODOM=vio` in `tools/sim_run.sh`.
@@ -1194,6 +1195,15 @@ odometry: {source: vio}                               # OpenVINS live on the OAK
   counts, for GDN's odometry health (`docs/ARCHITECTURE.md`). Logs `$LOG/open_vins.log` and
   `$LOG/vio_bridge.log`; `$LOG/vio_cpu.csv` has its CPU and memory once a second (about
   19% of one core). No restart. Not with `GDN_SIM_CPU` (no camera).
+- **Watched, not taken** (R3.6a: `GDN_ODOM_WATCH="lio vio"`, either or both, or a scenario's
+  `odometry: {watch: [...]}`; not with `GDN_ODOM`): FAST-LIO2 and OpenVINS start as above,
+  but publish on their own topics, which GDN doesn't read: FAST-LIO2's poses on
+  `/lio/odom`, OpenVINS's (through `tools/vio_bridge.py`) on `/vio/odom` with its status on
+  `/vio/status`. GDN flies as without odometry, on its profile as it is. The bag records
+  the three, and the lidar as always, so `tools/watch_score.py RUN` (in the dev image)
+  scores each against the truth afterwards, writing `RUN/lio/` and `RUN/vio/` as the replays
+  do, with each scan's geometry measured from the bag as GDN's odometry health measures it
+  (`scan_geometry_dump BAG OUT.csv`). The R3.6a sweep: `tools/lio_sweep.py --set pair`.
 - **Simulated LIO** (`tools/sim_odom.py`, in the adapter): the lidar's pose from the truth
   (the payload's pose and the lidar's mount in `gdn_payload`) at 10 Hz, in the frame of its
   first pose as FAST-LIO2's `camera_init` is, with white noise on the velocity between
