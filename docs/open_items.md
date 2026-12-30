@@ -110,6 +110,13 @@ replayed exactly (`gdn_replay`) with one change at a time:
   12.3 km CEP95 over 5 minutes). The Nigerian baseline (`config/baselines/sitl_ng.json`)
   gates GDN's cost only, as the Swiss one does.
 
+**TEST-063 (2026-12-30, R3.6b, GDN with FAST-LIO2 and OpenVINS).** With both odometries
+GDN was never lost, but where both were held out at once it coasted overconfident: on
+Zermatt run 1, 45 s with mostly nothing taken took its error from 33 m (3 sigma 17 m) to
+83 m (3 sigma 30 m); 33.5% of the route was over 3 sigma. Replayed with no odometry, the
+same flights were over 3 sigma 62% of the route at the median. Same cause as above, now
+seen in short gaps between odometry.
+
 ### OI-013: filter IMU white noise not yet set from in-flight data (open, bias part settled)
 The H30WP's bench fit (TEST-024, `config/imu/h30wp.yaml`) settled the bias random walks.
 The accel white noise still needs the IMU in flight.
@@ -334,6 +341,9 @@ while FAST-LIO2 and the bag recorder, on the same topic, got them all.
   our build, or a wrapper that keeps one process and resets its state); try another DDS
   (Cyclone DDS) or Fast DDS without shared memory for the lidar; as a guard in GDN, report
   a lidar that stops reaching it while the LIO's odometry still arrives.
+- **TEST-063 (R3.6b):** 1 of 25 restarts (Neuchâtel run 2): GDN's node got no scans for
+  6.8 s from 2 s after the restart, then all of them again. The other 24 restarts' longest
+  scan gap was 0.8 s.
 
 ### OI-023: the simulated radar altimeter has no beam, which matters at 1000 m (accepted)
 Raised for R3.7b (agreed then: record it, model it later). The simulated radar altimeter
@@ -420,6 +430,10 @@ Found by TEST-059 (R3.7d-b; agreed there: R3.3 tested as it is, changes to an it
   The IMU check fell under 0.75 m/s and GDN let it in at 21 s; it took 50 s of it and was
   3.7 km off over 5 min. R3.5b's SLAM-feature gate can't see it either: the features were
   there. Once in TEST-061's 10 VIO flights.
+- **TEST-063 (R3.6b), both odometries cross-checked:** while the other was good, no steady
+  offset got through: FAST-LIO2's bad seconds taken came in runs of at most 4 s (the 1 s
+  median's lag), and of OpenVINS's 135 bad seconds taken, 112 were while FAST-LIO2 was
+  bad too. Open for a lone odometry, which has only the IMU check.
 
 ### OI-027: the IMU check keeps a right odometry out once GDN has drifted (open)
 Found by TEST-061 (R3.5b).
@@ -443,6 +457,11 @@ Found by TEST-061 (R3.5b).
     IMU check), with OI-026's guard against a steady offset in mind;
   - R3.6's cross-check (LIO against VIO) is the lasting answer: a second odometry to agree
     with, instead of GDN's own state.
+- **TEST-063 (R3.6b), both odometries cross-checked:** on Zurich run 1, replayed with
+  OpenVINS alone, the IMU check refused a right OpenVINS for 99 s once GDN had drifted
+  (1.3 km); live, with FAST-LIO2 beside it, it was back in at 123 s (FAST-LIO2 lost, its
+  impossible speed outranking the missing SLAM) and GDN stayed under 30 m. Open for a lone
+  odometry.
 
 ## Closed
 

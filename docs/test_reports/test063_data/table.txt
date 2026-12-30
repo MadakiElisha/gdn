@@ -1,0 +1,68 @@
+1. Flights (10; x500 at 20 m, both odometries live, GDN taking both)
+
+flight        run                 rtf |   LIO end  good GDN s  out cross   in |   VIO end  good GDN s  out cross   in | restarts
+emmental_1    20261230_135325  0.9937 |    28.9 m  0.72   383    8     7    9 |    22.2 m  0.91   492   17    13   18 |        2
+emmental_2    20261230_144734  0.9955 |     1.0 m  0.56   336   18    17   19 |    19.8 m  0.86   492   26    16   27 |        3
+neuchatel_1   20261230_140445  0.9981 |   240.8 m  0.54   278   13    11   14 |    15.4 m  0.95   470   12    12   12 |        2
+neuchatel_2   20261230_145855  0.9894 |   247.4 m  0.54   272   12    10   13 |     9.2 m  0.96   450   14    13   15 |        2
+seeland_1     20261230_141511  0.9959 |   100.3 m  0.25   133   10    10   10 |    39.7 m  0.86   450   12    10   13 |        2
+seeland_2     20261230_150920  0.9937 |    53.3 m  0.26   132    8     8    9 |    17.1 m  0.90   454   11    10   12 |        2
+zermatt_1     20261230_142523  0.9961 |   322.5 m  0.57   310   12    12   13 |    30.7 m  0.85   440   20    16   21 |        4
+zermatt_2     20261230_151933  0.9912 |   145.9 m  0.57   332   17    17   18 |    19.2 m  0.85   474   29    22   30 |        4
+zurich_1      20261230_143634  0.9942 |   137.4 m  0.73   368    5     4    6 |    11.5 m  0.94   496   16     5   17 |        2
+zurich_2      20261230_153045  0.9955 |   140.4 m  0.75   374    6     5    7 |    43.3 m  0.93   487   13     8   13 |        2
+(end: its own end error, aligned at the start; good: share of the route's seconds under 0.5 m/s; GDN s: seconds GDN applied it; out / cross / in: times out, of them by the cross-check, back in)
+
+2. GDN's position error per flight (CEP95 over 5 min / 10 min, share outside 3 sigma, end)
+
+flight        |         LIO + VIO, live         |            LIO alone            |            VIO alone            |             neither            
+emmental_1    |   12.1 m   11.6 m    0 %    7.0 m |   13.4 m  299.3 m   29 %  361.1 m |   10.9 m   14.4 m    0 %    9.5 m |  532.1 m   1.3 km   80 %   1.3 km
+emmental_2    |   23.8 m   23.0 m   30 %    9.0 m |   16.9 m   22.0 m    1 %    3.9 m |   10.6 m   15.2 m    0 %   10.2 m |  634.4 m   1.9 km   80 %   3.1 km
+neuchatel_1   |   15.4 m   15.7 m    0 %   14.4 m |   40.4 m   35.6 m    0 %   19.4 m |   13.0 m   13.1 m    0 %   11.2 m |   1.5 km   3.5 km    8 %   1.4 km
+neuchatel_2   |    7.5 m   10.6 m    0 %    9.6 m |   55.7 m   58.3 m    0 %   53.5 m |   10.3 m   10.4 m    0 %    7.7 m |   2.4 km   5.3 km   20 %   2.4 km
+seeland_1     |   27.1 m   21.5 m    0 %    5.4 m |  231.2 m  200.9 m   10 %  110.5 m |   33.6 m   26.1 m    0 %   15.8 m |  931.9 m   3.0 km   49 %   3.1 km
+seeland_2     |   15.5 m   13.1 m    0 %    5.2 m |  236.1 m  346.3 m    6 %  295.5 m |   19.1 m   16.5 m    0 %   10.4 m |  637.7 m  903.1 m   74 %  759.5 m
+zermatt_1     |   10.3 m   73.9 m   34 %   73.4 m |   17.6 m   17.9 m    0 %    2.5 m |   10.9 m   10.5 m    0 %    5.6 m |   52.0 m  529.3 m   25 %  392.5 m
+zermatt_2     |   16.5 m   17.4 m    1 %    7.6 m |   17.5 m   16.7 m    0 %    1.2 m |    8.9 m   13.4 m    0 %    5.1 m |   31.6 m  549.5 m   26 %  286.7 m
+zurich_1      |   15.0 m   19.8 m   12 %   19.3 m |   1.3 km   1.3 km   74 %  796.1 m |   1.3 km   1.3 km   75 %   1.2 km |  932.1 m   1.7 km   93 %   1.7 km
+zurich_2      |   15.9 m   16.7 m    0 %   11.2 m |   31.8 m  300.3 m   45 %  289.5 m |   17.0 m   29.3 m    2 %    9.7 m |   1.4 km   2.5 km   89 %   1.7 km
+
+TEST-061 on the same worlds (other flights; x500 at 20 m)
+
+emmental      | VIO alone (R3.5b)   10.2 m   1.9 km   13 %   4.1 km | VIO alone (R3.5b)   65.6 m   54.7 m    1 %   10.2 m | no odometry  310.0 m  819.5 m   56 %   1.1 km | no odometry  300.7 m  336.3 m   47 %  375.9 m
+neuchatel     | VIO alone (R3.5b)    8.0 m   19.0 m    0 %   12.2 m | VIO alone (R3.5b)   22.3 m   22.2 m    0 %    4.1 m | no odometry   1.3 km   2.4 km    0 %  881.9 m | no odometry   1.3 km   2.4 km    0 %  800.5 m
+seeland       | VIO alone (R3.5b)   3.7 km   3.9 km   95 %   2.1 km | VIO alone (R3.5b)   84.0 m   91.7 m   95 %   84.3 m | no odometry  227.3 m   1.1 km   20 %   1.1 km | no odometry  308.0 m  641.5 m   40 %  549.4 m
+zermatt       | VIO alone (R3.5b)   34.4 m   32.1 m   12 %    4.3 m | VIO alone (R3.5b)    9.2 m   53.7 m    9 %   13.4 m | no odometry   95.8 m   94.5 m    4 %   65.7 m | no odometry   85.0 m  884.5 m   31 %  731.4 m
+zurich        | VIO alone (R3.5b)   19.0 m   22.2 m    2 %   12.5 m | VIO alone (R3.5b)   20.9 m   21.2 m    1 %    9.5 m | no odometry  672.5 m  657.4 m   96 %  356.7 m | no odometry   1.1 km   1.7 km   93 %   1.7 km
+
+3. Over all flights (median and worst of the ten)
+
+variant                   CEP95 5 min         CEP95 10 min         >3 sigma                  end
+LIO + VIO, live      15.4 m    27.1 m     17.0 m    73.9 m    0.0 %   33.5 %      9.3 m    73.4 m
+LIO alone            36.1 m    1.3 km    129.6 m    1.3 km    3.4 %   74.2 %     82.0 m   796.1 m
+VIO alone            11.9 m    1.3 km     14.8 m    1.3 km    0.0 %   74.9 %      9.9 m    1.2 km
+neither             784.8 m    2.4 km     1.8 km    5.3 km   62.0 %   93.2 %     1.6 km    3.1 km
+TEST-061 VIO         21.6 m    3.7 km     42.9 m    3.9 km    5.5 %   95.0 %     12.4 m    4.1 km
+TEST-061 none       309.0 m    1.3 km    852.0 m    2.4 km   35.4 %   95.6 %    765.9 m    1.7 km
+
+4. Seconds taken: the live GDN against TEST-062's rule (cross, signs ranked, D 1.0 m/s) on the same seconds
+
+flight           s | live: bad in good out  none   LIO   VIO | rule: bad in good out  none   LIO   VIO | differ
+emmental_1     526 |           23       33    34   383   492 |           13       34    41   381   483 |     35
+emmental_2     526 |           34       33    31   336   492 |           22       34    43   330   481 |     36
+neuchatel_1    473 |           17        3     1   278   470 |            5       10     9   269   460 |     22
+neuchatel_2    473 |           19       19    20   272   450 |            6       21    26   265   443 |     35
+seeland_1      471 |           42       17    17   133   450 |           33       16    22   127   446 |     33
+seeland_2      471 |           16       14    15   132   454 |            6       17    22   127   448 |     35
+zermatt_1      526 |           33       63    80   310   440 |           16       71    94   303   428 |     58
+zermatt_2      526 |           27       35    49   332   474 |           14       41    60   326   463 |     53
+zurich_1       516 |            9       19    20   368   496 |            3       21    23   365   492 |     17
+zurich_2       517 |           12       27    30   374   487 |            4       33    37   370   479 |     20
+all           5025 |          232      263   297  2918  4705 |          122      298   377  2863  4623 |    344
+
+bad taken by odometry: live LIO 97, VIO 135; rule LIO 18, VIO 104
+good held out by odometry: live LIO 32, VIO 231; rule LIO 16, VIO 282
+nothing taken though one was good: live 229, rule 294
+for scale, LIO alone   : bad taken  2001, good held out  4523
+for scale, VIO alone   : bad taken   178, good held out  2701
+for scale, both always : bad taken  2179, good held out     0

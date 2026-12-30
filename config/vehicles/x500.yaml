@@ -19,9 +19,14 @@ kind: multirotor
 px4_airframe: 4001_gz_x500
 sim_model: x500_gdn
 
-# Filter settings: the shared file; no overrides yet (tuning per airframe needs SITL and
-# MC evidence first).
+# Filter settings: the shared file; no tuning overrides yet (tuning per airframe needs SITL
+# and MC evidence first).
 filter_config: config/filter/default.yaml
+# R3.6b: with a LIO and a VIO, an odometry that says it's faster than this is wrong (the
+# cross-check's strongest sign, gdn/odom_cross.hpp). The x500 flies at most about 12 m/s;
+# its fastest second in TEST-062 was 10.9 m/s, and any line from 12 to 30 m/s took 441 to
+# 526 bad seconds there.
+filter.odom_cross_speed_mps: 15
 
 # Aiding GDN uses here (each from the sensor whose gdn_input names it).
 aiding.agl: true

@@ -27,7 +27,9 @@ configuration is ('#' comments, a key given twice is an error, unknown keys are 
                   SDF and URDF): the extrinsics
       mount_source  placeholder | measured (R6.4 measures them)
       gdn_input   imu | agl | baro | mag | odom | none: which GDN input it feeds (odom:
-                  its odometry, LIO for the lidar, on /gdn/odom_meas)
+                  its odometry, LIO for the lidar, on /gdn/odom_meas; R3.6b: odom from
+                  two sensors, a lidar and an imu, is a LIO and a VIO beside it, the
+                  VIO's on /gdn/vio_odom_meas, cross-checked)
       noise       optional: the sensor's noise model file (config/imu/...)
       sim         optional: the Gazebo sensor it is in simulation (a payload sensor's
                   name, or autopilot:<PX4 model sensor>)
@@ -193,9 +195,12 @@ def parse(text, label="profile", root=ROOT):
         if "noise" in s and not (root / s["noise"]).exists():
             raise ProfileError(f"{w['noise']}: no such file {s['noise']}")
         out_s[sid] = s
-    # Each GDN input from exactly one sensor; an aiding switched on needs its sensor.
+    # Each GDN input from exactly one sensor (R3.6b: odometry from a lidar and an imu, a LIO
+    # and a VIO); an aiding switched on needs its sensor.
     for inp in ("imu", "agl", "baro", "mag", "odom"):
         n = [sid for sid, s in out_s.items() if s["gdn_input"] == inp]
+        if inp == "odom" and len(n) == 2 and sorted(out_s[x]["kind"] for x in n) == ["imu", "lidar"]:
+            continue
         if len(n) > 1:
             raise ProfileError(f"{label}: gdn_input {inp} from more than one sensor ({', '.join(n)})")
         if not n and (inp == "imu" or aid.get(inp)):

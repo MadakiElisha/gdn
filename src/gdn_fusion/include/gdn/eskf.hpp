@@ -79,7 +79,7 @@ public:
 
     // R1.11: what the last update did, for the run log. Every Apply* fills it, with the
     // exact reason when nothing was applied (UpdResult lumps several into kSlopeGate).
-    enum class Sensor : std::uint8_t { kNone, kTrn, kAgl, kBaro, kMag3, kMagHeading, kZupt, kGnss, kOdom };
+    enum class Sensor : std::uint8_t { kNone, kTrn, kAgl, kBaro, kMag3, kMagHeading, kZupt, kGnss, kOdom, kOdom2 };
     enum class Reason : std::uint8_t {
         kApplied,     // the update was applied
         kNotAligned,  // no static alignment yet
@@ -652,12 +652,13 @@ public:
     // the velocity's covariance is first widened to hold the innovation (its rows and
     // columns cleared, its variances at least |y|^2 + the measurement's) and the update
     // then pulls the velocity to the odometry's.
+    //
+    // R3.6b: sensor kOdom2 for the second odometry (a VIO beside a LIO), the same update.
     enum class OdomMode : std::uint8_t { kApply, kHold, kReset };
-    UpdResult ApplyOdom(const V3& v_meas, const V3& lever, const V3& w_m, OdomMode mode = OdomMode::kApply) {
+    UpdResult ApplyOdom(const V3& v_meas, const V3& lever, const V3& w_m, OdomMode mode = OdomMode::kApply,
+                        Sensor sensor = Sensor::kOdom) {
         if (!aligned_ || !yaw_aligned_ || !v_meas.allFinite()) {
-            Note(Sensor::kOdom, !aligned_       ? Reason::kNotAligned
-                                : !yaw_aligned_ ? Reason::kNoHeading
-                                                : Reason::kBadInput);
+            Note(sensor, !aligned_ ? Reason::kNotAligned : !yaw_aligned_ ? Reason::kNoHeading : Reason::kBadInput);
             return UpdResult::kSlopeGate;
         }
         const Eigen::Matrix3d Rt = q_.toRotationMatrix().transpose();
@@ -687,7 +688,7 @@ public:
         const Eigen::Matrix3d S = H * P_ * H.transpose() + R;
         const Eigen::LDLT<Eigen::Matrix3d> Sl(S);
         const double d2 = y.dot(Sl.solve(y));
-        Note3(Sensor::kOdom, y, S, d2);
+        Note3(sensor, y, S, d2);
         if (mode == OdomMode::kHold) {
             upd_.reason = Reason::kHeld;
             n_held_odom_++;

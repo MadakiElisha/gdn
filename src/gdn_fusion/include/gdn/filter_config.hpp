@@ -19,7 +19,9 @@
 // (R3.3b) adds the LIO restart keys; schema 3 reads without them, and GDN then never asks
 // for a restart, as it ran. Schema 5 (R3.5b) adds odom_min_slam, the VIO's SLAM features;
 // schema 4 reads without it, and GDN then doesn't check them (no run log before R3.5b has
-// any VIO status to check).
+// any VIO status to check). Schema 6 (R3.6b) adds the cross-check between a LIO and a VIO
+// (odom_cross_*); schema 5 reads without them, and two odometries then each go by their own
+// health (no run log before R3.6b has two).
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -36,7 +38,7 @@
 namespace gdn {
 
 inline constexpr const char* kDefaultFilterConfig = "config/filter/default.yaml";
-inline constexpr int kFilterConfigSchema = 5;
+inline constexpr int kFilterConfigSchema = 6;
 
 struct FilterConfig {
     int schema = kFilterConfigSchema;  // a logged schema 1 config has no odom_* values, schema 2 no health
@@ -65,6 +67,9 @@ struct FilterConfig {
     double odom_restart_max_accel = kUnset;     // ... and accelerating less than this, m/s^2
     // R3.5b: the VIO's health (gdn/odom_health.hpp).
     int odom_min_slam = 0;  // fewer SLAM features than this in the VIO's state: out (0: not checked)
+    // R3.6b: the cross-check between a LIO and a VIO (gdn/odom_cross.hpp).
+    double odom_cross_mps = kUnset;        // their velocities may differ by this, m/s (0: no cross-check)
+    double odom_cross_speed_mps = kUnset;  // its own speed over this is a sign, m/s (0: not checked)
 };
 
 struct ConfigField {
@@ -146,6 +151,8 @@ inline std::vector<ConfigField> ConfigFields(FilterConfig* c) {
         {"odom_restart_max_rate_dps", &c->odom_restart_max_rate_dps, F::kPositive, 4},
         {"odom_restart_max_accel", &c->odom_restart_max_accel, F::kPositive, 4},
         {"odom_min_slam", &c->odom_min_slam, F::kNonNegative, 5},
+        {"odom_cross_mps", &c->odom_cross_mps, F::kNonNegative, 6},
+        {"odom_cross_speed_mps", &c->odom_cross_speed_mps, F::kNonNegative, 6},
         {"clamp_dv", &e.clamp_dv, F::kPositive},
         {"clamp_dtheta_deg", &e.clamp_dtheta_deg, F::kPositive},
         {"clamp_dva", &e.clamp_dva, F::kPositive},

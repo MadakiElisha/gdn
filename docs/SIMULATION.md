@@ -1161,9 +1161,10 @@ odometry: {source: sim, sigma_mps: 0.1, scale: 0}    # scale optional: 0.01 read
 odometry: {source: lio}                               # FAST-LIO2 live on the Mid-360S (R3.2b)
 odometry: {source: vio}                               # OpenVINS live on the OAK-D Lite (R3.5b; needs route.hold_s)
 odometry: {watch: [lio, vio]}                         # both live beside GDN, which takes neither (R3.6a)
+odometry: {source: [lio, vio]}                        # both live, GDN takes both, cross-checked (R3.6b; needs route.hold_s)
 ```
 
-- **The runner:** `GDN_ODOM="sim SIGMA SCALE"`, `GDN_ODOM=lio` or `GDN_ODOM=vio` in `tools/sim_run.sh`.
+- **The runner:** `GDN_ODOM="sim SIGMA SCALE"`, `GDN_ODOM=lio`, `GDN_ODOM=vio` or `GDN_ODOM=lio+vio` in `tools/sim_run.sh`.
   GDN runs on a copy of the profile with `aiding.odom: true` (`$LOG/profile_odom.yaml`, so
   the run log carries the profile it ran with), and `/gdn/odom_meas` goes into the bag.
 - **FAST-LIO2 live** (`lio`, R3.2b, in the dev image only): `fastlio_mapping` starts with
@@ -1195,6 +1196,17 @@ odometry: {watch: [lio, vio]}                         # both live beside GDN, wh
   counts, for GDN's odometry health (`docs/ARCHITECTURE.md`). Logs `$LOG/open_vins.log` and
   `$LOG/vio_bridge.log`; `$LOG/vio_cpu.csv` has its CPU and memory once a second (about
   19% of one core). No restart. Not with `GDN_SIM_CPU` (no camera).
+- **Both, taken** (R3.6b: `GDN_ODOM=lio+vio`, or a scenario's `odometry: {source: [lio, vio]}`;
+  with `GDN_FLY_ARGS="--hold-s N"`): FAST-LIO2 and OpenVINS start as above, FAST-LIO2
+  through its supervisor on `/gdn/odom_meas` and OpenVINS's bridge on `/gdn/vio_odom_meas`
+  and `/gdn/vio_status`. GDN's profile copy keeps the lidar as its odometry sensor and adds
+  `oakd_imu` (both `gdn_input: odom`): two odometries, cross-checked
+  (`docs/ARCHITECTURE.md`; the speed line from the profile, `filter.odom_cross_speed_mps`).
+  The bag records both, so `tools/watch_score.py RUN` scores each against the truth as for
+  watched ones (a restarted FAST-LIO2 is a new frame: its velocity scores, its position
+  doesn't after the first restart). `gdn_replay --odom-only=lio|vio` replays such a run
+  log with one of the two, as if it had been alone. The scenarios:
+  `config/scenarios/x500_<site>_10cm_lio_vio.yaml` (TEST-063).
 - **Watched, not taken** (R3.6a: `GDN_ODOM_WATCH="lio vio"`, either or both, or a scenario's
   `odometry: {watch: [...]}`; not with `GDN_ODOM`): FAST-LIO2 and OpenVINS start as above,
   but publish on their own topics, which GDN doesn't read: FAST-LIO2's poses on

@@ -1,0 +1,15 @@
+# TEST-063 (R3.6b): as x500_neuchatel_10cm_vio, and GDN takes FAST-LIO2's odometry as well:
+# FAST-LIO2 live on the Mid-360S (its first odometry, /gdn/odom_meas, restarted when GDN
+# asks) and OpenVINS live on the OAK-D Lite (its second, /gdn/vio_odom_meas, started in the
+# 8 s hover), cross-checked (gdn/odom_cross.hpp: 1 m/s, the x500's 15 m/s speed line). The
+# references are TEST-061's x500_neuchatel_10cm (no odometry) and x500_neuchatel_10cm_vio. About 10
+# minutes.
+schema: 1
+name: x500_neuchatel_10cm_lio_vio
+description: x500 over ch_neuchatel_vio at 20 m, GDN with FAST-LIO2's and OpenVINS's odometry live, cross-checked
+vehicle: x500
+world: ch_neuchatel_vio
+route: {legs: 2, leg_len_m: 800, clearance_m: 20, lookahead_m: 20, speed_mps: 6, hold_s: 8}
+gnss: {loss: none}
+odometry: {source: [lio, vio]}
+limits: {timeout_s: 1800}

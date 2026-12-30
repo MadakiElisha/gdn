@@ -12,6 +12,7 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <gdn_msgs/msg/odom_health.hpp>
 #include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <ctime>
 #include <filesystem>
@@ -19,6 +20,7 @@
 #include <memory>
 #include <string>
 #include <variant>
+#include <vector>
 #include "gdn/map_db.hpp"
 #include "gdn/eskf.hpp"
 #include "gdn/filter_config.hpp"
@@ -209,18 +211,31 @@ public:
                                                sink_.get(), have_profile_ ? profile_.aiding : gdn::Aiding{});
         core_->SetStartError(start_n_, start_e_);
         // R3.2: the odometry sensor's mount, from the profile (its gdn_input odom sensor).
-        if (const gdn::VehicleSensor* os = have_profile_ ? gdn::OdomSensor(profile_) : nullptr) {
+        // R3.6b: or two, a lidar's LIO (first, on /gdn/odom_meas) and a camera IMU's VIO
+        // (second, on /gdn/vio_odom_meas), cross-checked.
+        const std::vector<const gdn::VehicleSensor*> odom_sensors =
+            have_profile_ ? gdn::OdomSensors(profile_) : std::vector<const gdn::VehicleSensor*>{};
+        for (std::size_t k = 0; k < odom_sensors.size(); ++k) {
+            const gdn::VehicleSensor* os = odom_sensors[k];
             Eigen::Matrix3d r_bs;
             Eigen::Vector3d lever;
             gdn::OdomMountFrd(*os, &r_bs, &lever);
-            core_->SetOdomMount(r_bs, lever);
+            const bool two = odom_sensors.size() == 2;
+            core_->SetOdomMount(static_cast<int>(k), r_bs, lever, two ? (os->kind == "lidar" ? "LIO" : "VIO") : "");
             RCLCPP_INFO(get_logger(), "odometry: %s on %s (%s), lever %.3f %.3f %.3f m FRD; aiding.odom %s",
-                        os->id.c_str(), gdn::kTopicOdomIn, os->frame_id.c_str(), lever.x(), lever.y(), lever.z(),
-                        profile_.aiding.odom ? "on" : "off");
+                        os->id.c_str(), k == 0 ? gdn::kTopicOdomIn : gdn::kTopicOdom2In, os->frame_id.c_str(),
+                        lever.x(), lever.y(), lever.z(), profile_.aiding.odom ? "on" : "off");
             // R3.3: the odometry's health judges the geometry of that lidar's scans; R3.5b: a
             // VIO's (its odometry sensor is the camera's IMU), its status's SLAM features.
             if (os->kind == "lidar" && profile_.aiding.odom && core_->odom_health_on()) scan_topic_ = os->topic;
-            vio_health_ = os->kind == "imu" && profile_.aiding.odom && core_->odom_health_on();
+            if (os->kind == "imu" && profile_.aiding.odom && core_->odom_health_on()) vio_health_ = true;
+        }
+        if (core_->odom_two() && profile_.aiding.odom) {
+            char b[160];
+            std::snprintf(b, sizeof b, "%.2f m/s, its own speed over %.1f m/s the strongest sign", fc_.odom_cross_mps,
+                          fc_.odom_cross_speed_mps);
+            RCLCPP_INFO(get_logger(), "odometry: LIO and VIO cross-checked (%s)",
+                        core_->odom_cross().on() ? b : "off: each by its own health");
         }
         if (start_n_ != 0.0 || start_e_ != 0.0)
             RCLCPP_WARN(get_logger(), "start error asked: %.1f m north, %.1f m east, applied once heading is aligned",
@@ -249,6 +264,9 @@ public:
         // R3.2: odometry in (LIO's nav_msgs/Odometry); used where the profile has aiding.odom.
         odom_in_sub_ = create_subscription<nav_msgs::msg::Odometry>(
             gdn::kTopicOdomIn, qos, std::bind(&EskfNode::OdomInCb, this, std::placeholders::_1));
+        if (core_->odom_two())  // R3.6b: the VIO beside the LIO
+            odom2_in_sub_ = create_subscription<nav_msgs::msg::Odometry>(
+                gdn::kTopicOdom2In, qos, std::bind(&EskfNode::Odom2InCb, this, std::placeholders::_1));
         if (vio_health_) {
             // R3.5b: reliable, as the scans: a missing status takes the odometry out.
             vio_sub_ = create_subscription<gdn_msgs::msg::VioStatus>(
@@ -396,6 +414,13 @@ private:
         core_->Odom(gdn::OdomStamp(*msg), gdn::OdomPosition(*msg), gdn::OdomOrientation(*msg));
     }
 
+    // R3.6b: the second odometry (a VIO beside the LIO).
+    void Odom2InCb(const nav_msgs::msg::Odometry::ConstSharedPtr& msg) {
+        LogInput(*msg, gdn::kTopicOdom2In);
+        core_->Odom(gdn::NavCore::kOdomSecond, gdn::OdomStamp(*msg), gdn::OdomPosition(*msg),
+                    gdn::OdomOrientation(*msg));
+    }
+
     // R3.5b: a VIO update's status (tools/vio_bridge.py), logged as an input.
     void VioCb(const gdn_msgs::msg::VioStatus::ConstSharedPtr& msg) {
         LogInput(*msg, gdn::kTopicVioIn);
@@ -413,7 +438,9 @@ private:
         m.info = h.info();
         m.disagree_mps = h.disagree();
         m.restart_requests = static_cast<std::uint32_t>(h.restarts());
-        m.slam_features = h.slam();
+        m.slam_features = core_->odom_two() ? core_->odom_health(gdn::NavCore::kOdomSecond).slam() : h.slam();
+        m.second_in = core_->odom_two() && core_->odom_health(gdn::NavCore::kOdomSecond).in();  // R3.6b
+        m.cross_mps = core_->odom_cross().disagree();
         health_pub_->publish(m);
     }
 
@@ -443,6 +470,7 @@ private:
     rclcpp::Subscription<px4_msgs::msg::VehicleLandDetected>::SharedPtr land_sub_;
     rclcpp::Subscription<geometry_msgs::msg::Vector3>::SharedPtr mag_sub_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_in_sub_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom2_in_sub_;  // R3.6b
 #ifdef GDN_HAVE_LIVOX
     rclcpp::Subscription<livox_ros_driver2::msg::CustomMsg>::SharedPtr scan_sub_;
 #endif

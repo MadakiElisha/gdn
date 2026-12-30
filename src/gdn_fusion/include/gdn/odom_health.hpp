@@ -52,6 +52,12 @@
 // out, and no status for scan_max_age_s (once statuses have come) does too. Without any
 // status the features aren't checked. No restart is asked for a VIO: OpenVINS starts only
 // when still.
+//
+// R3.6b: with a LIO and a VIO both publishing, the cross-check (gdn/odom_cross.hpp)
+// decides which is in, not this: each sample's own sign (Verdict::sign, the geometry or
+// the status) only ranks them when they disagree. Set() keeps this health where the
+// cross-check leaves it, so a lone one (the other stopped, or restarting) carries on from
+// there under the rules above.
 #include <Eigen/Dense>
 #include <algorithm>
 #include <cmath>
@@ -78,7 +84,7 @@ struct OdomHealthConfig {
     int min_slam = 0;             // odom_min_slam (R3.5b): the VIO's SLAM features at least this (0: not checked)
 };
 
-enum class OdomWhy : std::uint8_t { kNone, kStart, kGeometry, kNoScans, kImu, kRejects, kNoSlam, kNoVio };
+enum class OdomWhy : std::uint8_t { kNone, kStart, kGeometry, kNoScans, kImu, kRejects, kNoSlam, kNoVio, kCross };
 
 inline const char* OdomWhyName(OdomWhy w) {
     switch (w) {
@@ -98,6 +104,8 @@ inline const char* OdomWhyName(OdomWhy w) {
             return "no SLAM features";
         case OdomWhy::kNoVio:
             return "no VIO status";
+        case OdomWhy::kCross:
+            return "disagrees with the other odometry";
     }
     return "?";
 }
@@ -111,6 +119,7 @@ public:
         bool went_out = false;                                    // this sample took it out
         OdomWhy why = OdomWhy::kStart;                            // why out (kNone when in)
         double value = std::numeric_limits<double>::quiet_NaN();  // the number that decided it, if any
+        OdomWhy sign = OdomWhy::kNone;  // R3.6b: its own sign this sample (geometry or status), in or out
     };
 
     explicit OdomHealth(const OdomHealthConfig& c) : c_(c) {}
@@ -175,6 +184,7 @@ public:
             bad = OdomWhy::kNoSlam;
             val = slam_;
         }
+        v.sign = bad;
         // The IMU agreement: judged always (the trace), decides only while out.
         V3 now = V3::Zero(), then = V3::Zero();
         int n_now = 0, n_then = 0;
@@ -218,6 +228,20 @@ public:
         bad_t_ = last_t_;
         GoOut(last_t_, OdomWhy::kRejects);
         return true;
+    }
+
+    // R3.6b: the cross-check's decision at t (after this sample's Sample()): in, or out for
+    // why. Going out restarts the readmission clock, as any other reason does.
+    void Set(double t, bool in, OdomWhy why) {
+        if (in && !in_) {
+            in_ = true;
+            why_ = OdomWhy::kNone;
+            rejects_ = 0;
+        } else if (!in) {
+            if (in_) GoOut(t, why);
+            why_ = why;
+            bad_t_ = t;
+        }
     }
 
     bool in() const { return in_; }
