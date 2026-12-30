@@ -35,6 +35,9 @@
 #   GDN_ODOM=lio tools/sim_run.sh        # R3.2b: the same, from FAST-LIO2 live on the Mid-360S
 #   GDN_ODOM=vio GDN_FLY_ARGS="--hold-s 5" tools/sim_run.sh   # R3.5b: from OpenVINS live on the
 #                                         # OAK-D Lite, started in the hover before the route
+#   GDN_ODOM_WATCH="lio vio" GDN_FLY_ARGS="--hold-s 8" tools/sim_run.sh   # R3.6a: FAST-LIO2 and
+#                                         # OpenVINS live beside GDN, which doesn't take them:
+#                                         # /lio/odom, /vio/odom and /vio/status, in the bag
 #   tools/run_scenario.py config/scenarios/x500_emmental_smoke.yaml   # R2.6a: a whole scenario
 #   GDN_KEEP_ULOG=1 tools/sim_run.sh      # R3.7b: keep PX4's own flight log (setpoints, guidance,
 #                                         # estimator; about 14 MB a minute) as $LOG/px4.ulg
@@ -107,6 +110,9 @@ PROFILE="${GDN_PROFILE:-config/vehicles/$VEHICLE.yaml}"
 ADAPTER_ODOM=()
 LIO_LIVE=""
 VIO_LIVE=""
+# Where the live odometries publish: GDN's input, or (R3.6a, GDN_ODOM_WATCH) their own topics.
+LIO_OUT=/gdn/odom_meas
+VIO_OUT=(/gdn/odom_meas /gdn/vio_status)
 if [ -n "${GDN_ODOM:-}" ]; then
   read -r OD_SRC OD_SIGMA OD_SCALE <<< "$GDN_ODOM"
   case "$OD_SRC" in
@@ -140,6 +146,28 @@ if [ -n "${GDN_ODOM:-}" ]; then
   sed "${ODOM_SENSOR[@]}" "$PROFILE" > "$LOG/profile_odom.yaml"
   PROFILE="$LOG/profile_odom.yaml"
   echo "sim_run: odometry: $OD_TEXT; GDN on $PROFILE"
+fi
+# R3.6a: GDN_ODOM_WATCH="lio vio" (either or both): the odometries run live as they do for
+# GDN_ODOM, but publish on their own topics, which GDN doesn't read (it flies as without
+# odometry, its profile untouched): FAST-LIO2's poses on /lio/odom, OpenVINS's (through
+# tools/vio_bridge.py) on /vio/odom with its status on /vio/status. The bag records them, to
+# compare each against the truth and the other (tools/watch_score.py).
+if [ -n "${GDN_ODOM_WATCH:-}" ]; then
+  [ -z "${GDN_ODOM:-}" ] || die "GDN_ODOM_WATCH: not with GDN_ODOM"
+  [ -z "${GDN_SIM_CPU:-}" ] || die "GDN_ODOM_WATCH needs the lidar and cameras (not GDN_SIM_CPU)"
+  for w in $GDN_ODOM_WATCH; do
+    case "$w" in
+      lio)
+        ros2 pkg prefix fast_lio >/dev/null 2>&1 || die "GDN_ODOM_WATCH=lio: no fast_lio package (the dev image has it)"
+        LIO_LIVE=1; LIO_OUT=/lio/odom ;;
+      vio)
+        [[ "${GDN_FLY_ARGS:-}" == *--hold-s* ]] || die "GDN_ODOM_WATCH=vio needs the hover it starts in (GDN_FLY_ARGS=\"--hold-s 8\")"
+        ros2 pkg prefix ov_msckf >/dev/null 2>&1 || die "GDN_ODOM_WATCH=vio: no ov_msckf package (the dev image has it)"
+        VIO_LIVE=1; VIO_OUT=(/vio/odom /vio/status) ;;
+      *) die "GDN_ODOM_WATCH: '$w': lio or vio" ;;
+    esac
+  done
+  echo "sim_run: watching, not used by GDN: ${LIO_LIVE:+FAST-LIO2 on $LIO_OUT }${VIO_LIVE:+OpenVINS on ${VIO_OUT[*]}}"
 fi
 printf "vehicle=%s\nworld=%s\nworld_dir=%s\nsite=%s\nlaunch=%s\nprofile=%s\n" "$VEHICLE" "$WORLD" "$WDIR" "$SITE" \
   "$LAUNCH" "$PROFILE" > "$LOG/run_info.txt"
@@ -460,7 +488,7 @@ if [ -n "$LIO_LIVE" ]; then
   python3 tools/lio_supervisor.py --log "$LOG/fast_lio.log" --restarts "$LOG/lio_restarts.csv" \
     --dds-profile "$ROOT/config/lio/fastdds_lio.xml" -- \
     ros2 run fast_lio fastlio_mapping --ros-args --params-file "$LIO_PARAMS" -p publish.scan_publish_en:=false \
-    -r /Odometry:=/gdn/odom_meas > "$LOG/lio_supervisor.log" 2>&1 & PIDS+=($!)
+    -r /Odometry:="$LIO_OUT" > "$LOG/lio_supervisor.log" 2>&1 & PIDS+=($!)
   ( echo "t,cpu_pct,rss_mb"
     while sleep 1; do
       pid="$(pgrep -f "fast_lio/lib/fast_lio/fastlio_mapping" | head -1)"
@@ -480,7 +508,8 @@ fi
 # GDN's odometry and each update's SLAM features into GDN's VIO status. vio_cpu.csv: its
 # CPU and memory.
 if [ -n "$VIO_LIVE" ]; then
-  python3 tools/vio_bridge.py > "$LOG/vio_bridge.log" 2>&1 & PIDS+=($!)
+  python3 tools/vio_bridge.py --ros-args -r /gdn/odom_meas:="${VIO_OUT[0]}" -r /gdn/vio_status:="${VIO_OUT[1]}" \
+    > "$LOG/vio_bridge.log" 2>&1 & PIDS+=($!)
   ( for _ in $(seq 1 6000); do
       grep -q "still at cruise height (VIO start)" "$LOG/fly.log" 2>/dev/null && break
       sleep 0.2
@@ -540,6 +569,7 @@ fi
 ros2 bag record -s mcap -o "$LOG/sitl_bag" --qos-profile-overrides-path "$ROOT/tools/bag_qos.yaml" \
   /fmu/out/sensor_combined /fmu/out/vehicle_attitude /fmu/out/vehicle_local_position \
   /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas /gdn/odom_meas /gdn/vio_status \
+  /lio/odom /vio/odom /vio/status \
   /gdn/sim/truth_odom /gdn/sim/agl_scan /imu/data /livox/imu /oak/imu/data /tfmini/range \
   /oak/left/camera_info /oak/right/camera_info /gdn/sim/raw/imu_h30wp /livox/lidar \
   /gdn/sim/route_start /gdn/sim/fault /gdn/sim/spoof_offset /gdn/sim/image_brightness /gdn/sim/scene_light \

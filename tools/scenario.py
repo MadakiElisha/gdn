@@ -60,6 +60,10 @@ tools/run_scenario.py flies it; tools/check_scenario.py checks a run did what it
                                       #     keys; needs route.hold_s, where it starts)
       sigma_mps: 0.1                  #   sim only: its velocity noise, m/s per axis
       scale: 0                        #   sim only, optional: its scale error (0.01 = reads 1% fast)
+                                      # or, in place of source (R3.6a):
+      watch: [lio, vio]               #   FAST-LIO2 and/or OpenVINS live beside GDN, which
+                                      #   doesn't take them (aiding.odom as its profile has
+                                      #   it); recorded in the bag (vio needs route.hold_s)
     record:                           # optional (R3.5a): what the run records beyond its bag
       images: true                    #   the OAK-D Lite's stereo pair, in RUN/image_bag (18 MB/s)
     limits:
@@ -69,7 +73,7 @@ Every key is checked: unknown keys, missing required keys and values out of rang
 errors, with the file and key named. Spoofing, faults and lighting came with R2.6b; tiers
 and the generated matrix (config/scenarios/matrix/, tools/scenario_matrix.py) with R2.8;
 odometry with R3.2a, FAST-LIO2 live as its source with R3.2b, OpenVINS with R3.5b; suites,
-and the Nigerian matrix (config/scenarios/matrix_ng/), with R3.7c.
+and the Nigerian matrix (config/scenarios/matrix_ng/), with R3.7c; odometries watched with R3.6a.
 
     python3 tools/scenario.py config/scenarios/x500_emmental_gnss_cut.yaml   # read and print
     python3 tools/scenario.py --list                                          # every scenario
@@ -249,7 +253,15 @@ def parse(data, label="scenario", check_names=True):
         if not isinstance(od, dict):
             raise ScenarioError(f"{w}: a mapping expected")
         src = od.get("source")
-        if src == "sim":
+        if "watch" in od:               # R3.6a: watched, not taken
+            _keys(od, w, ("watch",))
+            wl = od["watch"]
+            if not isinstance(wl, list) or not wl or any(x not in ("lio", "vio") for x in wl) or len(set(wl)) < len(wl):
+                raise ScenarioError(f"{w}.watch: a list of lio and/or vio, each once (is {wl!r})")
+            if "vio" in wl and not out["route"]["hold_s"]:
+                raise ScenarioError(f"{w}.watch: vio needs route.hold_s (OpenVINS starts in that hover)")
+            od = {"watch": list(wl)}
+        elif src == "sim":
             _keys(od, w, ("source", "sigma_mps", "scale"))
             od = {"source": "sim", "sigma_mps": _num(od, "sigma_mps", w, 0, 5),
                   "scale": _num(od, "scale", w, -0.2, 0.2, default=0.0, required=False)}
@@ -260,7 +272,7 @@ def parse(data, label="scenario", check_names=True):
             if src == "vio" and not out["route"]["hold_s"]:
                 raise ScenarioError(f"{w}.source: vio needs route.hold_s (OpenVINS starts in that hover)")
         else:
-            raise ScenarioError(f"{w}.source: sim, lio or vio (is {src!r})")
+            raise ScenarioError(f"{w}.source: sim, lio or vio, or watch: [...] (is {src!r})")
     out["odometry"] = od
     rc = data.get("record")         # R3.5a: what the run records beyond its bag
     if rc is not None:
@@ -328,7 +340,9 @@ def sim_env(s):
     if li:
         env["GDN_LIGHTING"] = f"{li['sun_elevation_deg']:g} {li['sun_azimuth_deg']:g} {li['intensity']:g}"
     od = s["odometry"]
-    if od:
+    if od and "watch" in od:
+        env["GDN_ODOM_WATCH"] = " ".join(od["watch"])   # R3.6a: beside GDN, not into it
+    elif od:
         env["GDN_ODOM"] = f"sim {od['sigma_mps']:g} {od['scale']:g}" if od["source"] == "sim" else od["source"]
     if (s.get("record") or {}).get("images"):
         env["GDN_BAG_IMAGES"] = "1"     # the OAK-D Lite's images in RUN/image_bag (R3.5a: VIO replays)
@@ -337,6 +351,8 @@ def sim_env(s):
 
 def odom_label(od):
     """How --list shows a scenario's odometry."""
+    if "watch" in od:
+        return ", watching " + " and ".join({"lio": "FAST-LIO2", "vio": "OpenVINS"}[x] for x in od["watch"])
     return {"sim": f", odometry {od.get('sigma_mps', 0):g} m/s", "lio": ", odometry FAST-LIO2",
             "vio": ", odometry OpenVINS"}[od["source"]]
 

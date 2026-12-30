@@ -404,6 +404,46 @@ def check_faults(sc, run, runlog, t_route0):
     return ok
 
 
+def check_watch(watch, run, t_route0, t_route1):
+    """R3.6a: the odometries watched beside GDN (GDN_ODOM_WATCH), from the run's bag, over the
+    route: FAST-LIO2's poses on /lio/odom (one a scan, none for a scan with no points, so its
+    rate is reported, not checked, as with GDN_ODOM=lio), OpenVINS's on /vio/odom at 10 Hz
+    with a status each on /vio/status (as with GDN_ODOM=vio)."""
+    import check_sim_sensors as cs
+    bag = run / "sitl_bag"
+    if not bag.is_dir():
+        return ck(False, "the run's bag found (the watched odometries are recorded there)", str(bag))
+    if t_route0 is None or t_route1 is None:
+        return ck(False, "the route's start and end found (the watched odometries are judged over the route)")
+    got = cs.read_bag(bag, ["/lio/odom", "/vio/odom", "/vio/status"])[1]
+    span = max(t_route1 - t_route0, 1e-9)
+
+    def on(topic):
+        return sorted(t for t, _ in got[topic] if t_route0 <= t <= t_route1)
+    ok = True
+    if "lio" in watch:
+        n = len(on("/lio/odom"))
+        lg = run / "fast_lio.log"
+        skipped = lg.read_text(errors="replace").count("No point, skip this scan") if lg.exists() else None
+        ok &= ck(n > 0, "FAST-LIO2's odometry recorded on the route (/lio/odom, watched)",
+                 f"{n} poses in {span:.0f} s, {n / span:.2f} Hz" +
+                 (f"; {skipped} scans skipped (no points)" if skipped is not None else "; no fast_lio.log"))
+    if "vio" in watch:
+        poses, st = on("/vio/odom"), on("/vio/status")
+        hz = len(poses) / span
+        ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ,
+                 f"OpenVINS's odometry recorded on the route at {ODOM_HZ:g} Hz (/vio/odom, watched)",
+                 f"{len(poses)} poses in {span:.0f} s, {hz:.2f} Hz")
+        gap = max((b - a for a, b in zip(st, st[1:])), default=0.0)
+        ok &= ck(poses and len(st) >= 0.98 * len(poses), "a VIO status with each OpenVINS pose on the route "
+                 "(/vio/status)", f"{len(st)} statuses for {len(poses)} poses, longest gap {gap:.2f} s")
+        first = min((t for t, _ in got["/vio/odom"]), default=None)
+        no_slam = sum(m.slam_features == 0 for t, m in got["/vio/status"] if t_route0 <= t <= t_route1)
+        note(f"OpenVINS: first pose {first - t_route0:+.1f} s from the route's start; no SLAM features in {no_slam} "
+             f"of {len(st)} updates on the route" if first is not None else "OpenVINS: no pose")
+    return ok
+
+
 def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     import check_sim_sensors as cs
     got = cs.read_bag(runlog, ["/gdn/odom_meas", "/gdn/log/update", "/gdn/scan_geometry", "/gdn/log/event",
@@ -414,9 +454,13 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     events = [m.text for _, m in got["/gdn/log/event"]]
     upd = [(t, m.reason) for t, m in got["/gdn/log/update"] if m.sensor == SENSOR_ODOM]
     od = sc["odometry"]
-    if not od:
-        return ck(not meas and not any(r == APPLIED for _, r in upd), "no odometry arrived or was applied (none asked)",
-                  f"{len(meas)} messages, {sum(r == APPLIED for _, r in upd)} applied" if meas or upd else "")
+    if not od or "watch" in od:
+        ok = ck(not meas and not any(r == APPLIED for _, r in upd),
+                "no odometry arrived or was applied (none asked" + (", the watched ones aren't GDN's)" if od else ")"),
+                f"{len(meas)} messages, {sum(r == APPLIED for _, r in upd)} applied" if meas or upd else "")
+        if od:
+            ok &= check_watch(od["watch"], run, t_route0, t_route1)
+        return ok
     ok = True
     prof = Path(info.get("profile", ""))
     prof = prof if prof.is_absolute() else ROOT / prof
