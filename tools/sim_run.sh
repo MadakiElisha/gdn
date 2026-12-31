@@ -35,6 +35,9 @@
 #   GDN_ODOM=lio tools/sim_run.sh        # R3.2b: the same, from FAST-LIO2 live on the Mid-360S
 #   GDN_ODOM=vio GDN_FLY_ARGS="--hold-s 5" tools/sim_run.sh   # R3.5b: from OpenVINS live on the
 #                                         # OAK-D Lite, started in the hover before the route
+#   GDN_ODOM=lio+vio GDN_FLY_ARGS="--hold-s 8" tools/sim_run.sh   # R3.6b: from both, FAST-LIO2 on
+#                                         # /gdn/odom_meas and OpenVINS on /gdn/vio_odom_meas,
+#                                         # cross-checked (gdn/odom_cross.hpp)
 #   GDN_ODOM_WATCH="lio vio" GDN_FLY_ARGS="--hold-s 8" tools/sim_run.sh   # R3.6a: FAST-LIO2 and
 #                                         # OpenVINS live beside GDN, which doesn't take them:
 #                                         # /lio/odom, /vio/odom and /vio/status, in the bag
@@ -126,23 +129,32 @@ if [ -n "${GDN_ODOM:-}" ]; then
       ros2 pkg prefix fast_lio >/dev/null 2>&1 || die "GDN_ODOM=lio: no fast_lio package (the dev image has it: tools/docker_dev.sh)"
       LIO_LIVE=1
       OD_TEXT="FAST-LIO2 live ($LIO_PARAMS)" ;;
-    vio)
-      [ -z "${OD_SIGMA:-}" ] || die "GDN_ODOM: vio takes nothing more"
-      [ -z "${GDN_SIM_CPU:-}" ] || die "GDN_ODOM=vio needs the cameras (not GDN_SIM_CPU)"
-      [[ "${GDN_FLY_ARGS:-}" == *--hold-s* ]] || die "GDN_ODOM=vio needs the hover it starts in (GDN_FLY_ARGS=\"--hold-s 5\")"
-      ros2 pkg prefix ov_msckf >/dev/null 2>&1 || die "GDN_ODOM=vio: no ov_msckf package (the dev image has it: tools/docker_dev.sh)"
-      grep -q '^sensor\.oakd_imu\.gdn_input: ' "$PROFILE" || die "GDN_ODOM=vio: $PROFILE has no oakd_imu sensor"
+    vio|lio+vio)
+      [ -z "${OD_SIGMA:-}" ] || die "GDN_ODOM: $OD_SRC takes nothing more"
+      [ -z "${GDN_SIM_CPU:-}" ] || die "GDN_ODOM=$OD_SRC needs the cameras (not GDN_SIM_CPU)"
+      [[ "${GDN_FLY_ARGS:-}" == *--hold-s* ]] || die "GDN_ODOM=$OD_SRC needs the hover it starts in (GDN_FLY_ARGS=\"--hold-s 5\")"
+      ros2 pkg prefix ov_msckf >/dev/null 2>&1 || die "GDN_ODOM=$OD_SRC: no ov_msckf package (the dev image has it: tools/docker_dev.sh)"
+      grep -q '^sensor\.oakd_imu\.gdn_input: ' "$PROFILE" || die "GDN_ODOM=$OD_SRC: $PROFILE has no oakd_imu sensor"
       VIO_LIVE=1
-      OD_TEXT="OpenVINS live ($VIO_CONFIG)" ;;
-    *) die "GDN_ODOM: source '$OD_SRC': sim, lio or vio" ;;
+      OD_TEXT="OpenVINS live ($VIO_CONFIG)"
+      if [ "$OD_SRC" = lio+vio ]; then
+        # R3.6b: both, the VIO beside the LIO on GDN's second odometry input.
+        ros2 pkg prefix fast_lio >/dev/null 2>&1 || die "GDN_ODOM=lio+vio: no fast_lio package (the dev image has it)"
+        grep -q '^sensor\.[a-z0-9_]*\.gdn_input: odom$' "$PROFILE" || die "GDN_ODOM=lio+vio: $PROFILE has no odometry lidar"
+        LIO_LIVE=1
+        VIO_OUT=(/gdn/vio_odom_meas /gdn/vio_status)
+        OD_TEXT="FAST-LIO2 live ($LIO_PARAMS) and $OD_TEXT, cross-checked"
+      fi ;;
+    *) die "GDN_ODOM: source '$OD_SRC': sim, lio, vio or lio+vio" ;;
   esac
   grep -q '^aiding.odom: ' "$PROFILE" || die "GDN_ODOM: $PROFILE has no aiding.odom (profile schema 3, R3.2)"
   # R3.5b: with a VIO, GDN's odometry sensor is the OAK-D Lite's IMU (OpenVINS's poses are
   # that IMU's), not the lidar: its mount turns the velocity into the body frame, and the
-  # health judges the VIO's status, not the lidar's scans.
+  # health judges the VIO's status, not the lidar's scans. R3.6b: with both, the lidar stays
+  # (the LIO, GDN's first odometry) and the IMU is the second (the VIO).
   ODOM_SENSOR=(-e 's/^aiding\.odom: .*/aiding.odom: true/')
-  [ -n "$VIO_LIVE" ] && ODOM_SENSOR+=(-e 's/^\(sensor\.[a-z0-9_]*\.gdn_input:\) odom$/\1 none/'
-                                      -e 's/^sensor\.oakd_imu\.gdn_input: .*/sensor.oakd_imu.gdn_input: odom/')
+  [ "$OD_SRC" = vio ] && ODOM_SENSOR+=(-e 's/^\(sensor\.[a-z0-9_]*\.gdn_input:\) odom$/\1 none/')
+  [ -n "$VIO_LIVE" ] && ODOM_SENSOR+=(-e 's/^sensor\.oakd_imu\.gdn_input: .*/sensor.oakd_imu.gdn_input: odom/')
   sed "${ODOM_SENSOR[@]}" "$PROFILE" > "$LOG/profile_odom.yaml"
   PROFILE="$LOG/profile_odom.yaml"
   echo "sim_run: odometry: $OD_TEXT; GDN on $PROFILE"
@@ -569,7 +581,7 @@ fi
 ros2 bag record -s mcap -o "$LOG/sitl_bag" --qos-profile-overrides-path "$ROOT/tools/bag_qos.yaml" \
   /fmu/out/sensor_combined /fmu/out/vehicle_attitude /fmu/out/vehicle_local_position \
   /fmu/out/vehicle_status_v1 /fmu/out/vehicle_land_detected /gdn/odom /gdn/truth /gdn/mag_meas /gdn/baro_meas /gdn/agl_meas /gdn/odom_meas /gdn/vio_status \
-  /lio/odom /vio/odom /vio/status \
+  /gdn/vio_odom_meas /lio/odom /vio/odom /vio/status \
   /gdn/sim/truth_odom /gdn/sim/agl_scan /imu/data /livox/imu /oak/imu/data /tfmini/range \
   /oak/left/camera_info /oak/right/camera_info /gdn/sim/raw/imu_h30wp /livox/lidar \
   /gdn/sim/route_start /gdn/sim/fault /gdn/sim/spoof_offset /gdn/sim/image_brightness /gdn/sim/scene_light \

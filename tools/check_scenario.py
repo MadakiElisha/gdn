@@ -79,7 +79,7 @@ LIGHT_REF = {("x500", "ch_emmental"): 0.2025}
 # on the route the filter must apply.
 ODOM_HZ, ODOM_HZ_TOL, ODOM_APPLIED_MIN = 10.0, 0.10, 0.95
 SCAN_HZ_MIN = 9.5   # R3.3b: the lidar scans GDN measures (10 Hz), at least this on the route
-SENSOR_ODOM, APPLIED, INIT, HELD = 8, 0, 10, 12
+SENSOR_ODOM, SENSOR_ODOM2, APPLIED, INIT, HELD = 8, 9, 0, 10, 12   # SENSOR_ODOM2: R3.6b, the VIO beside the LIO
 
 
 def ck(ok, what, detail=""):
@@ -447,83 +447,108 @@ def check_watch(watch, run, t_route0, t_route1):
 def check_odometry(sc, run, info, runlog, t_route0, t_route1):
     import check_sim_sensors as cs
     got = cs.read_bag(runlog, ["/gdn/odom_meas", "/gdn/log/update", "/gdn/scan_geometry", "/gdn/log/event",
-                               "/gdn/vio_status"])[1]
+                               "/gdn/vio_status", "/gdn/vio_odom_meas"])[1]
+    od = sc["odometry"]
+    src = od["source"] if od and "watch" not in od else None
+    both = src == "lio+vio"   # R3.6b: FAST-LIO2 on /gdn/odom_meas, OpenVINS on /gdn/vio_odom_meas
+    has_lio, has_vio = src in ("lio", "lio+vio"), src in ("vio", "lio+vio")
     meas = [t for t, _ in got["/gdn/odom_meas"]]
+    meas2 = [t for t, _ in got["/gdn/vio_odom_meas"]]
+    vio_meas = meas2 if both else meas
     scans = [t for t, _ in got["/gdn/scan_geometry"]]
     vio = [(t, m.slam_features) for t, m in got["/gdn/vio_status"]]   # R3.5b
     events = [m.text for _, m in got["/gdn/log/event"]]
     upd = [(t, m.reason) for t, m in got["/gdn/log/update"] if m.sensor == SENSOR_ODOM]
-    od = sc["odometry"]
+    upd2 = [(t, m.reason) for t, m in got["/gdn/log/update"] if m.sensor == SENSOR_ODOM2]
     if not od or "watch" in od:
-        ok = ck(not meas and not any(r == APPLIED for _, r in upd),
+        ok = ck(not meas and not meas2 and not any(r == APPLIED for _, r in upd + upd2),
                 "no odometry arrived or was applied (none asked" + (", the watched ones aren't GDN's)" if od else ")"),
-                f"{len(meas)} messages, {sum(r == APPLIED for _, r in upd)} applied" if meas or upd else "")
+                f"{len(meas) + len(meas2)} messages, {sum(r == APPLIED for _, r in upd + upd2)} applied"
+                if meas or meas2 or upd or upd2 else "")
         if od:
             ok &= check_watch(od["watch"], run, t_route0, t_route1)
         return ok
     ok = True
     prof = Path(info.get("profile", ""))
     prof = prof if prof.is_absolute() else ROOT / prof
-    on = prof.exists() and re.search(r"^aiding\.odom:\s*true\b", prof.read_text(), re.M) is not None
+    text = prof.read_text() if prof.exists() else ""
+    on = re.search(r"^aiding\.odom:\s*true\b", text, re.M) is not None
     ok &= ck(on, "GDN ran with odometry on (aiding.odom: true in its profile)", str(prof))
+    if both:   # R3.6b: the lidar and the camera's IMU both GDN's odometry sensors
+        n_od = len(re.findall(r"^sensor\.[a-z0-9_]+\.gdn_input:\s*odom\s*$", text, re.M))
+        ok &= ck(n_od == 2 and re.search(r"^sensor\.oakd_imu\.gdn_input:\s*odom\b", text, re.M) is not None,
+                 "GDN ran with two odometries, the lidar's and the OAK-D Lite IMU's (gdn_input odom)",
+                 f"{n_od} odometry sensors")
     if t_route0 is None or t_route1 is None:
         return ck(False, "the route's start and end found (odometry is judged over the route)")
     span = t_route1 - t_route0
-    n = sum(t_route0 <= t <= t_route1 for t in meas)
-    hz = n / span if span > 0 else 0.0
-    rate = f"{n} messages in {span:.0f} s, {hz:.2f} Hz"
-    if od["source"] == "lio":
+
+    def on_route_n(ts):
+        return sum(t_route0 <= t <= t_route1 for t in ts)
+
+    def rate_of(n):
+        return f"{n} messages in {span:.0f} s, {n / span if span > 0 else 0.0:.2f} Hz"
+    if has_lio:
         # It publishes a pose per scan (10 Hz) but none for a scan it skips (no points: out
         # of range, TEST-048), so its rate is reported, not checked.
+        n = on_route_n(meas)
         lg = run / "fast_lio.log"
         skipped = lg.read_text(errors="replace").count("No point, skip this scan") if lg.exists() else None
-        ok &= ck(n > 0, "FAST-LIO2's odometry reached GDN on the route",
-                 rate + (f"; {skipped} scans skipped (no points)" if skipped is not None else "; no fast_lio.log"))
-    else:
+        ok &= ck(n > 0, "FAST-LIO2's odometry reached GDN on the route", rate_of(n) +
+                 (f"; {skipped} scans skipped (no points)" if skipped is not None else "; no fast_lio.log"))
+    if src != "lio":
         # sim: tools/sim_odom.py; vio (R3.5b): OpenVINS's pose after each update, 10 Hz
         # (config/vio/ov_oakd_lite: track_frequency), through tools/vio_bridge.py. Fewer is
-        # OpenVINS falling behind the cameras.
-        what = "OpenVINS's odometry" if od["source"] == "vio" else "odometry"
-        ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"{what} in GDN's inputs at {ODOM_HZ:g} Hz on the route",
-                 rate)
-    if od["source"] == "vio":
+        # OpenVINS falling behind the cameras. R3.6b: on /gdn/vio_odom_meas beside FAST-LIO2.
+        n = on_route_n(vio_meas)
+        hz = n / span if span > 0 else 0.0
+        what = "OpenVINS's odometry" if has_vio else "odometry"
+        ok &= ck(abs(hz - ODOM_HZ) <= ODOM_HZ_TOL * ODOM_HZ, f"{what} in GDN's inputs at {ODOM_HZ:g} Hz on the route"
+                 + (" (/gdn/vio_odom_meas)" if both else ""), rate_of(n))
+    if has_vio:
         # R3.5b: the health judges a VIO by its status (/gdn/vio_status, one per update, just
         # before its pose): a missing one takes the odometry out like a missing scan.
+        n = on_route_n(vio_meas)
         st = [t for t, _ in vio if t_route0 <= t <= t_route1]
         gap = max((b - a for a, b in zip(st, st[1:])), default=0.0)
         ok &= ck(n > 0 and len(st) >= 0.98 * n, "a VIO status reached GDN with each pose on the route (odometry "
                  "health)", f"{len(st)} statuses for {n} poses, longest gap {gap:.2f} s")
-        first = min(meas) if meas else None
+        first = min(vio_meas) if vio_meas else None
         no_slam = sum(sl == 0 for t, sl in vio if t_route0 <= t <= t_route1)
         note(f"OpenVINS: first pose {first - t_route0:+.1f} s from the route's start; no SLAM features in {no_slam} "
              f"of {len(st)} updates on the route" if first is not None else "OpenVINS: no pose")
     # R3.3: GDN's odometry health judges the lidar's scans (gdn/scan_geometry.hpp), logged as
     # /gdn/scan_geometry; the odometry it holds out is logged 'held'. A run log of a
     # schema 2 config (before R3.3) has neither.
-    health = bool(scans) or bool(vio) or any(r == HELD for _, r in upd)
+    health = bool(scans) or bool(vio) or any(r == HELD for _, r in upd + upd2)
     # R3.3b: every scan, at the lidar's 10 Hz: a missing scan takes the odometry out and
     # starts the restart clock again. TEST-053's first batch passed "some scans" at 2.8 Hz
     # (a best-effort reader after a LIO restart); the longest gap is reported.
     on = sorted(t for t in scans if t_route0 <= t <= t_route1)
     ns = len(on)
     gap = max((b - a for a, b in zip(on, on[1:])), default=0.0)
-    if od["source"] != "vio":   # a VIO has no lidar scans to judge (R3.5b)
+    if src != "vio":   # a VIO alone has no lidar scans to judge (R3.5b)
         ok &= ck(span > 0 and ns / span >= SCAN_HZ_MIN, f"the lidar's scan geometry reached GDN on the route at "
                  f"{SCAN_HZ_MIN:g} Hz or more (odometry health)",
                  (f"{ns} scans, {ns / span:.2f} Hz" if span > 0 else f"{ns} scans") + f", longest gap {gap:.2f} s")
-    on_route = [r for t, r in upd if t_route0 <= t <= t_route1 and r != INIT]
-    applied = sum(r == APPLIED for r in on_route)
-    held = sum(r == HELD for r in on_route)
-    frac = applied / len(on_route) if on_route else 0.0
-    frac_used = (applied + held) / len(on_route) if on_route else 0.0
-    got = (f"{applied} of {len(on_route)} ({100 * frac:.1f}%), held {held} ({100 * held / max(len(on_route), 1):.1f}%), "
-           f"{sum(r == INIT for _, r in upd)} restarts")
+
+    def applied_text(u):
+        on_route = [r for t, r in u if t_route0 <= t <= t_route1 and r != INIT]
+        applied = sum(r == APPLIED for r in on_route)
+        held = sum(r == HELD for r in on_route)
+        frac = applied / len(on_route) if on_route else 0.0
+        return (f"{applied} of {len(on_route)} ({100 * frac:.1f}%), held {held} "
+                f"({100 * held / max(len(on_route), 1):.1f}%), {sum(r == INIT for _, r in u)} restarts"), on_route
+    got, on_route = applied_text(upd)
     if health:
-        n_out = sum("odometry out at" in e for e in events)
-        n_in = sum("odometry back in at" in e for e in events)
-        note(f"odometry health: out {n_out} times, back in {n_in} times")
+        for who in (("LIO ", "VIO ") if both else ("",)):
+            n_out = sum(f"{who}odometry out at" in e for e in events)
+            n_in = sum(f"{who}odometry back in at" in e for e in events)
+            n_cross = sum(f"{who}odometry out at" in e and "disagrees with the other odometry" in e for e in events)
+            note(f"{who}odometry health: out {n_out} times" + (f" ({n_cross} by the cross-check)" if both else "")
+                 + f", back in {n_in} times")
     asked = sum("LIO restart asked" in e for e in events)
-    if od["source"] == "lio" and (asked or (run / "lio_restarts.csv").exists()):
+    if has_lio and (asked or (run / "lio_restarts.csv").exists()):
         # R3.3b: GDN asks for a restart of the LIO, tools/lio_supervisor.py does it
         # (lio_restarts.csv). How often is the result; the check is that it was done (one
         # asked as GDN stopped may not be).
@@ -532,15 +557,22 @@ def check_odometry(sc, run, info, runlog, t_route0, t_route1):
         exits = sum(r["why"].startswith("exited") for r in rows)
         ok &= ck(done >= asked - 1 and done <= asked, "the LIO restarted when GDN asked (tools/lio_supervisor.py)",
                  f"asked {asked}, restarted {done}" + (f"; it exited by itself {exits} times" if exits else ""))
-    if od["source"] in ("lio", "vio"):
+    if src in ("lio", "vio", "lio+vio"):
         # R3.2b: FAST-LIO2 gets lost (TEST-049) and GDN's gate or (R3.3) its health then keeps
         # it out: how much was applied is the result, not the check. The check is that it
-        # reached GDN, above. The same for OpenVINS (R3.5b, TEST-060).
-        note(f"{'FAST-LIO2' if od['source'] == 'lio' else 'OpenVINS'}'s odometry on the route applied: {got}")
+        # reached GDN, above. The same for OpenVINS (R3.5b, TEST-060), and both (R3.6b).
+        if both:
+            note(f"FAST-LIO2's odometry on the route applied: {got}")
+            note(f"OpenVINS's odometry on the route applied: {applied_text(upd2)[0]}")
+        else:
+            note(f"{'FAST-LIO2' if src == 'lio' else 'OpenVINS'}'s odometry on the route applied: {got}")
         return ok
     # Simulated odometry is right by construction, so the gate refuses little of it; the
     # health may still hold it out where the lidar's geometry is weak (it judges the
     # lidar, not the odometry's source).
+    applied = sum(r == APPLIED for r in on_route)
+    held = sum(r == HELD for r in on_route)
+    frac_used = (applied + held) / len(on_route) if on_route else 0.0
     ok &= ck(frac_used >= ODOM_APPLIED_MIN,
              f"at least {100 * ODOM_APPLIED_MIN:.0f}% of the odometry on the route applied or held by its health", got)
     return ok

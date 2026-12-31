@@ -19,10 +19,12 @@
 # odometry health keys; a schema 2 file reads without them and uses every odometry sample.
 # Schema 4 (R3.3b) added the LIO restart keys; a schema 3 file reads without them and never
 # asks for a restart. Schema 5 (R3.5b) added odom_min_slam; a schema 4 file reads without it
-# and doesn't check the VIO's SLAM features.
-schema: 5
+# and doesn't check the VIO's SLAM features. Schema 6 (R3.6b) added the cross-check keys
+# (odom_cross_*); a schema 5 file reads without them, and two odometries each go by their own
+# health.
+schema: 6
 name: default
-source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052), the VIO's in R3.5b (TEST-061)
+source: values as of R1.10 (2026-11-12), moved unchanged from the C++, except datum_sigma_m (node 5.0, MC 5.4; now both 5.4); odom_* added in R3.2 (TEST-050), odometry health in R3.3 (TEST-052), the VIO's in R3.5b (TEST-061), the LIO-VIO cross-check in R3.6b (TEST-062)
 
 # --- TRN: terrain height measured directly (the "ideal" measurement model) ------------
 r_trn: 400                 # m^2
@@ -188,6 +190,19 @@ odom_restart_max_accel: 1.5        # m/s^2
 # with the IMU). No status for odom_scan_max_age_s (once statuses have come): out. No
 # restart: OpenVINS starts only when still. 0 doesn't check.
 odom_min_slam: 1                   # SLAM features
+
+# --- LIO-VIO cross-check (R3.6b, gdn/odom_cross.hpp; TEST-062) -------------------------------
+# With two odometries, a LIO and a VIO (a profile whose lidar and camera IMU both have
+# gdn_input odom), both publishing: this decides which is in, not each one's own health.
+# Within odom_cross_mps of each other (the median over 1 s, at the IMU, in the navigation
+# frame) both are in. Past it, the one whose own sign is the stronger is out: its own speed
+# over odom_cross_speed_mps outranks a weak scan or no SLAM features, which outranks none;
+# equal signs, both out. TEST-062: with both good they were within 0.62 m/s (p99), with one
+# bad over 1 m/s every time. One alone goes by its own health, from where this left it.
+# 0 turns it off (each its own health). The speed is what the airframe can't fly: 0 here,
+# so each profile sets its own (filter.odom_cross_speed_mps; the x500's 15 m/s).
+odom_cross_mps: 1.0                # m/s
+odom_cross_speed_mps: 0.0          # m/s (0: speed not a sign; the profile sets it)
 
 # --- Gain limits per update (R1.4) ---------------------------------------------------
 # A block's gain is scaled down until its correction fits the limit (the covariance

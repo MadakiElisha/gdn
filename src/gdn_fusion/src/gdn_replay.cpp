@@ -21,7 +21,12 @@
 //                                      disagreement, in or out and why, the update's reason,
 //                                      the LIO restarts asked for so far, how long the vehicle
 //                                      has been steady and the last weak or missing scan (R3.3b),
-//                                      the VIO's SLAM features (R3.5b; -1 without a VIO)
+//                                      the VIO's SLAM features (R3.5b; -1 without a VIO),
+//                                      which odometry (R3.6b: 0 the first, 1 the second) and
+//                                      the cross-check's last disagreement (NaN: none)
+//   --odom-only=lio|vio                R3.6b, a what-if: of a run log with two odometries (a
+//                                      LIO and a VIO), only that one, as if it were alone:
+//                                      the other's poses, and its scans or statuses, dropped
 //
 // LOG is a run log directory (log/gdn_runs/gdn_...) or its .mcap file.
 #include <geometry_msgs/msg/vector3.hpp>
@@ -101,21 +106,22 @@ private:
 int Usage() {
     std::printf(
         "usage: gdn_replay LOG [--map=PATH] [--config=FILE] [--set=KEY=VALUE]... [--no-regime] [--lidar-bag=BAG]\n"
-        "                  [--out=DIR]\n"
+        "                  [--odom-only=lio|vio] [--out=DIR]\n"
         "  Replays a GDN run log through the navigation core. Without --config/--set/--no-regime it\n"
         "  checks every state, update and event against the log, bit for bit.\n"
         "  --no-regime: ignore PX4's status and land detector (R2.5b), as GDN ran before: the\n"
         "  same inputs with the IMU alone deciding on the ground (a what-if).\n"
         "  --lidar-bag: the odometry lidar's scans from the flight's bag, measured for odometry\n"
         "  health (R3.3) in place of the logged scan geometry (a what-if).\n"
-        "  --health-trace=CSV: odometry health after each odometry input (R3.3).\n");
+        "  --health-trace=CSV: odometry health after each odometry input (R3.3).\n"
+        "  --odom-only=lio|vio: of two odometries (R3.6b), only that one (a what-if).\n");
     return 2;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string log_path, map_arg, config_arg, out_dir, lidar_bag, trace_path;
+    std::string log_path, map_arg, config_arg, out_dir, lidar_bag, trace_path, odom_only;
     std::vector<std::string> sets;
     bool no_regime = false;
     for (int i = 1; i < argc; ++i) {
@@ -134,13 +140,15 @@ int main(int argc, char** argv) {
             lidar_bag = a.substr(12);
         else if (a.rfind("--health-trace=", 0) == 0)
             trace_path = a.substr(15);
+        else if (a == "--odom-only=lio" || a == "--odom-only=vio")
+            odom_only = a.substr(12);
         else if (a.rfind("--", 0) != 0 && log_path.empty())
             log_path = a;
         else
             return Usage();  // an unknown option, or a second LOG
     }
     if (log_path.empty()) return Usage();
-    const bool what_if = !config_arg.empty() || !sets.empty() || no_regime || !lidar_bag.empty();
+    const bool what_if = !config_arg.empty() || !sets.empty() || no_regime || !lidar_bag.empty() || !odom_only.empty();
 #ifndef GDN_HAVE_LIVOX
     if (!lidar_bag.empty()) {
         std::printf("ERROR: --lidar-bag: built without the Livox messages\n");
@@ -292,19 +300,35 @@ int main(int argc, char** argv) {
     gdn::NavCore core(fc, map, info.trn_model == "ideal" ? gdn::TrnModel::kIdeal : gdn::TrnModel::kAgl, &sink,
                       have_profile ? profile.aiding : gdn::Aiding{});
     if (have_start_error) core.SetStartError(start_error.north_m, start_error.east_m);
-    if (const gdn::VehicleSensor* os = have_profile ? gdn::OdomSensor(profile) : nullptr) {  // R3.2
+    // R3.2: the odometry's mount; R3.6b: two, the LIO's then the VIO's, as the node does them
+    // (--odom-only: just that one, as the first).
+    std::vector<const gdn::VehicleSensor*> odom_sensors =
+        have_profile ? gdn::OdomSensors(profile) : std::vector<const gdn::VehicleSensor*>{};
+    if (!odom_only.empty()) {
+        if (odom_sensors.size() != 2) {
+            std::printf("ERROR: --odom-only: the logged vehicle profile hasn't two odometries\n");
+            return 2;
+        }
+        odom_sensors = {odom_sensors[odom_only == "lio" ? 0 : 1]};
+        std::printf("  only the %s's odometry (%s)\n", odom_only == "lio" ? "LIO" : "VIO", odom_sensors[0]->id.c_str());
+    }
+    const bool two = odom_sensors.size() == 2;
+    for (std::size_t k = 0; k < odom_sensors.size(); ++k) {
         Eigen::Matrix3d r_bs;
         Eigen::Vector3d lever;
-        gdn::OdomMountFrd(*os, &r_bs, &lever);
-        core.SetOdomMount(r_bs, lever);
+        gdn::OdomMountFrd(*odom_sensors[k], &r_bs, &lever);
+        core.SetOdomMount(static_cast<int>(k), r_bs, lever,
+                          two ? (odom_sensors[k]->kind == "lidar" ? "LIO" : "VIO") : "");
     }
+    // R3.6b: --odom-only drops the other's inputs; with vio, its poses come in as the first.
+    const bool drop_lio = odom_only == "vio", drop_vio = odom_only == "lio";
 
     // R3.3: --lidar-bag, the odometry lidar's scans, merged into the inputs by receive time.
     rosbag2_cpp::Reader scans;
     std::shared_ptr<rosbag2_storage::SerializedBagMessage> next_scan;
     std::uint64_t n_scans = 0;
     if (!lidar_bag.empty()) {
-        const gdn::VehicleSensor* os = have_profile ? gdn::OdomSensor(profile) : nullptr;
+        const gdn::VehicleSensor* os = odom_sensors.empty() ? nullptr : odom_sensors[0];
         if (os == nullptr || os->kind != "lidar") {
             std::printf("ERROR: --lidar-bag: the logged vehicle profile has no odometry lidar\n");
             return 2;
@@ -332,7 +356,8 @@ int main(int argc, char** argv) {
             std::printf("ERROR: --health-trace: cannot write %s\n", trace_path.c_str());
             return 2;
         }
-        std::fprintf(trace, "recv_s,stamp_s,info,disagree_mps,in,why,reason,restarts,steady_s,weak_t,slam\n");
+        std::fprintf(trace,
+                     "recv_s,stamp_s,info,disagree_mps,in,why,reason,restarts,steady_s,weak_t,slam,odom,cross_mps\n");
     }
 
     std::uint64_t n_in = 0, n_state = 0, n_upd = 0, n_ev = 0;
@@ -379,26 +404,30 @@ int main(int argc, char** argv) {
             else
                 core.Trn(v.data);
             ++n_in;
-        } else if (topic == gdn::kTopicOdomIn) {  // R3.2
+        } else if (topic == gdn::kTopicOdomIn || topic == gdn::kTopicOdom2In) {  // R3.2; R3.6b the second
+            const bool second = topic == gdn::kTopicOdom2In;
+            if (second ? drop_vio : drop_lio) continue;
+            const int k = second && two ? gdn::NavCore::kOdomSecond : gdn::NavCore::kOdomFirst;
             const auto o = Decode<nav_msgs::msg::Odometry>(*m);
             if (out_sink) writer.Write(o, topic, clock_ns);
-            core.Odom(gdn::OdomStamp(o), gdn::OdomPosition(o), gdn::OdomOrientation(o));
+            core.Odom(k, gdn::OdomStamp(o), gdn::OdomPosition(o), gdn::OdomOrientation(o));
             ++n_in;
             if (trace) {
-                const gdn::OdomHealth& h = core.odom_health();
-                std::fprintf(trace, "%.3f,%.3f,%.4f,%.4f,%d,%s,%d,%d,%.2f,%.3f,%d\n",
+                const gdn::OdomHealth& h = core.odom_health(k);
+                std::fprintf(trace, "%.3f,%.3f,%.4f,%.4f,%d,%s,%d,%d,%.2f,%.3f,%d,%d,%.4f\n",
                              1e-9 * static_cast<double>(clock_ns), gdn::OdomStamp(o), h.info(), h.disagree(),
                              h.in() ? 1 : 0, gdn::OdomWhyName(h.why()),
                              sink.updates.empty() ? -1 : static_cast<int>(sink.updates.back().u.reason), h.restarts(),
-                             h.steady_for(), h.weak_since(), h.slam());
+                             h.steady_for(), h.weak_since(), h.slam(), k, core.odom_cross().disagree());
             }
-        } else if (topic == gdn::kTopicScanIn) {  // R3.3
-            if (!lidar_bag.empty()) continue;     // measured from the bag instead
+        } else if (topic == gdn::kTopicScanIn) {           // R3.3
+            if (!lidar_bag.empty() || drop_lio) continue;  // measured from the bag instead, or dropped
             const auto g = Decode<gdn_msgs::msg::ScanGeometry>(*m);
             if (out_sink) writer.Write(g, topic, clock_ns);
             core.Scan(gdn::StampS(g.stamp), gdn::FromMsg(g));
             ++n_in;
         } else if (topic == gdn::kTopicVioIn) {  // R3.5b
+            if (drop_vio) continue;
             const auto v = Decode<gdn_msgs::msg::VioStatus>(*m);
             if (out_sink) writer.Write(v, topic, clock_ns);
             core.Vio(gdn::StampS(v.stamp), static_cast<int>(v.slam_features));

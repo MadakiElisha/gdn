@@ -53,11 +53,13 @@ inline constexpr const char* kTopicStartError = "/gdn/log/start_error";   // R2.
 inline constexpr const char* kTopicOdomIn = "/gdn/odom_meas";  // R3.2: the odometry input (nav_msgs/Odometry)
 inline constexpr const char* kTopicScanIn = "/gdn/scan_geometry";  // R3.3: gdn_msgs/ScanGeometry, logged as an input
 inline constexpr const char* kTopicVioIn = "/gdn/vio_status";      // R3.5b: gdn_msgs/VioStatus, an input
+inline constexpr const char* kTopicOdom2In = "/gdn/vio_odom_meas";  // R3.6b: the VIO beside a LIO (nav_msgs/Odometry)
 
 // The message constants and the core's enums must agree.
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_TRN == static_cast<std::uint8_t>(Eskf::Sensor::kTrn));
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_GNSS == static_cast<std::uint8_t>(Eskf::Sensor::kGnss));
 static_assert(gdn_msgs::msg::NavUpdate::SENSOR_ODOM == static_cast<std::uint8_t>(Eskf::Sensor::kOdom));
+static_assert(gdn_msgs::msg::NavUpdate::SENSOR_ODOM2 == static_cast<std::uint8_t>(Eskf::Sensor::kOdom2));
 static_assert(gdn_msgs::msg::NavUpdate::APPLIED == static_cast<std::uint8_t>(Eskf::Reason::kApplied));
 static_assert(gdn_msgs::msg::NavUpdate::INNOV_GATE == static_cast<std::uint8_t>(Eskf::Reason::kInnovGate));
 static_assert(gdn_msgs::msg::NavUpdate::NOT_USED == static_cast<std::uint8_t>(Eskf::Reason::kNotUsed));

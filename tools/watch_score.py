@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Score the odometries a run watched against the truth (roadmap R3.6a).
+"""Score the odometries a run watched against the truth (roadmap R3.6a), or (R3.6b) the two
+GDN took.
 
     tools/docker_dev.sh run -- python3 tools/watch_score.py RUN_DIR     # RUN_DIR/lio/, RUN_DIR/vio/
     python3 tools/watch_score.py --selfcheck                             # no ROS
@@ -26,7 +27,14 @@ Two differences from a replay, both in info.json ("live"):
   score_lio's "few points" share means a scan nearly out of range here;
 - vio.csv is OpenVINS's pose after each update (what GDN would take), not its 239 Hz
   propagated odometry; its velocity is from consecutive poses.
-Only what the run watched is written."""
+Only what the run watched is written.
+
+R3.6b: a run flown with `odometry: {source: [lio, vio]}` (GDN_ODOM=lio+vio), GDN taking
+both, is read the same way from GDN's inputs in its bag: FAST-LIO2 on /gdn/odom_meas,
+OpenVINS on /gdn/vio_odom_meas with its status on /gdn/vio_status. FAST-LIO2 is restarted
+there when GDN asks; each restart starts a new frame, so score_lio's position errors (aligned
+once, at the first pose) mean little after the first, while the velocity between
+consecutive poses (what GDN takes) doesn't care."""
 import argparse
 import json
 import math
@@ -41,7 +49,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import score_lio   # noqa: E402
 
-TOPICS = ["/gdn/sim/route_start", "/livox/imu", "/oak/imu/data", "/lio/odom", "/vio/odom", "/vio/status"]
+TOPICS = ["/gdn/sim/route_start", "/livox/imu", "/oak/imu/data", "/lio/odom", "/vio/odom", "/vio/status",
+          "/gdn/odom_meas", "/gdn/vio_odom_meas", "/gdn/vio_status"]
+# Where each odometry is in the bag: watched beside GDN (R3.6a), or both taken by it (R3.6b).
+WATCHED = {"lio": "/lio/odom", "vio": "/vio/odom", "status": "/vio/status"}
+TAKEN = {"lio": "/gdn/odom_meas", "vio": "/gdn/vio_odom_meas", "status": "/gdn/vio_status"}
 
 
 def sensor_truth(truth, off, mount):
@@ -120,7 +132,10 @@ def main_run(run):
     route_recv = rs[0][0] if rs else None
     kv = run_info(run)
     done = []
-    for kind, topic in (("lio", "/lio/odom"), ("vio", "/vio/odom")):
+    where = TAKEN if "/gdn/vio_odom_meas" in types and "/lio/odom" not in types and "/vio/odom" not in types \
+        else WATCHED
+    for kind in ("lio", "vio"):
+        topic = where[kind]
         if topic not in types:
             continue
         out = run / kind
@@ -151,11 +166,13 @@ def main_run(run):
                 else None
         else:
             save(out / "vio.csv", with_velocity(od), "t,x,y,z,qw,qx,qy,qz,cov_xx,cov_yy,cov_zz,vx,vy,vz")
-            save(out / "feats.csv", feats_rows(msgs["/vio/status"]), "t,points,slam")
+            save(out / "feats.csv", feats_rows(msgs[where["status"]]), "t,points,slam")
             copy_cpu(run / "vio_cpu.csv", out / "cpu.csv")
             info.update(odometry="vio", params=str(vr.CONFIG.relative_to(ROOT)), open_vins=vr.open_vins_commit(),
-                        live_note="vio.csv: the pose after each update (/vio/odom, 10 Hz), velocity from "
+                        live_note=f"vio.csv: the pose after each update ({topic}, 10 Hz), velocity from "
                                   "consecutive poses")
+        info["topic"] = topic
+        info["taken_by_gdn"] = where is TAKEN   # R3.6b
         (out / "info.json").write_text(json.dumps(info, indent=1))
         m = score_lio.run(out)
         if kind == "lio":
@@ -164,7 +181,8 @@ def main_run(run):
         end = f", end {m['err_h_final_m']:.1f} m over {m['path_m']:.0f} m" if m["status"] == "scored" else ""
         done.append(f"{kind} {m['status']}{end}")
     if not done:
-        raise SystemExit("watch_score: the bag has no watched odometry (/lio/odom or /vio/odom)")
+        raise SystemExit("watch_score: the bag has no watched odometry (/lio/odom or /vio/odom) nor two taken "
+                         "(/gdn/odom_meas and /gdn/vio_odom_meas)")
     print("watch_score: " + "; ".join(done))
     return 0
 

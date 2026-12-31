@@ -1,0 +1,21 @@
+14:53:23 run_sitl: pass 1, x500_emmental_10cm_lio_vio, attempt 1
+15:04:44 run_sitl: x500_emmental_10cm_lio_vio 20261230_135325: counted (rtf_min_30s 0.994); watch_score: lio scored, end 28.9 m over 2718 m; vio scored, end 22.2 m over 2719 m
+15:04:44 run_sitl: pass 1, x500_neuchatel_10cm_lio_vio, attempt 1
+15:15:09 run_sitl: x500_neuchatel_10cm_lio_vio 20261230_140445: counted (rtf_min_30s 0.998); watch_score: lio scored, end 240.8 m over 2718 m; vio scored, end 15.4 m over 2718 m
+15:15:09 run_sitl: pass 1, x500_seeland_10cm_lio_vio, attempt 1
+15:25:22 run_sitl: x500_seeland_10cm_lio_vio 20261230_141511: counted (rtf_min_30s 0.996); watch_score: lio scored, end 100.3 m over 2718 m; vio scored, end 39.7 m over 2718 m
+15:25:22 run_sitl: pass 1, x500_zermatt_10cm_lio_vio, attempt 1
+15:36:31 run_sitl: x500_zermatt_10cm_lio_vio 20261230_142523: counted (rtf_min_30s 0.996); watch_score: lio scored, end 322.5 m over 2710 m; vio scored, end 30.7 m over 2713 m
+15:36:32 run_sitl: pass 1, x500_zurich_10cm_lio_vio, attempt 1
+15:47:32 run_sitl: x500_zurich_10cm_lio_vio 20261230_143634: counted (rtf_min_30s 0.994); watch_score: lio scored, end 137.4 m over 2722 m; vio scored, end 11.5 m over 2726 m
+15:47:32 run_sitl: pass 2, x500_emmental_10cm_lio_vio, attempt 1
+15:58:53 run_sitl: x500_emmental_10cm_lio_vio 20261230_144734: counted (rtf_min_30s 0.995); watch_score: lio scored, end 1.0 m over 2719 m; vio scored, end 19.8 m over 2719 m
+15:58:53 run_sitl: pass 2, x500_neuchatel_10cm_lio_vio, attempt 1
+16:09:18 run_sitl: x500_neuchatel_10cm_lio_vio 20261230_145855: counted (rtf_min_30s 0.989); watch_score: lio scored, end 247.4 m over 2718 m; vio scored, end 9.2 m over 2718 m
+16:09:18 run_sitl: pass 2, x500_seeland_10cm_lio_vio, attempt 1
+16:19:31 run_sitl: x500_seeland_10cm_lio_vio 20261230_150920: counted (rtf_min_30s 0.994); watch_score: lio scored, end 53.3 m over 2718 m; vio scored, end 17.1 m over 2718 m
+16:19:31 run_sitl: pass 2, x500_zermatt_10cm_lio_vio, attempt 1
+16:30:42 run_sitl: x500_zermatt_10cm_lio_vio 20261230_151933: counted (rtf_min_30s 0.991); watch_score: lio scored, end 145.9 m over 2711 m; vio scored, end 19.2 m over 2714 m
+16:30:42 run_sitl: pass 2, x500_zurich_10cm_lio_vio, attempt 1
+16:41:44 run_sitl: x500_zurich_10cm_lio_vio 20261230_153045: counted (rtf_min_30s 0.996); watch_score: lio scored, end 140.4 m over 2720 m; vio scored, end 43.3 m over 2727 m
+16:41:44 run_sitl: 10 of 10 counted

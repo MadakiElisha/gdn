@@ -47,6 +47,8 @@ inline constexpr int kVehicleProfileSchema = 3;
 //   odom : odometry (R3.2): body-frame velocity from the poses of the sensor whose
 //          gdn_input is odom (LIO on the lidar), on /gdn/odom_meas. Off unless a profile
 //          says so: profiles before schema 3, and running without a profile, have none.
+//          R3.6b: two, a lidar's LIO and a camera IMU's VIO (on /gdn/vio_odom_meas),
+//          cross-checked (gdn/odom_cross.hpp).
 //
 // R2.5b: on top of these switches, the regime rules (RegimeRules, gdn/flight_regime.hpp):
 // an aiding is used when its switch here is on and the current regime's rule allows it.
@@ -328,11 +330,18 @@ inline bool VehicleProfileFromKeyValues(const std::vector<KeyValue>& kvs, const 
         by_input[s.gdn_input].push_back(id);
         p.sensors.push_back(s);
     }
-    // Each GDN input from exactly one sensor; an aiding switched on needs its sensor.
+    // Each GDN input from exactly one sensor (R3.6b: odometry from a lidar and an imu, a LIO
+    // and a VIO beside it); an aiding switched on needs its sensor.
     const std::pair<const char*, bool> inputs[] = {
         {"imu", true}, {"agl", p.aiding.agl}, {"baro", p.aiding.baro}, {"mag", p.aiding.mag}, {"odom", p.aiding.odom}};
     for (const auto& [inp, needed] : inputs) {
         const auto& ids = by_input[inp];
+        if (std::string(inp) == "odom" && ids.size() == 2) {
+            std::set<std::string> kinds;
+            for (const VehicleSensor& s : p.sensors)
+                if (s.gdn_input == "odom") kinds.insert(s.kind);
+            if (kinds == std::set<std::string>{"imu", "lidar"}) continue;
+        }
         if (ids.size() > 1) {
             std::string list;
             for (const std::string& id : ids) list += (list.empty() ? "" : ", ") + id;
@@ -385,11 +394,20 @@ inline bool ApplyProfileFilter(const VehicleProfile& p, FilterConfig* fc, std::s
     return true;
 }
 
-// The sensor feeding the odometry input (gdn_input odom), or nullptr.
-inline const VehicleSensor* OdomSensor(const VehicleProfile& p) {
+// The sensors feeding the odometry inputs (gdn_input odom): none, one (on /gdn/odom_meas),
+// or (R3.6b) a lidar's LIO on /gdn/odom_meas then a camera IMU's VIO on /gdn/vio_odom_meas.
+inline std::vector<const VehicleSensor*> OdomSensors(const VehicleProfile& p) {
+    std::vector<const VehicleSensor*> v;
     for (const VehicleSensor& s : p.sensors)
-        if (s.gdn_input == "odom") return &s;
-    return nullptr;
+        if (s.gdn_input == "odom") v.push_back(&s);
+    if (v.size() == 2 && v[0]->kind != "lidar") std::swap(v[0], v[1]);
+    return v;
+}
+
+// The sensor feeding the (first) odometry input, or nullptr.
+inline const VehicleSensor* OdomSensor(const VehicleProfile& p) {
+    const std::vector<const VehicleSensor*> v = OdomSensors(p);
+    return v.empty() ? nullptr : v[0];
 }
 
 inline std::string DescribeAiding(const Aiding& a) {

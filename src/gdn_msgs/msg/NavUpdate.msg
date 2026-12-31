@@ -11,6 +11,7 @@ uint8 SENSOR_MAG_HEADING = 5  # magnetometer as heading only
 uint8 SENSOR_ZUPT = 6
 uint8 SENSOR_GNSS = 7
 uint8 SENSOR_ODOM = 8         # odometry body velocity (R3.2)
+uint8 SENSOR_ODOM2 = 9        # the second odometry, a VIO beside a LIO (R3.6b)
 uint8 reason
 uint8 APPLIED = 0
 uint8 NOT_ALIGNED = 1

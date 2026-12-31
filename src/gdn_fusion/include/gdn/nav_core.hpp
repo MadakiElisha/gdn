@@ -24,6 +24,7 @@
 #include "gdn/filter_config.hpp"
 #include "gdn/ground_monitor.hpp"
 #include "gdn/map_db.hpp"
+#include "gdn/odom_cross.hpp"
 #include "gdn/odom_health.hpp"
 #include "gdn/scan_geometry.hpp"
 #include "gdn/vehicle_profile.hpp"
@@ -72,13 +73,14 @@ public:
 
     // aid: which aiding to use (R2.5a, the vehicle profile's); all on by default, as before.
     NavCore(const FilterConfig& fc, const MapDb& map, TrnModel model, NavSink* sink = nullptr, const Aiding& aid = {})
-        : fc_(fc),
+        : odom_{OdomChannel(HealthConfig(fc)), OdomChannel(HealthConfig(fc))},
+          fc_(fc),
           map_(map),
           model_(model),
           sink_(sink),
           eskf_(fc.eskf),
           ground_(fc.ground),
-          health_(HealthConfig(fc)),
+          cross_(CrossConfig(fc)),
           health_on_(fc.schema >= 3),
           aid_(aid) {}
 
@@ -142,7 +144,7 @@ public:
         // R3.3b: how steady the vehicle is, for asking for a LIO restart (gdn/odom_health.hpp).
         if (health_on_) {
             const V3 acc = eskf_.q() * (a_m - eskf_.accel_bias()) + V3(0, 0, Eskf::kG);
-            health_.Imu((w_m - eskf_.gyro_bias()).norm(), acc.norm(), dt);
+            for (OdomChannel& ch : odom_) ch.health.Imu((w_m - eskf_.gyro_bias()).norm(), acc.norm(), dt);
         }
         propagated = true;
         // Time not covered by this message's integral means IMU data was lost. The
@@ -302,11 +304,24 @@ public:
         Done(false);
     }
 
+    // R3.6b: which odometry. The first, on /gdn/odom_meas, is the only one, or the LIO when
+    // there are two; the second, on /gdn/vio_odom_meas, a VIO beside that LIO. With two,
+    // the cross-check (gdn/odom_cross.hpp) decides which is in while both publish.
+    enum OdomCh : std::uint8_t { kOdomFirst = 0, kOdomSecond = 1 };
+
     // R3.2: the odometry sensor's mount (OdomMountFrd): rotation from the sensor's frame to
     // body FRD, and its origin from the IMU in body FRD, m. Set before the first input.
+    // R3.6b: for odometry k, with a name for its events once there are two ("LIO", "VIO");
+    // setting the second's makes two.
     void SetOdomMount(const Eigen::Matrix3d& r_body_sensor, const V3& lever_body) {
-        r_bs_ = r_body_sensor;
-        lever_ = lever_body;
+        SetOdomMount(kOdomFirst, r_body_sensor, lever_body, "");
+    }
+    void SetOdomMount(int k, const Eigen::Matrix3d& r_body_sensor, const V3& lever_body, const std::string& name) {
+        OdomChannel& ch = odom_[k];
+        ch.r_bs = r_body_sensor;
+        ch.lever = lever_body;
+        ch.name = name;
+        if (k == kOdomSecond) two_ = true;
     }
 
     // R3.2: one odometry pose (nav_msgs/Odometry as received, e.g. FAST-LIO2's): its stamp
@@ -316,46 +331,50 @@ public:
     // axes, v_s = R_mid^T (p_k - p_k-1) / dt (R_mid halfway between the two attitudes),
     // turned into body axes with the mount and applied as Eskf::ApplyOdom. The first pose,
     // and the first after a gap of more than odom_max_dt (or a stamp going backwards),
-    // only start the next difference.
-    void Odom(double stamp_s, const V3& p, const Eigen::Quaterniond& q) {
-        if (!aid_.odom) {
-            Skip(Sensor::kOdom, Reason::kNotUsed);
+    // only start the next difference. R3.6b: of odometry k.
+    void Odom(double stamp_s, const V3& p, const Eigen::Quaterniond& q) { Odom(kOdomFirst, stamp_s, p, q); }
+    void Odom(int k, double stamp_s, const V3& p, const Eigen::Quaterniond& q) {
+        OdomChannel& ch = odom_[k];
+        const Sensor sensor = k == kOdomFirst ? Sensor::kOdom : Sensor::kOdom2;
+        if (!aid_.odom || (k == kOdomSecond && !two_)) {
+            Skip(sensor, Reason::kNotUsed);
             Done(false);
             return;
         }
-        const double dt = stamp_s - odom_t_;
-        if (!have_odom_ || !(dt > 0.0) || dt > fc_.odom_max_dt || !p.allFinite() || !q.coeffs().allFinite()) {
-            if (have_odom_) {
-                ++n_odom_restart_;
-                char b[160];
-                std::snprintf(b, sizeof b, "odometry: %.3f s since its last pose, restarted from this one (count %d)",
-                              dt, n_odom_restart_);
-                Emit(EventLevel::kWarn, b, n_odom_restart_ % 20 == 1);
+        const std::string what = ch.name.empty() ? std::string("odometry") : ch.name + " odometry";
+        const double dt = stamp_s - ch.t;
+        if (!ch.have || !(dt > 0.0) || dt > fc_.odom_max_dt || !p.allFinite() || !q.coeffs().allFinite()) {
+            if (ch.have) {
+                ++ch.n_restart;
+                char b[200];
+                std::snprintf(b, sizeof b, "%s: %.3f s since its last pose, restarted from this one (count %d)",
+                              what.c_str(), dt, ch.n_restart);
+                Emit(EventLevel::kWarn, b, ch.n_restart % 20 == 1);
             } else {
                 char b[120];
-                std::snprintf(b, sizeof b, "odometry: first pose at t=%.1f", t_cur_);
+                std::snprintf(b, sizeof b, "%s: first pose at t=%.1f", what.c_str(), t_cur_);
                 Emit(EventLevel::kInfo, b, true);
             }
             const bool ok = p.allFinite() && q.coeffs().allFinite();
-            have_odom_ = ok;
+            ch.have = ok;
             if (ok) {
-                odom_t_ = stamp_s;
-                odom_p_ = p;
-                odom_q_ = q.normalized();
+                ch.t = stamp_s;
+                ch.p = p;
+                ch.q = q.normalized();
             }
-            Skip(Sensor::kOdom, ok ? Reason::kInit : Reason::kBadInput);
+            Skip(sensor, ok ? Reason::kInit : Reason::kBadInput);
             Done(false);
             return;
         }
         const Eigen::Quaterniond qn = q.normalized();
-        const Eigen::Quaterniond q_mid = odom_q_.slerp(0.5, qn);
-        const V3 v_sensor = q_mid.conjugate() * ((p - odom_p_) / dt);
-        odom_t_ = stamp_s;
-        odom_p_ = p;
-        odom_q_ = qn;
-        const V3 v_body = r_bs_ * v_sensor;
+        const Eigen::Quaterniond q_mid = ch.q.slerp(0.5, qn);
+        const V3 v_sensor = q_mid.conjugate() * ((p - ch.p) / dt);
+        ch.t = stamp_s;
+        ch.p = p;
+        ch.q = qn;
+        const V3 v_body = ch.r_bs * v_sensor;
         if (!health_on_ || !eskf_.aligned() || !eskf_.yaw_aligned()) {
-            eskf_.ApplyOdom(v_body, lever_, last_w_);  // schema 2: every sample, as R3.2
+            eskf_.ApplyOdom(v_body, ch.lever, last_w_, Eskf::OdomMode::kApply, sensor);  // schema 2: every sample
             Record(eskf_.last_update());
             Done(false);
             return;
@@ -363,74 +382,112 @@ public:
         // R3.3: its health decides (gdn/odom_health.hpp). c: the odometry's velocity in the
         // navigation frame (the IMU's, without the lever arm's rotation) minus the IMU's
         // integrated velocity change.
-        const V3 v_imu = v_body - (last_w_ - eskf_.gyro_bias()).cross(lever_);
+        const V3 v_imu = v_body - (last_w_ - eskf_.gyro_bias()).cross(ch.lever);
         const V3 c = eskf_.q() * v_imu - imu_dv_;
-        const OdomHealth::Verdict hv = health_.Sample(stamp_s, c);
-        char b[200];
-        if (hv.went_out) {
-            ++n_odom_out_;
-            std::snprintf(b, sizeof b, "odometry out at t=%.1f: %s (%s %.2f) (count %d)", t_cur_, OdomWhyName(hv.why),
-                          hv.why == OdomWhy::kGeometry  ? "info"
-                          : hv.why == OdomWhy::kNoScans ? "s since a scan"
-                          : hv.why == OdomWhy::kNoSlam  ? "SLAM features"
-                          : hv.why == OdomWhy::kNoVio   ? "s since a VIO status"
-                                                        : "m/s",
-                          hv.value, n_odom_out_);
+        const bool was_in = ch.health.in();
+        const OdomHealth::Verdict hv = ch.health.Sample(stamp_s, c);
+        bool use = hv.use, went_out = hv.went_out, readmitted = hv.readmitted;
+        // R3.6b: with the other publishing too, the cross-check decides; the health follows.
+        OdomCross::Verdict cv;
+        if (two_ && cross_.on()) {
+            cv = cross_.Sample(k, stamp_s, eskf_.q() * v_imu, v_body.norm(), hv.sign != OdomWhy::kNone, was_in);
+            if (cv.cross) {
+                use = cv.in;
+                went_out = was_in && !use;
+                readmitted = !was_in && use;
+                ch.health.Set(stamp_s, use, cv.judged ? OdomWhy::kCross : ch.health.why());
+            }
+        }
+        char b[240];
+        if (went_out) {
+            ++ch.n_out;
+            if (cv.cross) {
+                std::snprintf(b, sizeof b, "%s out at t=%.1f: %s (%.2f m/s; its sign %s, the %s's %s) (count %d)",
+                              what.c_str(), t_cur_, OdomWhyName(OdomWhy::kCross), cv.disagree, CrossSignName(cv.level),
+                              odom_[1 - k].name.c_str(), CrossSignName(cv.other_level), ch.n_out);
+            } else {
+                std::snprintf(b, sizeof b, "%s out at t=%.1f: %s (%s %.2f) (count %d)", what.c_str(), t_cur_,
+                              OdomWhyName(hv.why),
+                              hv.why == OdomWhy::kGeometry  ? "info"
+                              : hv.why == OdomWhy::kNoScans ? "s since a scan"
+                              : hv.why == OdomWhy::kNoSlam  ? "SLAM features"
+                              : hv.why == OdomWhy::kNoVio   ? "s since a VIO status"
+                                                            : "m/s",
+                              hv.value, ch.n_out);
+            }
             Emit(EventLevel::kWarn, b, true);
         }
-        if (!hv.use) {
-            eskf_.ApplyOdom(v_body, lever_, last_w_, Eskf::OdomMode::kHold);
+        if (!use) {
+            eskf_.ApplyOdom(v_body, ch.lever, last_w_, Eskf::OdomMode::kHold, sensor);
             Record(eskf_.last_update());
             Done(false);
             return;
         }
         const int resets = eskf_.odom_resets();
         const V3 v_gdn = eskf_.vel();
-        const Eskf::UpdResult r =
-            eskf_.ApplyOdom(v_body, lever_, last_w_, hv.readmitted ? Eskf::OdomMode::kReset : Eskf::OdomMode::kApply);
+        const Eskf::UpdResult r = eskf_.ApplyOdom(v_body, ch.lever, last_w_,
+                                                  readmitted ? Eskf::OdomMode::kReset : Eskf::OdomMode::kApply, sensor);
         Record(eskf_.last_update());
-        if (hv.readmitted) {
-            ++n_odom_in_;
+        if (readmitted) {
+            ++ch.n_in;
             const bool reset = eskf_.odom_resets() != resets;
-            std::snprintf(b, sizeof b, "odometry back in at t=%.1f after %.1f s out%s (count %d)", t_cur_, hv.value,
-                          reset ? ", GDN's velocity reset to it" : "", n_odom_in_);
+            const double out_s = cv.cross ? stamp_s - ch.health.out_since() : hv.value;
+            // In by the cross-check: within its limit, or past it with the other's sign stronger.
+            const bool agree = cv.disagree <= cross_.config().limit_mps;
+            std::snprintf(b, sizeof b, "%s back in at t=%.1f after %.1f s out%s%s (count %d)", what.c_str(), t_cur_,
+                          out_s,
+                          !cv.cross ? ""
+                          : agree   ? ", agreeing with the other odometry"
+                                    : ", the other's sign stronger",
+                          reset ? ", GDN's velocity reset to it" : "", ch.n_in);
             std::string text = b;
+            if (cv.cross) {
+                std::snprintf(b, sizeof b, " (%.2f m/s apart)", cv.disagree);
+                text += b;
+            }
             if (reset) {
                 std::snprintf(b, sizeof b, " by %.2f m/s", (eskf_.vel() - v_gdn).norm());
                 text += b;
             }
             Emit(EventLevel::kInfo, text, true);
         }
-        if (health_.Gated(r == Eskf::UpdResult::kInnovGate)) {
-            ++n_odom_out_;
-            std::snprintf(b, sizeof b, "odometry out at t=%.1f: %s (%d updates in a row) (count %d)", t_cur_,
-                          OdomWhyName(OdomWhy::kRejects), fc_.odom_out_rejects, n_odom_out_);
+        if (ch.health.Gated(r == Eskf::UpdResult::kInnovGate)) {
+            ++ch.n_out;
+            std::snprintf(b, sizeof b, "%s out at t=%.1f: %s (%d updates in a row) (count %d)", what.c_str(), t_cur_,
+                          OdomWhyName(OdomWhy::kRejects), fc_.odom_out_rejects, ch.n_out);
             Emit(EventLevel::kWarn, b, true);
         }
         Done(false);
     }
-    int odom_restarts() const { return n_odom_restart_; }
+    int odom_restarts() const { return odom_[kOdomFirst].n_restart; }
+    int odom_restarts(int k) const { return odom_[k].n_restart; }  // R3.6b
 
     // R3.3: one scan's geometry (gdn/scan_geometry.hpp), from the lidar the odometry comes
-    // from, with the scan's stamp (s, the odometry's clock). Odometry health only.
+    // from, with the scan's stamp (s, the odometry's clock). Odometry health only. R3.6b:
+    // the first odometry's (the lidar is first when there are two).
     void Scan(double stamp_s, const ScanGeometry& g) {
-        if (aid_.odom && health_on_ && health_.Scan(stamp_s, g)) {
+        OdomHealth& h = odom_[kOdomFirst].health;
+        if (aid_.odom && health_on_ && h.Scan(stamp_s, g)) {
             // R3.3b: a restart of the LIO asked for; a supervisor does it (odom_restarts_asked()).
             char b[200];
             std::snprintf(b, sizeof b, "odometry: LIO restart asked at t=%.1f: out %.1f s with good scans (count %d)",
-                          t_cur_, health_.restart_value(), health_.restarts());
+                          t_cur_, h.restart_value(), h.restarts());
             Emit(EventLevel::kWarn, b, true);
         }
         Done(false);
     }
     // R3.5b: one VIO update's status (tools/vio_bridge.py): its SLAM features, with its
-    // pose's stamp (s, the odometry's clock). Odometry health only.
+    // pose's stamp (s, the odometry's clock). Odometry health only. R3.6b: the second
+    // odometry's when there are two.
     void Vio(double stamp_s, int slam) {
-        if (aid_.odom && health_on_) health_.Vio(stamp_s, slam);
+        if (aid_.odom && health_on_) odom_[two_ ? kOdomSecond : kOdomFirst].health.Vio(stamp_s, slam);
         Done(false);
     }
-    int odom_restarts_asked() const { return health_.restarts(); }  // R3.3b
-    const OdomHealth& odom_health() const { return health_; }
+    int odom_restarts_asked() const { return odom_[kOdomFirst].health.restarts(); }  // R3.3b
+    const OdomHealth& odom_health() const { return odom_[kOdomFirst].health; }
+    const OdomHealth& odom_health(int k) const { return odom_[k].health; }  // R3.6b
+    bool odom_two() const { return two_; }                                  // R3.6b: two odometries
+    const OdomCross& odom_cross() const { return cross_; }                  // R3.6b
     bool odom_health_on() const { return health_on_; }
 
     // R2.6a: a start error (a scenario's; R1.7's in the Monte Carlo): once heading is
@@ -495,6 +552,18 @@ private:
         h.min_slam = fc.odom_min_slam;
         return h;
     }
+    // R3.6b: the cross-check, from a schema 6 config (before: none, each its own health).
+    static OdomCrossConfig CrossConfig(const FilterConfig& fc) {
+        OdomCrossConfig c;
+        if (fc.schema < 6) return c;
+        c.limit_mps = fc.odom_cross_mps;
+        c.speed_mps = fc.odom_cross_speed_mps;
+        c.fresh_s = fc.odom_scan_max_age_s;
+        return c;
+    }
+    static const char* CrossSignName(int level) {
+        return level == OdomCross::kSpeed ? "impossible speed" : level == OdomCross::kWeak ? "weak" : "none";
+    }
     // The current regime's rule for one aiding (no regime: no rule, allowed).
     bool Allowed(bool RegimeAid::*which) const {
         const RegimeAid* ra = aid_.rules.For(regime_);
@@ -548,16 +617,31 @@ private:
         if (sink_) sink_->Event(seq_, t_cur_, level, text, console);
     }
 
-    // Member order keeps the padding down (clang-tidy's Padding check): the 16-byte-aligned
-    // quaternion first, the aiding switches last.
-    Eigen::Quaterniond odom_q_ = Eigen::Quaterniond::Identity();  // R3.2: the last odometry pose
+    // R3.2: one odometry's state (R3.6b: there may be two). Member order keeps the padding
+    // down (clang-tidy's Padding check): the 16-byte-aligned quaternion first.
+    struct OdomChannel {
+        explicit OdomChannel(const OdomHealthConfig& c) : health(c) {}
+        Eigen::Quaterniond q = Eigen::Quaterniond::Identity();  // the last pose
+        Eigen::Matrix3d r_bs = Eigen::Matrix3d::Identity();     // the mount
+        V3 lever = V3::Zero();
+        V3 p = V3::Zero();
+        OdomHealth health;  // R3.3
+        std::string name;   // R3.6b: for its events, with two
+        double t = 0.0;
+        int n_restart = 0, n_out = 0, n_in = 0;
+        bool have = false;
+    };
+
+    // Member order keeps the padding down (clang-tidy's Padding check): the odometries (with
+    // their 16-byte-aligned quaternions) first, the aiding switches last.
+    std::array<OdomChannel, 2> odom_;
     FilterConfig fc_;
     const MapDb& map_;
     TrnModel model_;
     NavSink* sink_;
     Eskf eskf_;
     GroundMonitor ground_;
-    OdomHealth health_;  // R3.3: odometry health
+    OdomCross cross_;  // R3.6b
     std::uint64_t seq_ = 0;
     std::uint64_t last_t_ = 0;
     double t_cur_ = 0.0;
@@ -571,15 +655,9 @@ private:
     double last_baro_ = 0.0;
     // R3.2: odometry.
     V3 last_w_ = V3::Zero();
-    Eigen::Matrix3d r_bs_ = Eigen::Matrix3d::Identity();
-    V3 lever_ = V3::Zero();
-    double odom_t_ = 0.0;
-    V3 odom_p_ = V3::Zero();
     V3 imu_dv_ = V3::Zero();  // R3.3: the IMU's integrated velocity change since alignment
-    int n_odom_restart_ = 0;
-    int n_odom_out_ = 0, n_odom_in_ = 0;  // R3.3
-    bool have_odom_ = false;
-    bool health_on_;  // R3.3: a schema 3 config
+    bool two_ = false;        // R3.6b: two odometries (the second's mount set)
+    bool health_on_;          // R3.3: a schema 3 config
     Aiding aid_;
 };
 

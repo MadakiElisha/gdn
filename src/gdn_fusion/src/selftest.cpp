@@ -20,6 +20,7 @@
 #include "gdn/eskf.hpp"
 #include "gdn/filter_config.hpp"
 #include "gdn/nav_core.hpp"
+#include "gdn/odom_cross.hpp"
 #include "gdn/odom_health.hpp"
 #include "gdn/scan_geometry.hpp"
 #include "gdn/consistency.hpp"
@@ -1188,8 +1189,9 @@ static void TestLioRestart() {
     std::string err;
     // Config: schema 4 adds the restart keys; a schema 3 file (every run log of R3.3a) reads
     // without them, fingerprints as it did, and never asks.
-    static const char* kRestartKeys[] = {"odom_restart_s", "odom_restart_steady_s", "odom_restart_max_rate_dps",
-                                         "odom_restart_max_accel", "odom_min_slam"};  // and R3.5b's (schema 5)
+    static const char* kRestartKeys[] = {"odom_restart_s",         "odom_restart_steady_s", "odom_restart_max_rate_dps",
+                                         "odom_restart_max_accel", "odom_min_slam",          // and R3.5b's (schema 5),
+                                         "odom_cross_mps",         "odom_cross_speed_mps"};  // R3.6b's (6)
     std::vector<std::string> lines;
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
@@ -1284,7 +1286,8 @@ static void TestVioHealth() {
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
         for (std::string l; std::getline(f, l);)
-            if (l.rfind("odom_min_slam:", 0) != 0) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 4" : l);
+            if (l.rfind("odom_min_slam:", 0) != 0 && l.rfind("odom_cross_", 0) != 0)  // and R3.6b's (schema 6)
+                lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 4" : l);
     }
     const std::string tp = "/tmp/gdn_selftest_filter_v4.yaml";
     {
@@ -1378,7 +1381,8 @@ static void TestOdomHealth() {
     static const char* kHealthKeys[] = {"odom_min_info",          "odom_scan_max_age_s",   "odom_check_s",
                                         "odom_check_mps",         "odom_out_rejects",      "odom_readmit_s",
                                         "odom_restart_s",         "odom_restart_steady_s", "odom_restart_max_rate_dps",
-                                        "odom_restart_max_accel", "odom_min_slam"};  // and R3.3b's, R3.5b's
+                                        "odom_restart_max_accel", "odom_min_slam",         "odom_cross_mps",
+                                        "odom_cross_speed_mps"};  // and R3.3b's, R3.5b's, R3.6b's
     std::vector<std::string> lines;
     {
         std::ifstream f(DataPath(kDefaultFilterConfig));
@@ -1400,9 +1404,9 @@ static void TestOdomHealth() {
     std::printf("      schema 2 (no health keys): fingerprint %s, the default's before R3.3 (R3.2) 9c9c7d3933ee\n",
                 v2_ok ? FilterFingerprint(v2).c_str() : "-");
     CHECK(v2_ok && v2.schema == 2 && FilterFingerprint(v2) == "9c9c7d3933ee" && refused &&
-              DefaultConfig().schema == 5 && DefaultConfig().odom_min_info == 0.5,
+              DefaultConfig().schema == 6 && DefaultConfig().odom_min_info == 0.5,
           "odom health: TEST-052 config schema 2 reads without the health keys and fingerprints as before R3.3 (run "
-          "logs replay); a health key in it is refused; the default is schema 5");
+          "logs replay); a health key in it is refused; the default is schema 6");
 
     // --- The scan geometry (gdn/scan_geometry.hpp).
     std::mt19937_64 rng(52);
@@ -1668,6 +1672,367 @@ static void TestOdomHealth() {
 
     TestLioRestart();
     TestVioHealth();
+}
+
+// TEST-062 (R3.6b): the cross-check between a LIO and a VIO (gdn/odom_cross.hpp), on its
+// own and in NavCore with both as its odometries, and the profile and config that carry it.
+static constexpr const char* kFingerprintR35b = "115b1eeea6a2";  // the default's before R3.6b (R3.5b)
+
+// Both odometries at 10 Hz, the VIO 0.04 s after the LIO, decided by the cross-check alone:
+// err(k, t) each one's velocity error along x (m/s, on a true 6 m/s), sign(k, t) its own
+// sign, publishing(k, t). Returns, per sample, (t, k, cross, in).
+struct CrossStep {
+    double t;
+    int k;
+    bool cross, in;
+};
+static std::vector<CrossStep> PlayCross(const OdomCrossConfig& cc, const std::function<double(int, double)>& err,
+                                        const std::function<bool(int, double)>& sign,
+                                        const std::function<bool(int, double)>& publishing, double t_end) {
+    OdomCross x(cc);
+    bool in[2] = {true, true};
+    std::vector<CrossStep> out;
+    for (int i = 0; i * 0.1 < t_end; ++i)
+        for (int k = 0; k < 2; ++k) {
+            const double t = i * 0.1 + 0.04 * k;
+            if (!publishing(k, t)) continue;
+            const Eigen::Vector3d v(6.0 + err(k, t), 0.0, 0.0);
+            const OdomCross::Verdict cv = x.Sample(k, t, v, v.norm(), sign(k, t), in[k]);
+            if (cv.cross) in[k] = cv.in;
+            out.push_back({t, k, cv.cross, in[k]});
+        }
+    return out;
+}
+// Whether k was in at its last sample before t, and whether the cross-check decided it.
+static std::pair<bool, bool> CrossAt(const std::vector<CrossStep>& r, int k, double t) {
+    std::pair<bool, bool> last{false, false};
+    for (const CrossStep& s : r)
+        if (s.k == k && s.t < t) last = {s.in, s.cross};
+    return last;
+}
+
+// R3.6b: a flight as FeedOdomRun's (parked 8 s, then up to 6 m/s with two turns) with two
+// odometries, NavCore's first a LIO (OdomTestSensor, scans at 10 Hz) and its second a VIO
+// (a camera IMU forward and down, a status just before each pose), each in its own frame.
+// lio_err / vio_err: each one's velocity error along its frame's x at t (m/s); lio_info:
+// the scans' weakest direction; vio_slam: the VIO's SLAM features; vio_until: its poses
+// and statuses stop then. Returns the true velocity at the end.
+struct TwoOdom {
+    std::function<double(double)> lio_err = [](double) { return 0.0; };
+    std::function<double(double)> vio_err = [](double) { return 0.0; };
+    std::function<double(double)> lio_info = [](double) { return 4.0; };
+    std::function<int(double)> vio_slam = [](double) { return 30; };
+    double vio_until = 1e9;
+};
+static VehicleSensor VioTestSensor() {  // the OAK-D Lite's IMU, as the x500's: forward, low, pitched 30 deg
+    VehicleSensor s;
+    s.id = "oakd_imu";
+    s.kind = "imu";
+    s.gdn_input = "odom";
+    s.xyz[0] = 0.08;
+    s.xyz[2] = -0.08;
+    s.rpy_deg[1] = 30.0;
+    return s;
+}
+static Eigen::Vector3d FeedTwoOdomRun(NavCore* c, const TwoOdom& o, double t_end) {
+    using V3 = Eigen::Vector3d;
+    using M3 = Eigen::Matrix3d;
+    std::mt19937_64 rng(62), rng_odom(63);
+    std::normal_distribution<double> n(0.0, 1.0), n_odom(0.0, 1.0);
+    const FilterConfig& fc = DefaultConfig();
+    const V3 m_ref(fc.eskf.mag_ref_north, fc.eskf.mag_ref_east, fc.eskf.mag_ref_down);
+    M3 r_bs[2];
+    V3 lever[2];
+    OdomMountFrd(OdomTestSensor(), &r_bs[0], &lever[0]);
+    OdomMountFrd(VioTestSensor(), &r_bs[1], &lever[1]);
+    c->SetOdomMount(NavCore::kOdomFirst, r_bs[0], lever[0], "LIO");
+    c->SetOdomMount(NavCore::kOdomSecond, r_bs[1], lever[1], "VIO");
+    const M3 r_a[2] = {
+        Eigen::AngleAxisd(1.2, V3::UnitZ()).toRotationMatrix() * Eigen::AngleAxisd(0.2, V3::UnitX()).toRotationMatrix(),
+        Eigen::AngleAxisd(-0.7, V3::UnitZ()).toRotationMatrix()};  // each its own frame
+    const double dt = 0.01, psi0 = 0.3;
+    double psi = psi0, speed = 0.0;
+    V3 p = V3::Zero(), walk[2] = {V3::Zero(), V3::Zero()};
+    for (int i = 0; i * dt < t_end; ++i) {
+        const double tt = i * dt;
+        const double sdot = (tt >= 8.0 && tt < 11.0) ? 2.0 : 0.0;
+        const double psidot = (tt >= 15.0 && tt < 25.0) ? 0.15 : (tt >= 35.0 && tt < 45.0) ? -0.15 : 0.0;
+        const V3 dir(std::cos(psi), std::sin(psi), 0.0), side(-std::sin(psi), std::cos(psi), 0.0);
+        const V3 a_n = sdot * dir + speed * psidot * side;
+        const M3 r_wb = Eigen::AngleAxisd(psi, V3::UnitZ()).toRotationMatrix();
+        const V3 f_b = r_wb.transpose() * (a_n - V3(0.0, 0.0, Eskf::kG));
+        const V3 w_b(0.0, 0.0, psidot);
+        speed += sdot * dt;
+        psi += psidot * dt;
+        p += speed * V3(std::cos(psi), std::sin(psi), 0.0) * dt;
+        const std::uint64_t t_us = 1000000 + static_cast<std::uint64_t>(i) * 10000;
+        c->Imu(t_us, f_b + 0.01 * V3(n(rng), n(rng), n(rng)), w_b + 1e-4 * V3(n(rng), n(rng), n(rng)), 10000);
+        if (i % 10 == 5 && tt < 7.0) {
+            const M3 r_mag = Eigen::AngleAxisd(psi + 0.0, V3::UnitZ()).toRotationMatrix();
+            c->Mag(r_mag.transpose() * m_ref);
+        }
+        if (i % 10 == 1) {
+            ScanGeometry g;
+            g.points = 5000;
+            g.planes = 100;
+            g.info = {o.lio_info(tt), 20.0, 80.0};
+            c->Scan(1.8e9 + tt, g);
+        }
+        const bool vio_on = tt < o.vio_until;
+        if (vio_on && i % 10 == 7) c->Vio(1.8e9 + tt, o.vio_slam(tt));
+        for (int k = 0; k < 2; ++k) {
+            if (i % 10 != (k == 0 ? 3 : 7) || (k == 1 && !vio_on)) continue;
+            const M3 r_wb2 = Eigen::AngleAxisd(psi, V3::UnitZ()).toRotationMatrix();
+            walk[k] += 0.05 * 0.1 * V3(n_odom(rng_odom), n_odom(rng_odom), n_odom(rng_odom));
+            walk[k] += 0.1 * (k == 0 ? o.lio_err(tt) : o.vio_err(tt)) * V3::UnitX();
+            const V3 p_o = r_a[k].transpose() * (p + r_wb2 * lever[k]) + walk[k];
+            const Eigen::Quaterniond q_o(r_a[k].transpose() * r_wb2 * r_bs[k]);
+            c->Odom(k, 1.8e9 + tt, p_o, q_o);
+        }
+    }
+    return speed * V3(std::cos(psi), std::sin(psi), 0.0);
+}
+
+static void TestOdomCross() {
+    using V3 = Eigen::Vector3d;
+    std::string err;
+    // --- Config: schema 6 adds odom_cross_*; a schema 5 file (every run log of R3.5b to
+    // R3.6a) reads without them, fingerprints as it did, and has no cross-check.
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(DataPath(kDefaultFilterConfig));
+        for (std::string l; std::getline(f, l);)
+            if (l.rfind("odom_cross_", 0) != 0) lines.push_back(l.rfind("schema:", 0) == 0 ? "schema: 5" : l);
+    }
+    const std::string tp = "/tmp/gdn_selftest_filter_v5.yaml";
+    {
+        std::ofstream f(tp);
+        for (const auto& l : lines) f << l << "\n";
+    }
+    FilterConfig v5, bad;
+    const bool v5_ok = LoadFilterConfig(tp, &v5, &err);
+    if (!v5_ok) std::printf("      %s\n", err.c_str());
+    { std::ofstream(tp + ".bad") << DumpFilterConfig(v5) << "odom_cross_mps: 1\n"; }
+    const bool refused = !LoadFilterConfig(tp + ".bad", &bad, &err) && err.find("needs schema 6") != std::string::npos;
+    std::printf("      schema 5 (no odom_cross_*): fingerprint %s, the default's before R3.6b (R3.5b) %s\n",
+                v5_ok ? FilterFingerprint(v5).c_str() : "-", kFingerprintR35b);
+    CHECK(v5_ok && v5.schema == 5 && FilterFingerprint(v5) == kFingerprintR35b && refused &&
+              DefaultConfig().odom_cross_mps == 1.0 && DefaultConfig().odom_cross_speed_mps == 0.0,
+          "odom cross: TEST-062 config schema 5 reads without odom_cross_* and fingerprints as before R3.6b (run logs "
+          "replay); odom_cross_mps in it is refused; the default's limit is 1 m/s, its speed line the profile's");
+
+    // --- Profile: odometry from a lidar and an imu (a LIO and a VIO); not from two others.
+    VehicleProfile x500, two, bad_two;
+    std::string text;
+    {
+        std::ifstream f(DataPath("config/vehicles/x500.yaml"));
+        std::stringstream ss;
+        ss << f.rdbuf();
+        text = ss.str();
+    }
+    const auto with = [&text](const std::string& a, const std::string& b) {
+        std::string t = text;
+        const auto at = t.find(a);
+        if (at != std::string::npos) t.replace(at, a.size(), b);
+        return t;
+    };
+    const std::string t_two = with("sensor.oakd_imu.gdn_input: none", "sensor.oakd_imu.gdn_input: odom");
+    const bool x_ok = ParseVehicleProfile(text, "x500", &x500, &err);
+    const bool two_ok = ParseVehicleProfile(t_two, "two", &two, &err);
+    const std::vector<const VehicleSensor*> os = OdomSensors(two);
+    std::string err_bad;
+    text = t_two;
+    const bool bad_ok = ParseVehicleProfile(with("sensor.tfmini.gdn_input: none", "sensor.tfmini.gdn_input: odom"),
+                                            "three", &bad_two, &err_bad);
+    FilterConfig x500_fc = DefaultConfig();
+    const bool fc_ok = x_ok && ApplyProfileFilter(x500, &x500_fc, &err);
+    std::printf(
+        "      x500 with its oakd_imu as odometry too: %s (%zu: %s then %s); with the tfmini too: %s; x500's "
+        "speed line %.1f m/s\n",
+        two_ok ? "read" : err.c_str(), os.size(), os.empty() ? "-" : os[0]->id.c_str(),
+        os.size() < 2 ? "-" : os[1]->id.c_str(), bad_ok ? "read" : err_bad.c_str(), x500_fc.odom_cross_speed_mps);
+    CHECK(x_ok && OdomSensors(x500).size() == 1 && two_ok && os.size() == 2 && os[0]->kind == "lidar" &&
+              os[1]->kind == "imu" && OdomSensor(two) == os[0] && !bad_ok &&
+              err_bad.find("more than one sensor") != std::string::npos && fc_ok &&
+              x500_fc.odom_cross_speed_mps == 15.0,
+          "odom cross: TEST-062 a profile's odometry from a lidar and an imu is a LIO (first) and a VIO (second); "
+          "from three, refused; the x500 sets the speed line, 15 m/s");
+
+    // --- The rule on its own.
+    OdomCrossConfig cc;
+    cc.limit_mps = 1.0;
+    cc.speed_mps = 15.0;
+    cc.fresh_s = 0.5;
+    const auto none = [](int, double) { return false; };
+    const auto always = [](int, double) { return true; };
+    // Both right, 0.3 m/s apart: both in, the cross-check deciding once both publish.
+    const auto agree = PlayCross(cc, [](int k, double) { return k == 0 ? 0.3 : 0.0; }, none, always, 10.0);
+    bool all_in = true, all_cross = true;
+    for (const CrossStep& st : agree) {
+        all_in = all_in && st.in;
+        if (st.t > 0.05) all_cross = all_cross && st.cross;
+    }
+    // The LIO lost from 5 s (40 m/s off: an impossible speed), the VIO right: the LIO out, the VIO in.
+    const auto lost =
+        PlayCross(cc, [](int k, double t) { return k == 0 && t >= 5.0 ? 40.0 : 0.0; }, none, always, 10.0);
+    // The VIO sliding 3 m/s off from 5 s with no SLAM features (a sign), the LIO right: the VIO out.
+    const auto slide = PlayCross(
+        cc, [](int k, double t) { return k == 1 && t >= 5.0 && t < 8.0 ? 3.0 : 0.0; },
+        [](int k, double t) { return k == 1 && t >= 5.0 && t < 8.0; }, always, 12.0);
+    // No sign either side, 3 m/s apart from 5 to 8 s: both out; right again: both back by 9.5 s.
+    const auto blind =
+        PlayCross(cc, [](int k, double t) { return k == 1 && t >= 5.0 && t < 8.0 ? 3.0 : 0.0; }, none, always, 12.0);
+    // Equal signs (both weak) and 3 m/s apart: both out.
+    const auto weak =
+        PlayCross(cc, [](int k, double t) { return k == 1 && t >= 5.0 ? 3.0 : 0.0; }, always, always, 10.0);
+    // The LIO stops at 5 s: the VIO alone, the cross-check not deciding from 5.5 s.
+    const auto alone =
+        PlayCross(cc, [](int, double) { return 0.0; }, none, [](int k, double t) { return k == 1 || t < 5.0; }, 10.0);
+    // And the speed line off: the lost LIO's sign as weak as the VIO's (none): both out.
+    OdomCrossConfig nospeed = cc;
+    nospeed.speed_mps = 0.0;
+    const auto lost_ns =
+        PlayCross(nospeed, [](int k, double t) { return k == 0 && t >= 5.0 ? 40.0 : 0.0; }, none, always, 10.0);
+    const auto in_at = [](const std::vector<CrossStep>& r, int k, double t) { return CrossAt(r, k, t).first; };
+    std::printf(
+        "      agree: all in %d; lost LIO at 6 s: LIO %d VIO %d; VIO sliding with no SLAM at 6 s: LIO %d VIO %d, "
+        "at 9.5 s VIO %d; 3 m/s apart, no signs, at 6 s: %d %d, at 9.5 s: %d %d; both weak: %d %d; LIO "
+        "stopped, at 6 s: VIO cross %d; no speed line, lost LIO: %d %d\n",
+        all_in, in_at(lost, 0, 6.0), in_at(lost, 1, 6.0), in_at(slide, 0, 6.0), in_at(slide, 1, 6.0),
+        in_at(slide, 1, 9.5), in_at(blind, 0, 6.0), in_at(blind, 1, 6.0), in_at(blind, 0, 9.5), in_at(blind, 1, 9.5),
+        in_at(weak, 0, 7.0), in_at(weak, 1, 7.0), CrossAt(alone, 1, 6.0).second, in_at(lost_ns, 0, 6.0),
+        in_at(lost_ns, 1, 6.0));
+    CHECK(all_in && all_cross && !in_at(lost, 0, 6.0) && in_at(lost, 1, 6.0) && !in_at(lost, 0, 10.0) &&
+              in_at(slide, 0, 6.0) && !in_at(slide, 1, 6.0) && in_at(slide, 1, 9.5) && !in_at(blind, 0, 6.0) &&
+              !in_at(blind, 1, 6.0) && in_at(blind, 0, 9.5) && in_at(blind, 1, 9.5) && !in_at(weak, 0, 7.0) &&
+              !in_at(weak, 1, 7.0) && CrossAt(alone, 1, 4.9).second && !CrossAt(alone, 1, 6.0).second &&
+              !in_at(lost_ns, 0, 6.0) && !in_at(lost_ns, 1, 6.0),
+          "odom cross: TEST-062 within 1 m/s both in; past it the stronger sign goes (an impossible speed over no "
+          "SLAM over none), both if equal; both back once within it again; one alone isn't decided here");
+
+    // --- NavCore with both as its odometries, the only aiding in flight.
+    const std::string mp = "/tmp/gdn_selftest_cross_map.bin";
+    WritePlaneMap(mp, 0.0, 500.0);
+    MapDb map;
+    map.Load(mp);
+    Aiding aid = MakeAiding(false, false, false, true);
+    aid.odom = true;
+    FilterConfig fc = DefaultConfig();
+    fc.odom_cross_speed_mps = 15.0;  // the x500's
+    FilterConfig own = fc;
+    own.odom_cross_mps = 0.0;  // each by its own health
+    struct Counts : RecordingSink {
+        int applied[2] = {0, 0}, held[2] = {0, 0};
+        int applied_in[2] = {0, 0};  // in the window asked
+        double from = 0.0, to = 0.0;
+        void Update(std::uint64_t seq, double t, const Eskf::UpdateInfo& u) override {
+            RecordingSink::Update(seq, t, u);
+            const int k = u.sensor == Eskf::Sensor::kOdom ? 0 : u.sensor == Eskf::Sensor::kOdom2 ? 1 : -1;
+            if (k < 0) return;
+            const double tt = t - 1.0;  // IMU time from 1 s
+            if (u.reason == Eskf::Reason::kApplied) {
+                ++applied[k];
+                if (tt >= from && tt < to) ++applied_in[k];
+            }
+            held[k] += u.reason == Eskf::Reason::kHeld;
+        }
+    };
+    // The first event with what in it at t >= from (s from the start: IMU time less 1 s).
+    const auto first_event = [](const Counts& k, const std::string& what, double from = -1e9) {
+        for (const std::string& ev : k.events) {
+            const auto at = ev.find("t=");
+            if (ev.find(what) != std::string::npos && at != std::string::npos &&
+                std::atof(ev.c_str() + at + 2) - 1.0 >= from)
+                return ev;
+        }
+        return std::string();
+    };
+    // The LIO lost from 30 s (40 m/s off), the VIO right: GDN stays on the VIO.
+    TwoOdom lost_lio;
+    lost_lio.lio_err = [](double t) { return t >= 30.0 ? 40.0 : 0.0; };
+    Counts k_lost;
+    k_lost.from = 30.5;
+    k_lost.to = 60.0;
+    NavCore c_lost(fc, map, TrnModel::kAgl, &k_lost, aid);
+    const V3 v_lost = FeedTwoOdomRun(&c_lost, lost_lio, 60.0);
+    const double ve_lost = (c_lost.eskf().vel() - v_lost).norm();
+    const std::string ev_lost = first_event(k_lost, "LIO odometry out at");
+    std::printf("      LIO lost from 30 s: GDN %.2f m/s off at 60 s, LIO applied %d after 30.5 s, VIO %d; '%s'\n",
+                ve_lost, k_lost.applied_in[0], k_lost.applied_in[1], ev_lost.c_str());
+    CHECK(c_lost.odom_two() && ve_lost < 0.5 && k_lost.applied_in[0] == 0 && k_lost.applied_in[1] >= 280 &&
+              ev_lost.find("disagrees with the other odometry") != std::string::npos &&
+              ev_lost.find("its sign impossible speed, the VIO's none") != std::string::npos,
+          "odom cross: TEST-062 a LIO lost (40 m/s off) beside a right VIO: out for its impossible speed, GDN on the "
+          "VIO alone (its updates as the second odometry)");
+    // The VIO without SLAM features from 20 to 40 s but right, the LIO right: the cross-check
+    // keeps it in; each by its own health, its health holds it out (TEST-062: 1119 good seconds).
+    TwoOdom false_alarm;
+    false_alarm.vio_slam = [](double t) { return t >= 20.0 && t < 40.0 ? 0 : 30; };
+    Counts k_fa, k_fa_own;
+    k_fa.from = k_fa_own.from = 20.5;
+    k_fa.to = k_fa_own.to = 40.0;
+    NavCore c_fa(fc, map, TrnModel::kAgl, &k_fa, aid), c_fa_own(own, map, TrnModel::kAgl, &k_fa_own, aid);
+    FeedTwoOdomRun(&c_fa, false_alarm, 45.0);
+    FeedTwoOdomRun(&c_fa_own, false_alarm, 45.0);
+    std::printf(
+        "      VIO without SLAM features 20 to 40 s but right: VIO applied in it %d cross-checked, %d by its "
+        "own health\n",
+        k_fa.applied_in[1], k_fa_own.applied_in[1]);
+    CHECK(k_fa.applied_in[1] >= 190 && k_fa_own.applied_in[1] == 0 && k_fa.applied_in[0] >= 190,
+          "odom cross: TEST-062 a right VIO with no SLAM features, agreeing with the LIO: kept in (its own health "
+          "alone would hold it out)");
+    // The VIO sliding 3 m/s off from 20 to 30 s with no SLAM features, the LIO right: the VIO out.
+    TwoOdom slide_vio;
+    slide_vio.vio_err = [](double t) { return t >= 20.0 && t < 30.0 ? 3.0 : 0.0; };
+    slide_vio.vio_slam = [](double t) { return t >= 20.0 && t < 30.0 ? 0 : 30; };
+    Counts k_sl;
+    k_sl.from = 21.0;
+    k_sl.to = 30.0;
+    NavCore c_sl(fc, map, TrnModel::kAgl, &k_sl, aid);
+    const V3 v_sl = FeedTwoOdomRun(&c_sl, slide_vio, 50.0);
+    const double ve_sl = (c_sl.eskf().vel() - v_sl).norm();
+    const std::string back_sl = first_event(k_sl, "VIO odometry back in", 25.0);
+    std::printf(
+        "      VIO sliding 3 m/s off 20 to 30 s with no SLAM: VIO applied in it %d, LIO %d; GDN %.2f m/s off "
+        "at 50 s; '%s'\n",
+        k_sl.applied_in[1], k_sl.applied_in[0], ve_sl, back_sl.c_str());
+    const double t_back_sl = back_sl.empty() ? -1.0 : std::atof(back_sl.c_str() + back_sl.find("t=") + 2) - 1.0;
+    CHECK(k_sl.applied_in[1] <= 3 && k_sl.applied_in[0] >= 85 && ve_sl < 0.5 && t_back_sl >= 30.0 && t_back_sl < 31.5 &&
+              back_sl.find("agreeing with the other odometry") != std::string::npos,
+          "odom cross: TEST-062 a VIO sliding with no SLAM features beside a right LIO: out, the LIO in; back in "
+          "once they agree");
+    // TEST-063 (Zurich run 1): the VIO out (sliding, no SLAM features) from 20 s; from 25 s
+    // it is right but still without SLAM, and the LIO is lost (40 m/s off). The LIO's
+    // impossible speed outranks the missing SLAM: the VIO back in on rank, not agreement.
+    TwoOdom rank_vio;
+    rank_vio.vio_err = [](double t) { return t >= 20.0 && t < 25.0 ? 3.0 : 0.0; };
+    rank_vio.vio_slam = [](double t) { return t >= 20.0 && t < 40.0 ? 0 : 30; };
+    rank_vio.lio_err = [](double t) { return t >= 25.0 ? 40.0 : 0.0; };
+    Counts k_rk;
+    k_rk.from = 27.0;
+    k_rk.to = 40.0;
+    NavCore c_rk(fc, map, TrnModel::kAgl, &k_rk, aid);
+    FeedTwoOdomRun(&c_rk, rank_vio, 40.0);
+    const std::string back_rk = first_event(k_rk, "VIO odometry back in", 24.0);
+    std::printf("      VIO out 20 s, LIO lost from 25 s: VIO applied 27 to 40 s %d, LIO %d; '%s'\n", k_rk.applied_in[1],
+                k_rk.applied_in[0], back_rk.c_str());
+    CHECK(k_rk.applied_in[1] >= 125 && k_rk.applied_in[0] == 0 &&
+              back_rk.find("the other's sign stronger") != std::string::npos &&
+              back_rk.find("agreeing") == std::string::npos,
+          "odom cross: TEST-063 a VIO held out, then the LIO lost with an impossible speed: the VIO back in on rank "
+          "(its event says so, not 'agreeing')");
+    // The VIO stopping at 40 s, the LIO right: alone, the LIO goes on by its own health.
+    TwoOdom stop_vio;
+    stop_vio.vio_until = 40.0;
+    Counts k_st;
+    k_st.from = 41.0;
+    k_st.to = 60.0;
+    NavCore c_st(fc, map, TrnModel::kAgl, &k_st, aid);
+    FeedTwoOdomRun(&c_st, stop_vio, 60.0);
+    std::printf("      VIO stopped at 40 s: LIO applied %d after 41 s, VIO's health '%s'\n", k_st.applied_in[0],
+                OdomWhyName(c_st.odom_health(NavCore::kOdomSecond).why()));
+    CHECK(k_st.applied_in[0] >= 185 && first_event(k_st, "LIO odometry out").empty(),
+          "odom cross: TEST-062 with the VIO stopped the LIO goes on alone, by its own health");
 }
 
 int main() {
@@ -2854,6 +3219,12 @@ int main() {
         TestOdomHealth();
     } catch (const std::exception& e) {
         std::printf("FAIL  odom health: TEST-052 threw: %s\n", e.what());
+        g_fail++;
+    }
+    try {
+        TestOdomCross();
+    } catch (const std::exception& e) {
+        std::printf("FAIL  odom cross: TEST-062 threw: %s\n", e.what());
         g_fail++;
     }
 std::printf(g_fail == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", g_fail);
